@@ -1,13 +1,13 @@
 # HANDOFF — Vorpal Business Management
 
 > **Document unique de reprise.** C'est le seul fichier à tenir à jour. L'historique des anciennes sessions est archivé dans
-> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **27 novembre 2026** (briques A1 à A4 ; B1 et B2).
+> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **29 novembre 2026** (briques A1 à A4 ; B1 à B4).
 
 ## 1. Vérifier l'état en 1 minute
 ```bash
 source .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest -q                     # attendu : 829 passed (mesuré par Josh après A1, 28/11/2026)
+python -m pytest -q                     # attendu : 931 passed après B3 ; à recalculer et noter ici après B4 (29/11/2026)
 python -m ruff check .                  # attendu : All checks passed
 python -m mypy vorpal                   # attendu : Success, 0 erreur (175 fichiers)
 git diff core-v1 -- vorpal/core         # attendu après A3 : uniquement des lignes ajoutées (pagination.py, contracts/__init__.py) ; `--numstat` : 0 suppression
@@ -127,3 +127,7 @@ Chaque test PostgreSQL crée puis supprime son propre schéma temporaire `t_<hex
 Versions testées (28/11/2026, Python 3.14) : alembic 1.20.1, cryptography 50.0.2,
 psycopg[binary] 3.3.9, SQLAlchemy 2.1.9.
 Base de référence : 893 tests réussis, 0 ignoré (B1 validée sur SQLite et PostgreSQL 16).
+
+après B4 : 981 passed in 128.91s (0:02:08)
+            All checks passed!
+            Success: no issues found in 196 source files
