@@ -1,0 +1,64 @@
+{
+  "roles": [
+    {
+      "code": "proprietaire",
+      "labels": {"fr": "Propriétaire", "en": "Owner"},
+      "all_permissions": true,
+      "permissions": []
+    },
+    {
+      "code": "administrateur",
+      "labels": {"fr": "Administrateur", "en": "Administrator"},
+      "permissions": [
+        "ventes.view", "ventes.create", "ventes.confirm", "ventes.admin",
+        "achats.view", "achats.create", "achats.approve", "achats.receive",
+        "achats.landed_cost", "achats.admin",
+        "stock.view", "stock.create", "stock.inventory", "stock.admin",
+        "dgi.view", "dgi.certify", "dgi.credit_note", "dgi.admin",
+        "compta.view", "compta.post", "compta.admin",
+        "plateforme.users", "plateforme.company", "plateforme.backup", "plateforme.audit",
+        "plateforme.import"
+      ]
+    },
+    {
+      "code": "comptable",
+      "labels": {"fr": "Comptable", "en": "Accountant"},
+      "permissions": [
+        "ventes.view", "achats.view", "stock.view",
+        "dgi.view", "dgi.certify", "dgi.credit_note",
+        "compta.view", "compta.post",
+        "plateforme.import"
+      ]
+    },
+    {
+      "code": "vendeur",
+      "labels": {"fr": "Vendeur", "en": "Salesperson"},
+      "permissions": [
+        "ventes.view", "ventes.create", "ventes.confirm",
+        "dgi.view",
+        "plateforme.import"
+      ]
+    },
+    {
+      "code": "acheteur",
+      "labels": {"fr": "Acheteur", "en": "Buyer"},
+      "permissions": [
+        "achats.view", "achats.create", "achats.approve", "achats.receive", "achats.landed_cost",
+        "stock.view"
+      ]
+    },
+    {
+      "code": "magasinier",
+      "labels": {"fr": "Magasinier", "en": "Storekeeper"},
+      "permissions": [
+        "achats.view", "achats.receive", "achats.landed_cost",
+        "stock.view", "stock.create", "stock.inventory"
+      ]
+    },
+    {
+      "code": "lecteur",
+      "labels": {"fr": "Lecteur", "en": "Reader"},
+      "permissions": ["ventes.view", "achats.view", "stock.view", "compta.view"]
+    }
+  ]
+}
