@@ -1,0 +1,68 @@
+{
+  "modules": [
+    {
+      "id": "ventes",
+      "label": {"fr": "Ventes", "en": "Sales"},
+      "class": "vorpal.modules.ventes.module:VentesModule",
+      "maturity": "beta",
+      "depends": [],
+      "permissions": ["ventes.view", "ventes.create", "ventes.confirm", "ventes.admin"],
+      "navigation": [
+        {"route": "/ventes/clients", "label": {"fr": "Clients", "en": "Customers"}},
+        {"route": "/ventes/devis", "label": {"fr": "Devis", "en": "Quotes"}},
+        {"route": "/ventes/commandes", "label": {"fr": "Commandes", "en": "Orders"}},
+        {"route": "/ventes/factures", "label": {"fr": "Factures", "en": "Invoices"}},
+        {"route": "/ventes/paiements", "label": {"fr": "Paiements", "en": "Payments"}},
+        {"route": "/ventes/impayes", "label": {"fr": "Impayés", "en": "Unpaid"}}
+      ]
+    },
+    {
+      "id": "achats",
+      "label": {"fr": "Achats", "en": "Purchases"},
+      "class": "vorpal.modules.achats.module:AchatsModule",
+      "maturity": "experimental",
+      "depends": [],
+      "permissions": [
+        "achats.view", "achats.create", "achats.approve",
+        "achats.receive", "achats.landed_cost", "achats.admin"
+      ],
+      "navigation": []
+    },
+    {
+      "id": "stock",
+      "label": {"fr": "Stock", "en": "Inventory"},
+      "class": "vorpal.modules.stock.module:StockModule",
+      "maturity": "beta",
+      "depends": [],
+      "permissions": ["stock.view", "stock.create", "stock.inventory", "stock.admin"],
+      "navigation": []
+    },
+    {
+      "id": "comptabilite",
+      "label": {"fr": "Comptabilité", "en": "Accounting"},
+      "class": "vorpal.modules.comptabilite.module:ComptabiliteModule",
+      "maturity": "beta",
+      "depends": [],
+      "permissions": ["compta.view", "compta.post", "compta.admin"],
+      "navigation": []
+    },
+    {
+      "id": "dgi",
+      "label": {"fr": "Conformité DGI", "en": "DGI compliance"},
+      "class": "vorpal.modules.dgi.module:DgiModule",
+      "maturity": "experimental",
+      "depends": [],
+      "permissions": ["dgi.view", "dgi.certify", "dgi.credit_note", "dgi.admin"],
+      "navigation": []
+    },
+    {
+      "id": "comptabilite_odoo",
+      "label": {"fr": "Comptabilité (Odoo, archivé)", "en": "Accounting (Odoo, archived)"},
+      "class": "vorpal.modules.adapters.odoo.module:OdooAccountingModule",
+      "maturity": "archived",
+      "depends": [],
+      "permissions": [],
+      "navigation": []
+    }
+  ]
+}

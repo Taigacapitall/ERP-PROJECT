@@ -1,15 +1,15 @@
 # HANDOFF — Vorpal Business Management
 
 > **Document unique de reprise.** C'est le seul fichier à tenir à jour. L'historique des anciennes sessions est archivé dans
-> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **29 novembre 2026** (briques A1 à A4 ; B1 à B4).
+> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **29 novembre 2026** (briques A1 à A4 ; B1 à B4 ; C1).
 
 ## 1. Vérifier l'état en 1 minute
 ```bash
 source .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest -q                     # attendu : 931 passed après B3 ; à recalculer et noter ici après B4 (29/11/2026)
+python -m pytest -q                     # attendu : 1021 passed (mesuré par Josh après C1, 29 novembre 2026)
 python -m ruff check .                  # attendu : All checks passed
-python -m mypy vorpal                   # attendu : Success, 0 erreur (175 fichiers)
+python -m mypy vorpal                   # attendu : Success, 0 erreur (196 fichiers)
 git diff core-v1 -- vorpal/core         # attendu après A3 : uniquement des lignes ajoutées (pagination.py, contracts/__init__.py) ; `--numstat` : 0 suppression
 ```
 Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence avant A1 (sortie fournie par Josh, 27/11/2026) : **886 passed, 2 skipped** ; ruff `.` 62 erreurs ; mypy 3 erreurs (toutes dans l'adaptateur Odoo). Les anciens chiffres 719 et 770 de ce fichier étaient périmés.
@@ -26,11 +26,12 @@ Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence 
 | `tests/` | core, dgi, ventes, achats, stock, comptabilite, integration |
 | `docs/` | Documentation de référence (voir §8) |
 | `.github/workflows/ci.yml` | **CI (A2)** : Python 3.11 et 3.12, service PostgreSQL 16 ; ruff `.`, mypy strict, contrôle Core (aucune ligne supprimée par rapport à `core-v1`), pytest. Bloquant : aucune étape n'ignore une erreur |
-| `vorpal/plateforme/` | **Squelette (A4)** : couche hôte, `catalog.py` (chargement dynamique ; module absent ou archivé ignoré). N'importe que le Core |
+| `vorpal/plateforme/` | **Squelette (A4)** : couche hôte. N'importe que le Core |
 | `vorpal/plateforme/control/` | **B1** : `models.py` (14 tables de la base de contrôle, noms de contraintes explicites, `site_id` réservé), `migrate.py` (montée/descente Alembic), `migrations/versions/0001_plan_de_controle.py`. **Écrit mais non exécuté par Claude** (SQLAlchemy/Alembic absents de son environnement) : à valider par `pytest tests/plateforme/test_control_models.py` |
 | `vorpal/plateforme/security/secrets.py` | **B2** : chiffrement par enveloppe AES-256-GCM (`SecretBox`, `KeyRing`), rotation sans perte, contexte authentifié, `Secret` et `RedactingFilter` (secrets absents des journaux). Clés maîtres : `VORPAL_MASTER_KEY` (`id:base64`), `VORPAL_MASTER_KEY_PREVIOUS`, ou `VORPAL_MASTER_KEY_FILE` (0600). Testé par Claude : 12 tests, mypy strict propre |
 | `vorpal/plateforme/security/passwords.py`, `control/users.py`, `data/common_passwords.txt` | **B3** : Argon2id 19 Mio/2 passes/1 (`Argon2Params`), 8 à 128 caractères, NFKC, mots courants refusés (source et licence : `docs/MOTS_DE_PASSE_COURANTS.md`), force, mot de passe temporaire, `authenticate` à temps constant, création/désactivation/réinitialisation (révoque les sessions). Pas de migration. Fixtures `engine`/`migrated`/`db` partagées dans `tests/plateforme/conftest.py` |
 | `vorpal/plateforme/security/{clock,csrf,ratelimit,lockout,sessions,login}.py` | **B4** : sessions serveur (256 bits, SHA-256, inactivité 30 min, absolue 12 h, appareil de confiance 30 j, révocation immédiate, rotation), cookie `__Host-`, CSRF HMAC lié à la session, seau à jetons en base (compare-and-swap sur `version`), verrouillage progressif 1/5/15/60 min par compte et par adresse déduit de `tentatives_connexion`, `login()` (valide lui-même). **Migration 0002** (additive) : `seaux_debit`, `entreprises.appareils_confiance_autorises`. `test_control_models.py` mis à jour (révision 0002, `seaux_debit`). B3 : base de référence 931 réussis, 0 ignoré (PostgreSQL), ruff et mypy propres (189 fichiers) |
+| `vorpal/plateforme/catalog.py`, `data/modules_catalog.json` | **C1** : catalogue validé (`load_catalog`, `parse_catalog`, erreurs `CatalogError`), 6 modules (ventes, achats, stock, comptabilite, dgi, `comptabilite_odoo` archivé), libellés FR/EN, maturité `stable`/`beta`/`experimental`/`archived`, permissions, dépendances, navigation. `load_modules` ignore un module absent, archivé (jamais importé) ou invalide. `describe_modules` (états), `manifest_mismatches` (catalogue contre manifestes), `navigation` (module chargé, non archivé, activé pour l'entreprise, maturité ≥ `beta` par défaut, dépendances satisfaites). Navigation déclarée seulement pour Ventes (routes du contrat D5/E4, P3) ; Achats, Stock, Comptabilité et DGI : vide jusqu'à P6. Maturités initiales **à valider par Josh** : ventes, stock, comptabilite = `beta` ; achats, dgi = `experimental`. Le chemin reste `vorpal/plateforme/catalog.py` (et non `tenancy/catalog.py` du cahier) pour ne pas casser A4. Tests : `tests/plateforme/test_catalog.py` |
 | `docs/adr/` | **ADR-001 à 013** (voir `docs/adr/README.md`) ; 001 à 010 dérivés de R1 à R8 et §5.1/5.5, à valider par Josh |
 | `scripts/check_additive_changes.py` | Refuse toute ligne supprimée par rapport à `core-v1` (utilisé par la CI) |
 | `tests/plateforme/` | Tests d'architecture : aucun module/Core n'importe la Plateforme, modules indépendants entre eux, Plateforme sans import de module, `offline-core` sans DOM ni service worker (vacuité tant que le paquet n'existe pas), démarrage sans module absent/archivé |
