@@ -108,12 +108,12 @@ def test_failures_are_uniform_and_always_run_argon2(
 
 
 def test_verification_time_is_comparable_for_unknown_and_wrong(db: Session) -> None:
-    slow = PasswordService(params=Argon2Params(memory_kib=4096, time_cost=1, parallelism=1))
+    slow = PasswordService(params=Argon2Params(memory_kib=19456, time_cost=2, parallelism=1))
     _user(db, slow)
 
     def best(email: str) -> float:
         runs = []
-        for _ in range(5):
+        for _ in range(7):
             start = time.perf_counter()
             with pytest.raises(AuthenticationError):
                 authenticate(db, email, "mauvais-mot-de-passe", hasher=slow)
