@@ -21,6 +21,7 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -75,6 +76,10 @@ class Entreprise(ControlBase):
     )
     # Base PostgreSQL de l'entreprise : renseignée seulement après validation (cahier §5.1).
     nom_base: Mapped[str | None] = mapped_column(String(63), nullable=True)
+    # Réglage d'entreprise (B4, migration 0002) : autorise les sessions d'appareil de confiance.
+    appareils_confiance_autorises: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
     cree_le: Mapped[datetime] = _created()
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -350,3 +355,14 @@ class JournalLicence(ControlBase):
         nullable=True,
     )
     cree_le: Mapped[datetime] = _created()
+
+
+class SeauDebit(ControlBase):
+    """Seau à jetons de la limitation de débit (B4, migration 0002)."""
+
+    __tablename__ = "seaux_debit"
+
+    cle: Mapped[str] = mapped_column(String(200), primary_key=True)
+    jetons: Mapped[float] = mapped_column(Float, nullable=False)
+    maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
