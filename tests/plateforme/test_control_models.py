@@ -38,6 +38,7 @@ EXPECTED_TABLES = {
     "entreprises", "utilisateurs", "roles", "appartenances", "appareils", "sessions",
     "tentatives_connexion", "octrois_support", "taches", "sauvegardes", "journal_controle",
     "cles_idempotence", "abonnements", "journal_licences", "seaux_debit",
+    "facteurs_totp", "codes_secours",
 }
 
 
@@ -90,7 +91,7 @@ def _user(email: str = "a@example.com") -> Utilisateur:
 def test_migration_creates_expected_tables_and_version(engine: Engine) -> None:
     migrate.upgrade(engine)
     assert EXPECTED_TABLES <= set(inspect(engine).get_table_names())
-    assert migrate.current_revision(engine) == "0002"
+    assert migrate.current_revision(engine) == "0003"
 
 
 def test_migration_down_then_up(engine: Engine) -> None:
