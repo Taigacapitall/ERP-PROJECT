@@ -307,3 +307,34 @@ def test_core_user_ignores_unknown_permissions_stored_in_database(db: Session) -
     user, company = _member(db, role)
     perms = core_user(db, user.id, company.id, KNOWN).effective_permissions()
     assert perms == frozenset({"ventes.view"})
+
+
+# -- B5 : rôles exigeant la double authentification -----------------------------------------------
+def test_only_the_owner_requires_2fa_by_default() -> None:
+    assert {code for code, role in _roles().items() if role.require_2fa} == {"proprietaire"}
+
+
+def test_validator_rejects_a_non_boolean_require_2fa() -> None:
+    data = copy.deepcopy(_raw())
+    data["roles"][1]["require_2fa"] = "oui"  # type: ignore[index]
+    with pytest.raises(RbacError, match="require_2fa"):
+        parse_roles(data, KNOWN)
+
+
+def test_install_default_roles_stores_the_2fa_requirement(db: Session) -> None:
+    rows = install_default_roles(db, list(_roles().values()))
+    assert {code for code, row in rows.items() if row.exige_2fa} == {"proprietaire"}
+
+
+def test_company_role_keeps_its_own_2fa_setting_on_reinstall(db: Session) -> None:
+    company = Entreprise(slug="acme", nom="ACME", statut="active")
+    db.add(company)
+    db.flush()
+    roles = list(_roles().values())
+    rows = install_default_roles(db, roles, entreprise_id=company.id)
+    rows["administrateur"].exige_2fa = True
+    rows["proprietaire"].exige_2fa = False
+    db.flush()
+    again = install_default_roles(db, roles, entreprise_id=company.id)
+    assert again["administrateur"].exige_2fa is True
+    assert again["proprietaire"].exige_2fa is False

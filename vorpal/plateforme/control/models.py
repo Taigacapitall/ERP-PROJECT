@@ -121,6 +121,10 @@ class Role(ControlBase):
     code: Mapped[str] = mapped_column(String(50), nullable=False)
     nom: Mapped[str] = mapped_column(String(100), nullable=False)
     permissions: Mapped[list[str]] = mapped_column(JSON, nullable=False, default=list)
+    # B5 (migration 0003) : ce rôle impose la double authentification (TOTP).
+    exige_2fa: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
 
 class Appartenance(ControlBase):
@@ -366,3 +370,44 @@ class SeauDebit(ControlBase):
     jetons: Mapped[float] = mapped_column(Float, nullable=False)
     maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=0, server_default="0")
+
+
+class FacteurTotp(ControlBase):
+    """Facteur TOTP d'un utilisateur (B5, migration 0003) ; le secret est chiffré (B2)."""
+
+    __tablename__ = "facteurs_totp"
+
+    utilisateur_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("utilisateurs.id", name="fk_facteurs_totp_utilisateur_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    secret_chiffre: Mapped[str] = mapped_column(Text, nullable=False)
+    actif: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    # Dernière étape de 30 s acceptée : un code d'une étape déjà utilisée est refusé (rejeu).
+    derniere_etape: Mapped[int] = mapped_column(
+        BigId, nullable=False, default=0, server_default="0"
+    )
+    cree_le: Mapped[datetime] = _created()
+    active_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class CodeSecours(ControlBase):
+    """Code de secours à usage unique (B5) : seule l'empreinte SHA-256 est conservée."""
+
+    __tablename__ = "codes_secours"
+    __table_args__ = (
+        UniqueConstraint("utilisateur_id", "code_hash", name="uq_codes_secours_utilisateur_hash"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    utilisateur_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("utilisateurs.id", name="fk_codes_secours_utilisateur_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), nullable=False)
+    utilise_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cree_le: Mapped[datetime] = _created()

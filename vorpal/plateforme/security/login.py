@@ -26,6 +26,13 @@ from vorpal.plateforme.security.sessions import (
     register_device,
     require_membership,
 )
+from vorpal.plateforme.security.totp import (
+    InvalidSecondFactorError,
+    SecondFactorRequiredError,
+    TotpService,
+    has_active_factor,
+    requires_enrollment,
+)
 
 
 @dataclass(frozen=True)
@@ -40,6 +47,8 @@ class LoginPolicy:
 class LoginResult:
     session: IssuedSession
     must_change_password: bool
+    # B5 : le rôle exige la double authentification et aucun facteur n'est activé.
+    must_enroll_2fa: bool = False
 
 
 def login(
@@ -55,6 +64,8 @@ def login(
     device_id: str | None = None,
     trust_device: bool = False,
     previous_token: str | None = None,
+    totp: TotpService | None = None,
+    totp_code: str | None = None,
     policy: LoginPolicy | None = None,
 ) -> LoginResult:
     pol = policy or LoginPolicy()
@@ -74,6 +85,18 @@ def login(
         lockout.record_attempt(db, identifiant=ident, adresse=adresse, success=False, now=now)
         db.commit()
         raise
+    # B5 : avec un facteur actif, le succès n'est enregistré qu'après le second facteur ;
+    # un code absent n'enregistre rien, un code faux compte comme un échec (force brute).
+    if has_active_factor(db, user.id):
+        if not totp_code:
+            db.commit()
+            raise SecondFactorRequiredError
+        if totp is None or not totp.verify(db, user.id, totp_code):
+            lockout.record_attempt(
+                db, identifiant=ident, adresse=adresse, success=False, now=now
+            )
+            db.commit()
+            raise InvalidSecondFactorError
     lockout.record_attempt(db, identifiant=ident, adresse=adresse, success=True, now=now)
     if previous_token:  # rotation à la connexion : l'ancien identifiant ne survit jamais
         sessions.revoke(db, previous_token)
@@ -96,5 +119,8 @@ def login(
         user_agent=user_agent,
     )
     must_change = user.mot_de_passe_temporaire
+    must_enroll = entreprise_id is not None and requires_enrollment(db, user.id, entreprise_id)
     db.commit()
-    return LoginResult(session=issued, must_change_password=must_change)
+    return LoginResult(
+        session=issued, must_change_password=must_change, must_enroll_2fa=must_enroll
+    )

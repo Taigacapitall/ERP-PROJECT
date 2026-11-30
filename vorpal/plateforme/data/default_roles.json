@@ -4,6 +4,7 @@
       "code": "proprietaire",
       "labels": {"fr": "Propriétaire", "en": "Owner"},
       "all_permissions": true,
+      "require_2fa": true,
       "permissions": []
     },
     {

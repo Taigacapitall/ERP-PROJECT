@@ -57,6 +57,7 @@ class RoleDefinition:
     labels: dict[str, str] = field(default_factory=dict)
     permissions: frozenset[str] = field(default_factory=frozenset)
     all_permissions: bool = False
+    require_2fa: bool = False  # B5 : le rôle impose la double authentification
 
     def label(self, lang: str = "fr") -> str:
         return self.labels.get(lang) or self.labels.get("fr") or self.code
@@ -115,9 +116,16 @@ def _parse_role(raw: Any, index: int, known: frozenset[str]) -> RoleDefinition:
         raise RbacError(f"{where} : seul le propriétaire peut avoir toutes les permissions")
     if code == OWNER_CODE and not allp:
         raise RbacError("le propriétaire doit avoir « all_permissions »")
+    require_2fa = raw.get("require_2fa", False)
+    if not isinstance(require_2fa, bool):
+        raise RbacError(f"{where} : « require_2fa » doit être un booléen")
     granted = known if allp else frozenset(perms)
     return RoleDefinition(
-        code=code, labels=dict(labels), permissions=granted, all_permissions=allp
+        code=code,
+        labels=dict(labels),
+        permissions=granted,
+        all_permissions=allp,
+        require_2fa=require_2fa,
     )
 
 
@@ -171,11 +179,14 @@ def install_default_roles(
                 code=role.code,
                 nom=role.label("fr"),
                 permissions=perms,
+                exige_2fa=role.require_2fa,
             )
             db.add(row)
         else:
             row.nom = role.label("fr")
             row.permissions = perms
+            if entreprise_id is None:  # un rôle d'entreprise garde le réglage de l'entreprise
+                row.exige_2fa = role.require_2fa
         result[role.code] = row
     db.flush()
     return result
