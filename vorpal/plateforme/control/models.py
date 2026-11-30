@@ -35,6 +35,10 @@ from sqlalchemy import (
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 ENTREPRISE_STATUTS = ("en_attente_validation", "active", "suspendue", "archivee")
+# C2 : progression du provisionnement (dernière étape terminée) ; « echec » = reprise à faire.
+PROVISIONNEMENT_ETATS = (
+    "non_provisionnee", "reserve", "role_cree", "base_creee", "schema_applique", "termine", "echec",
+)
 ABONNEMENT_STATUTS = ("essai", "actif", "grace", "suspendu", "resilie")
 TACHE_STATUTS = ("en_attente", "en_cours", "terminee", "echouee")
 SAUVEGARDE_STATUTS = ("en_cours", "terminee", "echouee", "verifiee")
@@ -79,6 +83,17 @@ class Entreprise(ControlBase):
     # Réglage d'entreprise (B4, migration 0002) : autorise les sessions d'appareil de confiance.
     appareils_confiance_autorises: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
+    )
+    # C2 (migration 0004) : provisionnement idempotent. Les identifiants de la base de l'entreprise
+    # sont chiffrés (B2, contexte « entreprise:<id>:base »), jamais en clair.
+    etat_provisionnement: Mapped[str] = mapped_column(
+        String(20), nullable=False, default="non_provisionnee", server_default="non_provisionnee"
+    )
+    derniere_erreur: Mapped[str | None] = mapped_column(Text, nullable=True)
+    identifiants_chiffres: Mapped[str | None] = mapped_column(Text, nullable=True)
+    modules_actifs: Mapped[list[str] | None] = mapped_column(JSON, nullable=True)
+    provisionnement_verrou_le: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True), nullable=True
     )
     cree_le: Mapped[datetime] = _created()
     modifie_le: Mapped[datetime] = mapped_column(
