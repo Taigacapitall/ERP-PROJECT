@@ -1,0 +1,160 @@
+/* GÉNÉRÉ par scripts/generate_design_tokens.py depuis docs/design/tokens.json.
+   Ne pas modifier à la main : changer tokens.json puis relancer le script. */
+
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/saira-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/saira-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Saira";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/saira-latin-700-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./fonts/inter-latin-400-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("./fonts/inter-latin-600-normal.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url("./fonts/inter-latin-700-normal.woff2") format("woff2");
+}
+
+:root {
+  --color-noir-vorpal: #111111;
+  --color-graphite: #2B2B2B;
+  --color-noir-75: #4A4A4A;
+  --color-gris-acier: #6E6E6E;
+  --color-gris-perle: #BFBFBF;
+  --color-gris-brume: #F1F1F1;
+  --color-blanc: #FFFFFF;
+  --font-titre: "Saira", "Segoe UI", "Arial", sans-serif;
+  --font-corps: "Inter", "Segoe UI", "Arial", sans-serif;
+  --radius-carte: 14px;
+  --radius-champ: 10px;
+  --radius-pilule: 9999px;
+  --space-base: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --shadow-carte: 0 1px 2px rgba(17, 17, 17, 0.06);
+  --motion-duree: 150ms;
+  --motion-courbe: ease-out;
+  --focus-epaisseur: 2px;
+  --focus-decalage: 2px;
+  --glass-flou: 20px;
+  --glass-remplissage: rgba(255, 255, 255, 0.07);
+  --glass-bordure: rgba(255, 255, 255, 0.18);
+  --text-h1-font: var(--font-titre);
+  --text-h1-weight: 700;
+  --text-h1-size: 28px;
+  --text-h1-line: 32px;
+  --text-h2-font: var(--font-titre);
+  --text-h2-weight: 600;
+  --text-h2-size: 20px;
+  --text-h2-line: 26px;
+  --text-sous-titre-font: var(--font-titre);
+  --text-sous-titre-weight: 600;
+  --text-sous-titre-size: 11px;
+  --text-sous-titre-line: 16px;
+  --text-sous-titre-tracking: 0.1em;
+  --text-sous-titre-case: uppercase;
+  --text-corps-font: var(--font-corps);
+  --text-corps-weight: 400;
+  --text-corps-size: 14px;
+  --text-corps-line: 20px;
+  --text-tableau-font: var(--font-corps);
+  --text-tableau-weight: 400;
+  --text-tableau-size: 13px;
+  --text-tableau-line: 18px;
+  --text-tableau-numeric: tabular-nums;
+  --text-chiffres-font: var(--font-corps);
+  --text-chiffres-weight: 600;
+  --text-chiffres-size: 14px;
+  --text-chiffres-line: 20px;
+  --text-chiffres-numeric: tabular-nums;
+  --text-chiffres-align: right;
+  --text-legende-font: var(--font-corps);
+  --text-legende-weight: 400;
+  --text-legende-size: 12px;
+  --text-legende-line: 16px;
+  --state-payee-fond: var(--color-noir-vorpal);
+  --state-payee-texte: var(--color-blanc);
+  --state-payee-bordure: 0 none transparent;
+  --state-emise-fond: var(--color-blanc);
+  --state-emise-texte: var(--color-noir-vorpal);
+  --state-emise-bordure: 1px solid var(--color-noir-vorpal);
+  --state-en-retard-fond: var(--color-gris-acier);
+  --state-en-retard-texte: var(--color-blanc);
+  --state-en-retard-bordure: 0 none transparent;
+  --state-en-retard-prefixe: "!";
+  --state-brouillon-fond: var(--color-blanc);
+  --state-brouillon-texte: var(--color-noir-75);
+  --state-brouillon-bordure: 1px dashed var(--color-noir-75);
+  --state-hors-ligne-fond: var(--color-blanc);
+  --state-hors-ligne-texte: var(--color-noir-75);
+  --state-hors-ligne-bordure: 1px dashed var(--color-noir-75);
+}
+
+:root, [data-theme="clair"] {
+  --t-fond: var(--color-gris-brume);
+  --t-surface: var(--color-blanc);
+  --t-entete-tableau: var(--color-gris-brume);
+  --t-titre: var(--color-noir-vorpal);
+  --t-texte: var(--color-graphite);
+  --t-texte-secondaire: var(--color-noir-75);
+  --t-legende: var(--color-gris-acier);
+  --t-icone: var(--color-noir-75);
+  --t-filet: var(--color-gris-perle);
+  --t-bordure-champ: var(--color-gris-acier);
+  --t-accent-fond: var(--color-noir-vorpal);
+  --t-accent-texte: var(--color-blanc);
+  --t-selection-fond: var(--color-gris-acier);
+  --t-selection-texte: var(--color-blanc);
+  --t-focus: var(--color-noir-vorpal);
+}
+
+[data-theme="sombre"] {
+  --t-fond: var(--color-noir-vorpal);
+  --t-surface: var(--color-graphite);
+  --t-titre: var(--color-blanc);
+  --t-texte: var(--color-blanc);
+  --t-texte-secondaire: var(--color-gris-perle);
+  --t-bordure-champ: var(--color-gris-perle);
+  --t-accent-fond: var(--color-blanc);
+  --t-accent-texte: var(--color-noir-vorpal);
+  --t-focus: var(--color-blanc);
+  --t-verre: var(--glass-remplissage);
+  --t-verre-bordure: var(--glass-bordure);
+}
