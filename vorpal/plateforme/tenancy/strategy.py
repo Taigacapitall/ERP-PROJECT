@@ -1,4 +1,4 @@
-"""Stratégie d'isolation d'une entreprise (brique C2, cahier v1.1 §5.1).
+"""Stratégie d'isolation d'une entreprise (briques C2 et C3, cahier v1.1 §5.1).
 
 ``TenantStrategy`` cache le choix d'isolation : une base PostgreSQL et un rôle dédiés par entreprise
 (``PostgresDedicatedStrategy``, par défaut). Un schéma par entreprise pourra s'ajouter plus tard sans
@@ -8,6 +8,9 @@ Sécurité du DDL : ``CREATE ROLE`` et ``CREATE DATABASE`` n'acceptent pas de pa
 sont validés strictement (``validate_identifier``) puis échappés par ``psycopg.sql.Identifier`` ; les
 valeurs par ``psycopg.sql.Literal``. Aucune f-string n'entre dans une requête.
 
+C3 : ``open_pooled`` ouvre le moteur d'exécution d'une entreprise (pool limité à 4+2 connexions,
+``pool_pre_ping``) ; ``connect`` reste réservé au provisionnement (sans pool durable).
+
 Limite connue : PostgreSQL peut écrire une instruction ``CREATE ROLE ... PASSWORD`` dans ses journaux
 si ``log_statement`` vaut ``ddl`` ou ``all`` : à ne pas activer en production (voir G6).
 """
@@ -16,19 +19,45 @@ from __future__ import annotations
 
 import re
 from abc import ABC, abstractmethod
+from dataclasses import dataclass
 from typing import Any
 
 import psycopg
 from psycopg import sql
 from sqlalchemy import create_engine
 from sqlalchemy.engine import URL, Engine, make_url
-from sqlalchemy.pool import NullPool
+from sqlalchemy.pool import NullPool, QueuePool
 
 from vorpal.core.errors import ValidationError
 
 IDENTIFIER_PATTERN = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 _FORBIDDEN_NAMES = frozenset({"postgres", "public", "template0", "template1"})
 DEFAULT_CONNECTION_LIMIT = 6  # 4 connexions + 2 de débordement (cahier v1.1 §5.1)
+
+
+@dataclass(frozen=True)
+class PoolSettings:
+    """Pool de connexions d'UNE entreprise : 4 + 2 de débordement par défaut (cahier v1.1 §5.1).
+
+    Le total (``max_connections``) ne doit pas dépasser la limite du rôle PostgreSQL de l'entreprise
+    (``CONNECTION LIMIT``) : la stratégie le vérifie à l'ouverture.
+    """
+
+    pool_size: int = 4
+    max_overflow: int = 2
+    pool_timeout: float = 10.0  # secondes d'attente d'une connexion libre avant erreur
+    pool_recycle: int = 1800  # secondes : une connexion plus vieille est remplacée
+    pre_ping: bool = True
+
+    def __post_init__(self) -> None:
+        if self.pool_size < 1 or self.max_overflow < 0:
+            raise ValidationError("Pool de connexions invalide (taille >= 1, débordement >= 0).")
+        if self.pool_timeout <= 0 or self.pool_recycle < 1:
+            raise ValidationError("Pool de connexions invalide (délais strictement positifs).")
+
+    @property
+    def max_connections(self) -> int:
+        return self.pool_size + self.max_overflow
 
 
 def validate_identifier(name: str) -> str:
@@ -56,6 +85,14 @@ class TenantStrategy(ABC):
     @abstractmethod
     def connect(self, name: str, password: str) -> Engine:
         """Moteur SQLAlchemy connecté EN TANT QUE rôle de l'entreprise (sans pool durable)."""
+
+    def open_pooled(self, name: str, password: str, pool: PoolSettings) -> Engine:
+        """Moteur d'EXÉCUTION de l'entreprise (C3) : pool limité, à fermer par ``dispose()``.
+
+        Par défaut, ``connect`` (doublures de test sans pool paramétrable) ; la stratégie PostgreSQL
+        applique ``pool``.
+        """
+        return self.connect(name, password)
 
     @abstractmethod
     def drop(self, name: str) -> None:
@@ -129,10 +166,9 @@ class PostgresDedicatedStrategy(TenantStrategy):
                 sql.SQL("REVOKE ALL ON DATABASE {db} FROM PUBLIC").format(db=sql.Identifier(name))
             )
 
-    def connect(self, name: str, password: str) -> Engine:
-        name = validate_identifier(name)
+    def _role_url(self, name: str, password: str) -> URL:
         u = self._url
-        url = URL.create(
+        return URL.create(
             "postgresql+psycopg",
             username=name,
             password=password,
@@ -140,7 +176,27 @@ class PostgresDedicatedStrategy(TenantStrategy):
             port=u.port,
             database=name,
         )
-        return create_engine(url, poolclass=NullPool)
+
+    def connect(self, name: str, password: str) -> Engine:
+        name = validate_identifier(name)
+        return create_engine(self._role_url(name, password), poolclass=NullPool)
+
+    def open_pooled(self, name: str, password: str, pool: PoolSettings) -> Engine:
+        name = validate_identifier(name)
+        if pool.max_connections > self._limit:
+            raise ValidationError(
+                f"Le pool ({pool.max_connections} connexions) dépasse la limite du rôle ({self._limit}).",
+                code="pool_exceeds_role_limit",
+            )
+        return create_engine(
+            self._role_url(name, password),
+            poolclass=QueuePool,
+            pool_size=pool.pool_size,
+            max_overflow=pool.max_overflow,
+            pool_timeout=pool.pool_timeout,
+            pool_recycle=pool.pool_recycle,
+            pool_pre_ping=pool.pre_ping,
+        )
 
     def drop(self, name: str) -> None:
         name = validate_identifier(name)

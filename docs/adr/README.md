@@ -1,6 +1,6 @@
 # Registre des décisions d'architecture (ADR)
 
-Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les ADR-011 à 013 ; ADR-001 à 010 sont dérivés des règles R1 à R8 (§3.1) et de §5.1 et §5.5, et **à valider par Josh**.
+Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les ADR-011 à 013 (ADR-014 : brique C3) ; ADR-001 à 010 sont dérivés des règles R1 à R8 (§3.1) et de §5.1 et §5.5, et **à valider par Josh**.
 
 | N° | Décision | Origine | Statut |
 |---|---|---|---|
@@ -17,3 +17,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [011](ADR-011.md) | Comptabilité native retenue | Décision v1.1 (§1.1) | accepté |
 | [012](ADR-012.md) | Une API, plusieurs clients | R8 | accepté |
 | [013](ADR-013.md) | Fonctionnement hors ligne et synchronisation (modèle B) | §5.7 | accepté |
+| [014](ADR-014.md) | Contexte d'exécution par entreprise (cache de baux) | §5.1, §8.1 (C3) | accepté |
