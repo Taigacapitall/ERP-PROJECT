@@ -18,4 +18,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [012](ADR-012.md) | Une API, plusieurs clients | R8 | accepté |
 | [013](ADR-013.md) | Fonctionnement hors ligne et synchronisation (modèle B) | §5.7 | accepté |
 | [014](ADR-014.md) | Contexte d'exécution par entreprise (cache de baux) | §5.1, §8.1 (C3) | accepté |
-| [015](ADR-015.md) | Jetons de design à source unique (tokens.json) | §6.2, §6.5 (E0) | proposé |
+| [015](ADR-015.md) | Jetons de design à source unique (tokens.json) | §6.2, §6.5 (E0) | accepté |
