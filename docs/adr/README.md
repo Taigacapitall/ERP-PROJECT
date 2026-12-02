@@ -1,6 +1,6 @@
 # Registre des décisions d'architecture (ADR)
 
-Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les ADR-011 à 013 (ADR-014 : brique C3 ; ADR-015 : brique E0) ; ADR-001 à 010 sont dérivés des règles R1 à R8 (§3.1) et de §5.1 et §5.5, et **à valider par Josh**.
+Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les ADR-011 à 013 (ADR-014 : brique C3 ; ADR-015 : brique E0 ; ADR-016 : brique D1) ; ADR-001 à 010 sont dérivés des règles R1 à R8 (§3.1) et de §5.1 et §5.5, et **à valider par Josh**.
 
 | N° | Décision | Origine | Statut |
 |---|---|---|---|
@@ -19,3 +19,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [013](ADR-013.md) | Fonctionnement hors ligne et synchronisation (modèle B) | §5.7 | accepté |
 | [014](ADR-014.md) | Contexte d'exécution par entreprise (cache de baux) | §5.1, §8.1 (C3) | accepté |
 | [015](ADR-015.md) | Jetons de design à source unique (tokens.json) | §6.2, §6.5 (E0) | accepté |
+| [016](ADR-016.md) | Squelette de l'API (erreurs RFC 9457, intergiciels, sondes) | §3.2, §5.2, §5.5, §5.12 (D1) | accepté |
