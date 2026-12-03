@@ -1,0 +1,249 @@
+"""Session, entreprise et droits (brique D2, cahier §7.4, règles R5 et R6).
+
+Dépendances FastAPI de toutes les routes protégées :
+
+- ``require_session()`` : cookie de session valide (B4), CSRF vérifié sur les méthodes non sûres,
+  utilisateur actif. Un mot de passe temporaire n'autorise que ce qui le déclare
+  (``allow_temporary_password=True``) : changement de mot de passe, ``/me``, déconnexion.
+- ``require_company()`` : en plus, l'ENTREPRISE vient de la session (jamais d'un paramètre, R5),
+  l'appartenance est relue à chaque requête (une révocation est immédiate), et le contexte de
+  l'entreprise est ouvert par ``TenantRuntime.acquire`` (bail rendu en fin de requête). Une entreprise
+  suspendue est refusée par C3 (403 ``company_suspended``).
+- ``require_permission("module.action")`` : idem, plus la permission (refus par défaut : permission
+  non déclarée, utilisateur inactif ou droit absent).
+
+Ces fonctions portent une marque (``guards.GuardSpec``) que ``guards.audit_routes`` relit : aucune
+route ne peut être publiée sans garde. Les dépendances sont SYNCHRONES (exécutées dans le pool de fils :
+SQLAlchemy et ``TenantRuntime`` sont synchrones).
+
+Les services (base de contrôle, ``TenantRuntime``, hachage...) sont injectés par la composition
+(``composition.create_secured_app``) dans ``app.state.services`` : rien n'est ouvert à l'import.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
+from typing import Annotated
+
+from fastapi import Depends, Request
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
+
+from vorpal.core.security import AuthorizationService, User
+from vorpal.plateforme.api.errors import ApiError
+from vorpal.plateforme.api.guards import GuardSpec, mark_guard
+from vorpal.plateforme.catalog import CatalogEntry
+from vorpal.plateforme.control.models import Utilisateur
+from vorpal.plateforme.security.csrf import CSRF_HEADER, csrf_token_for, requires_csrf, verify_csrf
+from vorpal.plateforme.security.login import LoginPolicy
+from vorpal.plateforme.security.passwords import PasswordService
+from vorpal.plateforme.security.ratelimit import BucketSpec
+from vorpal.plateforme.security.rbac import (
+    build_authorization,
+    core_user,
+    is_allowed,
+    known_permissions,
+)
+from vorpal.plateforme.security.sessions import (
+    COOKIE_NAME,
+    SessionInfo,
+    SessionService,
+    clear_cookie_header,
+)
+from vorpal.plateforme.security.totp import TotpService
+from vorpal.plateforme.tenancy.runtime import TenantContext, TenantRuntime
+
+_PERMISSION = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
+
+
+@dataclass(frozen=True)
+class ApiServices:
+    """Ressources partagées par les dépendances (construites une fois, à la composition)."""
+
+    control_engine: Engine
+    runtime: TenantRuntime
+    hasher: PasswordService
+    sessions: SessionService
+    authz: AuthorizationService
+    known: frozenset[str]
+    totp: TotpService | None = None
+    login_policy: LoginPolicy = field(default_factory=LoginPolicy)
+    # Changement de mot de passe : 5 essais puis 1 par minute, par utilisateur.
+    password_bucket: BucketSpec = field(
+        default_factory=lambda: BucketSpec(capacity=5, refill_per_second=1 / 60)
+    )
+
+    @classmethod
+    def create(
+        cls,
+        *,
+        control_engine: Engine,
+        runtime: TenantRuntime,
+        hasher: PasswordService,
+        entries: list[CatalogEntry],
+        sessions: SessionService | None = None,
+        totp: TotpService | None = None,
+        login_policy: LoginPolicy | None = None,
+    ) -> ApiServices:
+        return cls(
+            control_engine=control_engine,
+            runtime=runtime,
+            hasher=hasher,
+            sessions=sessions or SessionService(),
+            authz=build_authorization(entries),
+            known=known_permissions(entries),
+            totp=totp,
+            login_policy=login_policy or LoginPolicy(),
+        )
+
+    def shutdown_hooks(self) -> list[Callable[[], None]]:
+        """Fermetures à passer à ``create_app`` : le runtime libère ses moteurs, puis la base de contrôle."""
+        return [self.runtime.close, self.control_engine.dispose]
+
+
+@dataclass(frozen=True)
+class Principal:
+    """L'utilisateur authentifié par la session (sans entreprise vérifiée)."""
+
+    session: SessionInfo
+    token: str = field(repr=False)
+    csrf_token: str = field(repr=False)
+    utilisateur_id: str = ""
+    email: str = ""
+    nom: str = ""
+    must_change_password: bool = False
+
+    @property
+    def entreprise_id(self) -> str | None:
+        return self.session.entreprise_id
+
+
+@dataclass(frozen=True, eq=False)
+class Access:
+    """Utilisateur du Core, contexte de l'entreprise de la session et permission contrôlée."""
+
+    principal: Principal
+    user: User
+    tenant: TenantContext
+    permission: str | None
+
+
+# -- ressources de la requête --------------------------------------------------------------------
+def get_services(request: Request) -> ApiServices:
+    services = getattr(request.app.state, "services", None)
+    if not isinstance(services, ApiServices):
+        raise ApiError(
+            503, "service_unavailable", "L'authentification n'est pas configurée sur ce serveur."
+        )
+    return services
+
+
+def control_db(services: Annotated[ApiServices, Depends(get_services)]) -> Iterator[Session]:
+    """Session SQLAlchemy de la base de contrôle, fermée (annulée si non validée) en fin de requête."""
+    with Session(services.control_engine) as db:
+        yield db
+
+
+# -- authentification ------------------------------------------------------------------------------
+def authenticate_request(
+    request: Request,
+    db: Session,
+    services: ApiServices,
+    *,
+    allow_temporary_password: bool = False,
+) -> Principal:
+    token = request.cookies.get(COOKIE_NAME)
+    if not token:
+        raise ApiError(401, "session_required", "Connexion requise.")
+    info = services.sessions.validate(db, token)
+    db.commit()  # la validation peut avoir mis à jour l'activité ou révoqué la session
+    if info is None:
+        raise ApiError(
+            401,
+            "session_expired",
+            "Session expirée ou invalide : reconnectez-vous.",
+            headers={"Set-Cookie": clear_cookie_header()},
+        )
+    if requires_csrf(request.method) and not verify_csrf(token, request.headers.get(CSRF_HEADER)):
+        raise ApiError(403, "csrf_failed", "Jeton CSRF absent ou invalide.")
+    user = db.get(Utilisateur, info.utilisateur_id)
+    if user is None or not user.actif:
+        raise ApiError(401, "session_expired", "Session expirée ou invalide : reconnectez-vous.")
+    if user.mot_de_passe_temporaire and not allow_temporary_password:
+        raise ApiError(
+            403,
+            "password_change_required",
+            "Vous devez d'abord remplacer votre mot de passe temporaire.",
+        )
+    return Principal(
+        session=info,
+        token=token,
+        csrf_token=csrf_token_for(token),
+        utilisateur_id=user.id,
+        email=user.email,
+        nom=user.nom,
+        must_change_password=user.mot_de_passe_temporaire,
+    )
+
+
+def _principal(
+    request: Request,
+    db: Annotated[Session, Depends(control_db)],
+    services: Annotated[ApiServices, Depends(get_services)],
+) -> Principal:
+    return authenticate_request(request, db, services)
+
+
+def require_session(*, allow_temporary_password: bool = False) -> Callable[..., Principal]:
+    """Garde : session valide (sans entreprise). À utiliser comme ``Depends(require_session())``."""
+
+    def dependency(
+        request: Request,
+        db: Annotated[Session, Depends(control_db)],
+        services: Annotated[ApiServices, Depends(get_services)],
+    ) -> Principal:
+        return authenticate_request(
+            request, db, services, allow_temporary_password=allow_temporary_password
+        )
+
+    return mark_guard(dependency, GuardSpec("session"))
+
+
+# -- entreprise et droits -----------------------------------------------------------------------------
+def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
+    def dependency(
+        principal: Annotated[Principal, Depends(_principal)],
+        db: Annotated[Session, Depends(control_db)],
+        services: Annotated[ApiServices, Depends(get_services)],
+    ) -> Iterator[Access]:
+        entreprise_id = principal.entreprise_id  # R5 : issue de la SESSION, jamais de la requête
+        if entreprise_id is None:
+            raise ApiError(403, "company_required", "Aucune entreprise n'est active dans cette session.")
+        user = core_user(db, principal.utilisateur_id, entreprise_id, services.known)
+        if not user.is_active:
+            raise ApiError(403, "company_forbidden", "Accès à cette entreprise refusé.")
+        if permission is not None and not is_allowed(services.authz, user, permission):
+            raise ApiError(
+                403,
+                "permission_denied",
+                "Vous n'avez pas la permission d'effectuer cette action.",
+                extra={"permission": permission},
+            )
+        with services.runtime.acquire(entreprise_id) as tenant:
+            yield Access(principal=principal, user=user, tenant=tenant, permission=permission)
+
+    return dependency
+
+
+def require_company() -> Callable[..., Iterator[Access]]:
+    """Garde : appartenance active à l'entreprise de la session, contexte ouvert (sans permission)."""
+    return mark_guard(_company_access(None), GuardSpec("company"))
+
+
+def require_permission(permission: str) -> Callable[..., Iterator[Access]]:
+    """Garde : comme ``require_company`` plus la permission ``module.action`` (ex. ``ventes.view``)."""
+    if not _PERMISSION.fullmatch(permission):
+        raise ValueError(f"Permission invalide : {permission!r} (attendu : module.action).")
+    return mark_guard(_company_access(permission), GuardSpec("permission", permission))
