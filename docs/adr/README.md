@@ -20,3 +20,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [014](ADR-014.md) | Contexte d'exécution par entreprise (cache de baux) | §5.1, §8.1 (C3) | accepté |
 | [015](ADR-015.md) | Jetons de design à source unique (tokens.json) | §6.2, §6.5 (E0) | accepté |
 | [016](ADR-016.md) | Squelette de l'API (erreurs RFC 9457, intergiciels, sondes) | §3.2, §5.2, §5.5, §5.12 (D1) | accepté |
+| [017](ADR-017.md) | Session, entreprise et droits de l'API (gardes de routes) | §5.2, R5, R6 (D2) | accepté |
