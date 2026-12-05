@@ -164,3 +164,36 @@ après D2 : 1938 passed in 620.65s (0:10:20) (PostgreSQL 16, 0 ignoré)
 - **Mesures** (PostgreSQL 16 local, 100 000 factures, page de 50) : p95 de 4 à 20 ms selon le scénario ; à refaire sur le VPS.
 - **Tests** : voir `RAPPORT_D3.md` pour les résultats exécutés.
 <!-- D3-END -->
+
+<!-- D4-BEGIN -->
+## D4 — Ports de lecture Ventes : impayés (05/12/2026, validé par Josh)
+
+**État : exécuté et validé en local (Kali, Python 3.14), branche `feature/d4-lecture-ventes`.** Décision : `docs/adr/ADR-019.md` ; guide : `docs/design/D4-lecture-impayes.md`.
+
+- **Déjà couvert par D3 (non touché)** : listes paginées par curseur, filtres typés et tris autorisés pour clients, paiements, factures (`SalesQueries`). Aucune méthode existante modifiée.
+- **Ajouté** : `ports/queries.py` (`UnpaidInvoice`, `UnpaidQueries`, `FILTER_AS_OF`, `FILTER_OVERDUE`) ; `adapters/persistence/queries.py` (`build_unpaid_queries` : préfiltrage SQL puis solde net par lots, arithmétique `Money` identique au service) ; `VentesModule.unpaid`.
+- **Règle** : impayé = facture de vente VALIDATED ou CERTIFIED, solde net > 0. Mêmes résultats que `InvoiceQueryService.list_overdue` et `list_invoices(unpaid_only=True, status=…)` (test d'équivalence). Les brouillons et rejetées, que `list_invoices(unpaid_only=True)` laisse passer, sont hors périmètre.
+- **Additif** : 3 lignes supprimées au total (fusion d'imports : 1 dans `adapters/persistence/queries.py`, 2 dans `module.py`). Core, domaine, `settings.py`, migrations inchangés ; aucune colonne ni index ajouté. `check_additive_changes.py` : conforme.
+
+### Résultats mesurés (Josh, 05/12/2026)
+- `tests/ventes/adapters/persistence/test_queries.py` : **88 réussis** (SQLite + PostgreSQL). Un test erroné (`status = DRAFT`, valeur hors énumération, rejetée par la validation) a été corrigé ; la suite complète est ensuite verte.
+- Avant cette correction, suite complète : 2273 réussis, 2 échecs (ce test, ×2 bases), 7 ignorés. Base de référence avant D4 : 2187 réussis, 5 ignorés.
+- `ruff check .` : propre. `mypy vorpal` : 232 fichiers, 0 erreur.
+- **Performance** (PostgreSQL local, 100 000 factures, page de 50 ; jeu : 90 % soldées, 4 % partielles, 6 % impayées, réparties au hasard ; `VORPAL_D4_PERF=1`) :
+
+| Scénario | PostgreSQL médiane / p95 | SQLite médiane / p95 |
+|---|---|---|
+| tous les impayés, page 1 | 91,4 / 99,0 ms | 83,0 / 86,6 ms |
+| impayés échus, page 1 | 88,4 / 101,7 ms | 85,0 / 90,5 ms |
+| un client | 35,0 / 39,8 ms | 50,8 / 65,6 ms |
+| page suivante (curseur) | 88,7 / 95,8 ms | 86,0 / 91,5 ms |
+
+  Cible §7.2 (< 200 ms) tenue sur PostgreSQL local avec ~2× de marge. Aucun index ni colonne de solde nécessaire à ce stade.
+
+### À faire / limites
+- **Refaire la mesure sur le VPS réel** (cible du cahier) et sur des données réelles : le coût de la première page croît quand les impayés sont rares dans l'ordre demandé. Si > 200 ms : index additif `(due_date, id)` (migration étape 3 + adaptation du test de migration) ou colonne de solde, avec autorisation.
+- Date de référence par défaut : `clock().date()` (UTC) ; à aligner avec `ApplicationService._today` si un autre fuseau y est appliqué.
+- Brancher la route des impayés (P6/D5+) avec `ventes_module.unpaid` ; vérifier le rendu de `UnpaidInvoice` par `paginate`/`jsonable`.
+- Décision ouverte : `list_invoices(unpaid_only=True)` inclut brouillons et rejetées (comportement existant conservé).
+- ADR-018 et ADR-019 ajoutés au registre `docs/adr/README.md`.
+<!-- D4-END -->

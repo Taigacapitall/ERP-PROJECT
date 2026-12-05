@@ -10,12 +10,13 @@ from __future__ import annotations
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
+from decimal import Decimal
 from typing import Any, Generic, TypeVar, cast
 
 from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session, sessionmaker
 
-from vorpal.core import Currency
+from vorpal.core import Currency, Money
 from vorpal.modules.ventes.adapters.persistence.mappers import (
     customer_from_model,
     invoice_from_model,
@@ -34,6 +35,8 @@ from vorpal.modules.ventes.domain.errors import SalesValidationError
 from vorpal.modules.ventes.domain.invoices import InvoiceStatus, SalesInvoice
 from vorpal.modules.ventes.domain.payments import Payment, PaymentMethod, PaymentStatus
 from vorpal.modules.ventes.ports.queries import (
+    FILTER_AS_OF,
+    FILTER_OVERDUE,
     KIND_BOOL,
     KIND_DATE,
     KIND_DATETIME,
@@ -58,6 +61,8 @@ from vorpal.modules.ventes.ports.queries import (
     ListQueries,
     ListResult,
     SalesQueries,
+    UnpaidInvoice,
+    UnpaidQueries,
 )
 from vorpal.modules.ventes.ports.versioning import Versioned
 
@@ -335,3 +340,217 @@ def build_sales_queries(session_factory: sessionmaker[Session]) -> SalesQueries:
         hydrate=_hydrate_payments,
     )
     return SalesQueries(customers=customers, payments=payments, invoices=invoices)
+
+
+# ---------------------------------------------------------------------- impayes (D4)
+#: Une facture n'est « impayee » que si elle est emise (cf. `InvoiceQueryService.list_overdue`).
+_UNPAID_STATUSES = (InvoiceStatus.VALIDATED.value, InvoiceStatus.CERTIFIED.value)
+#: Taille maximale d'un lot de parcours : la memoire reste bornee quel que soit le nombre de factures.
+_SCAN_BATCH = 1000
+_SCAN_FIRST_BATCH = 100
+
+
+def _zero(currency: Currency) -> Money:
+    return Money(Decimal("0.00"), currency)
+
+
+def _credited(amounts: Sequence[Decimal], currency: Currency) -> Money:
+    """Meme somme que `credited_total` : avoirs emis (statut filtre en SQL), dans l'ordre de lecture."""
+    total = _zero(currency)
+    for amount in amounts:
+        total = total + Money(amount, currency)
+    return total
+
+
+class _SqlUnpaidQueries(_SqlListQueries[UnpaidInvoice]):
+    """Impayes par curseur : prefiltrage SQL sur colonnes non monetaires, solde net sur les candidats.
+
+    Les montants sont du texte (`DecimalText`) : aucune somme ni comparaison en SQL. Le parcours se fait
+    donc par lots dans l'ordre du tri, le solde net est calcule sur les seules colonnes utiles (pas de
+    lignes de facture), les avoirs d'un lot sont lus en une requete, et le parcours s'arrete des que
+    `limit + 1` impayes sont trouves. Seule la page rendue est hydratee en entites completes.
+    """
+
+    def __init__(self, session_factory: sessionmaker[Session], today: Callable[[], date]) -> None:
+        model = SalesInvoiceModel
+        self._today = today
+        super().__init__(
+            session_factory,
+            resource="unpaid_invoices",
+            label="Facture",
+            model=model,
+            fields=[
+                _f("id", KIND_ID, _EQ_OPS, model.id, sortable=True),
+                _f("number", KIND_STRING, _TEXT_OPS, model.number),
+                _f("customer_id", KIND_ID, _EQ_OPS, model.customer_id),
+                _f("status", KIND_ENUM, _EQ_OPS, model.status, choices=_UNPAID_STATUSES),
+                _f("currency", KIND_ENUM, _EQ_OPS, model.currency, choices=_CURRENCIES),
+                _f("invoice_date", KIND_DATE, _RANGE_OPS, model.invoice_date, sortable=True),
+                _f("due_date", KIND_DATE, _RANGE_OPS, model.due_date, sortable=True),
+                _f(FILTER_AS_OF, KIND_DATE, frozenset({OP_EQ}), None),
+                _f(FILTER_OVERDUE, KIND_BOOL, frozenset({OP_EQ}), None),
+            ],
+            default_sort=(("due_date", False),),
+            hydrate=lambda session, rows: self._hydrate_rows(session, rows, self._today()),
+        )
+
+    # ------------------------------------------------------------------ calcul du solde net
+    def _credit_amounts(self, session: Session, invoice_ids: Sequence[str]) -> dict[str, list[Decimal]]:
+        """Avoirs emis par facture d'origine, pour tout un lot (une seule requete)."""
+        model = SalesInvoiceModel
+        stmt = select(model.original_invoice_id, model.total_ttc).where(
+            model.original_invoice_id.in_(list(invoice_ids)),
+            model.status.in_(_UNPAID_STATUSES),
+            model.total_ttc.is_not(None),
+        )
+        found: dict[str, list[Decimal]] = {}
+        rows: Sequence[Any] = session.execute(stmt).all()
+        for original_id, total in rows:
+            found.setdefault(original_id, []).append(total)
+        return found
+
+    def _net_due(self, session: Session, row: Any, credits: Mapping[str, Sequence[Decimal]]) -> Money:
+        currency = Currency(row.currency)
+        if row.total_ttc is None:  # donnee atypique pour une facture emise : on suit le domaine
+            header = session.get(SalesInvoiceModel, row.id)
+            lines = session.scalars(select(InvoiceLineModel).where(InvoiceLineModel.invoice_id == row.id)).all()
+            assert header is not None
+            total = invoice_from_model(header, list(lines)).effective_total_ttc
+        else:
+            total = Money(row.total_ttc, currency)
+        paid = Money(row.paid_amount, currency) if row.paid_amount is not None else _zero(currency)
+        return total - _credited(credits.get(row.id, ()), currency) - paid
+
+    # ------------------------------------------------------------------ hydratation de la page
+    def _hydrate_rows(self, session: Session, rows: Sequence[Any], as_of: date) -> list[UnpaidInvoice]:
+        invoices = _hydrate_invoices(session, rows)
+        credits = self._credit_amounts(session, [row.id for row in rows])
+        customer_ids = {row.customer_id for row in rows}
+        names: dict[str, str] = {}
+        if customer_ids:
+            stmt = select(CustomerModel.id, CustomerModel.name).where(CustomerModel.id.in_(customer_ids))
+            pairs: Sequence[Any] = session.execute(stmt).all()
+            names = {cid: name for cid, name in pairs}
+        result: list[UnpaidInvoice] = []
+        for row, invoice in zip(rows, invoices, strict=True):
+            credited = _credited(credits.get(row.id, ()), invoice.currency)
+            paid = invoice.effective_paid_amount
+            result.append(
+                UnpaidInvoice(
+                    invoice=invoice,
+                    customer_name=names.get(row.customer_id, row.customer_id),
+                    credited=credited,
+                    paid=paid,
+                    net_due=invoice.effective_total_ttc - credited - paid,
+                    days_overdue=(as_of - invoice.due_date).days if as_of > invoice.due_date else 0,
+                )
+            )
+        return result
+
+    # ------------------------------------------------------------------ parcours borne
+    def _computed_filters(self, filters: Sequence[tuple[str, str, FilterValue]]) -> tuple[date, bool, list[tuple[str, str, FilterValue]]]:
+        """Separe `as_of` / `overdue` (calcules) des filtres sur colonnes ; chacun une seule fois."""
+        as_of = self._today()
+        overdue = False
+        seen: set[str] = set()
+        columns: list[tuple[str, str, FilterValue]] = []
+        for name, op, value in filters:
+            if name not in (FILTER_AS_OF, FILTER_OVERDUE):
+                columns.append((name, op, value))
+                continue
+            info = self._fields[name].info
+            if op != OP_EQ or name in seen:
+                raise SalesValidationError(f"Filtre invalide sur '{name}'.")
+            seen.add(name)
+            _check_value(info, value)
+            if name == FILTER_AS_OF:
+                as_of = cast("date", value)
+            else:
+                overdue = cast("bool", value)
+        return as_of, overdue, columns
+
+    def _scan(
+        self,
+        session: Session,
+        terms: Sequence[tuple[str, bool]],
+        conditions: Sequence[ColumnElement[bool]],
+        after: Sequence[object] | None,
+        wanted: int,
+    ) -> Sequence[Any]:
+        """Lignes legeres (sans lignes de facture) des `wanted` premiers impayes apres `after`."""
+        model = SalesInvoiceModel
+        columns = (
+            model.id, model.currency, model.total_ttc, model.paid_amount, model.invoice_date, model.due_date,
+        )
+        order = [self._fields[n].column.desc() if d else self._fields[n].column.asc() for n, d in terms]
+        found: list[Any] = []
+        cursor = after
+        batch = min(_SCAN_BATCH, max(_SCAN_FIRST_BATCH, 2 * wanted))
+        while True:
+            where = list(conditions)
+            if cursor is not None:
+                where.append(self._keyset(list(terms), cursor))
+            stmt = select(*columns).where(*where).order_by(*order).limit(batch)
+            rows: Sequence[Any] = session.execute(stmt).all()
+            credits = self._credit_amounts(session, [row.id for row in rows]) if rows else {}
+            for row in rows:
+                if self._net_due(session, row, credits).amount > 0:
+                    found.append(row)
+                    if len(found) >= wanted:
+                        return found
+            if len(rows) < batch:
+                return found
+            last = rows[-1]
+            cursor = tuple(_key_value(self._fields[n].info, getattr(last, self._fields[n].column.key)) for n, _ in terms)
+            batch = min(_SCAN_BATCH, batch * 2)
+
+    # ------------------------------------------------------------------ lecture
+    def list(
+        self,
+        *,
+        limit: int,
+        sort: Sequence[tuple[str, bool]] = (),
+        filters: Sequence[tuple[str, str, FilterValue]] = (),
+        after: Sequence[KeyValue] | None = None,
+        include_deleted: bool = False,
+    ) -> ListResult[UnpaidInvoice]:
+        if not 1 <= limit <= MAX_LIMIT:
+            raise SalesValidationError(f"La limite doit etre comprise entre 1 et {MAX_LIMIT}.")
+        terms = self._normalise_sort(sort)
+        as_of, overdue, column_filters = self._computed_filters(filters)
+        model = SalesInvoiceModel
+        conditions: list[ColumnElement[bool]] = [self._condition(n, o, v) for n, o, v in column_filters]
+        conditions += [model.invoice_type == "vente", model.status.in_(_UNPAID_STATUSES)]
+        # Prefiltre sans risque : meme texte TTC et encaisse => solde net = -avoirs <= 0 (jamais impaye).
+        conditions.append(_cond(or_(model.total_ttc.is_(None), model.paid_amount.is_(None), model.paid_amount != model.total_ttc)))
+        if not include_deleted:
+            conditions.append(model.deleted_at.is_(None))
+        if overdue:
+            conditions.append(model.due_date < as_of)
+        with self._factory() as session:
+            found = self._scan(session, terms, conditions, after, limit + 1)
+            page = found[:limit]
+            models: dict[str, Any] = {}
+            if page:
+                stmt = select(model).where(model.id.in_([row.id for row in page]))
+                models = {m.id: m for m in session.scalars(stmt).all()}
+            ordered = [models[row.id] for row in page]
+            entities = self._hydrate_rows(session, ordered, as_of)
+            items = tuple(
+                ListedItem(
+                    versioned=Versioned(entity=entity, meta=meta_of(header)),
+                    key=tuple(_key_value(self._fields[n].info, getattr(row, self._fields[n].column.key)) for n, _ in terms),
+                )
+                for row, header, entity in zip(page, ordered, entities, strict=True)
+            )
+        return ListResult(items=items, has_more=len(found) > limit)
+
+    def get_versioned(self, entity_id: str) -> Versioned[UnpaidInvoice] | None:
+        """L'impaye d'une facture a la date du jour ; `None` si absente, supprimee ou non impayee."""
+        page = self.list(limit=1, filters=[("id", OP_EQ, entity_id)])
+        return page.items[0].versioned if page.items else None
+
+
+def build_unpaid_queries(session_factory: sessionmaker[Session], today: Callable[[], date]) -> UnpaidQueries:
+    """Construit la lecture paginee des impayes (D4). `today` fournit la date de reference par defaut."""
+    return _SqlUnpaidQueries(session_factory, today)
