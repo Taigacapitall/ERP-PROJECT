@@ -15,6 +15,7 @@ from vorpal.modules.ventes.ports.repositories import (
     QuoteRepository,
     ReminderRepository,
 )
+from vorpal.modules.ventes.ports.versioning import VersionedRepositories
 
 
 class SalesUnitOfWork(ABC):
@@ -28,6 +29,8 @@ class SalesUnitOfWork(ABC):
     payments: PaymentRepository
     reminders: ReminderRepository
     numbers: NumberSequence
+    #: D3 : magasins versionnes (identifiants client, version gardee, suppression logique).
+    versioned: VersionedRepositories
 
     @abstractmethod
     def __enter__(self) -> SalesUnitOfWork:

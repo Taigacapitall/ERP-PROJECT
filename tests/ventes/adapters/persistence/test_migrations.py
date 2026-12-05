@@ -57,4 +57,5 @@ def test_create_schema_v1_is_idempotent() -> None:
 def test_migrations_registers_version_one() -> None:
     assert 1 in MIGRATIONS
     assert MIGRATIONS[1] is create_schema_v1
-    assert len(MIGRATIONS) == 1
+    # D3 : l'etape 2 (colonnes de synchronisation) s'ajoute a l'etape 1 sans la remplacer.
+    assert sorted(MIGRATIONS) == [1, 2]

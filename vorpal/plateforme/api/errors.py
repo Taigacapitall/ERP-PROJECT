@@ -252,6 +252,8 @@ _RULES: tuple[tuple[type[VorpalError], int, str | None], ...] = (
     (ComplianceError, 422, "compliance_error"),
     (ExternalServiceError, 502, "external_service_error"),
 )
+# D3 : statut propre à un code stable (le module émet « version_conflict », la Plateforme en fait un 412).
+_STATUS_BY_CODE = {"version_conflict": 412}
 # Entreprise connue mais qui ne peut pas être servie : refus (403) ; panne d'infrastructure : 503.
 _TENANT_REFUSED = frozenset({"company_suspended", "company_archived", "company_not_active"})
 
@@ -270,6 +272,12 @@ def spec_for_exception(exc: VorpalError) -> ProblemSpec:
         elif not _CODE.fullmatch(code):
             code = snake_case(code)
         headers: dict[str, str] = {}
+        extra: dict[str, Any] = {}
+        status = _STATUS_BY_CODE.get(code, status)
+        current_version = getattr(exc, "current_version", None)
+        if code == "version_conflict" and isinstance(current_version, int) and current_version >= 1:
+            headers["ETag"] = f'"v{current_version}"'
+            extra["current_version"] = current_version
         if isinstance(exc, TooManyAttemptsError) and exc.retry_after_seconds is not None:
             headers["Retry-After"] = str(exc.retry_after_seconds)
         if isinstance(exc, CacheSaturatedError):
@@ -277,7 +285,7 @@ def spec_for_exception(exc: VorpalError) -> ProblemSpec:
         if isinstance(exc, TenantUnavailableError) and code in _TENANT_REFUSED:
             status = 403
         detail = default_detail(status) if status >= 500 else exc.message
-        return ProblemSpec(status, code, detail, headers)
+        return ProblemSpec(status, code, detail, headers, extra)
     # Erreur du domaine sans correspondance : un défaut de programmation, pas une faute du client.
     _log.error("Erreur du domaine sans statut HTTP : %s", type(exc).__name__, exc_info=exc)
     code = exc.code if _CODE.fullmatch(exc.code) else snake_case(exc.code)

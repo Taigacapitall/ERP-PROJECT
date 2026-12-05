@@ -31,6 +31,7 @@ from vorpal.modules.ventes.adapters.persistence.sql_repositories import (
     SqlQuoteRepository,
     SqlReminderRepository,
 )
+from vorpal.modules.ventes.adapters.persistence.versioned import memory_versioned, sql_versioned
 from vorpal.modules.ventes.ports.unit_of_work import SalesUnitOfWork
 from vorpal.modules.ventes.settings import SalesSettings
 
@@ -55,6 +56,7 @@ class SqlSalesUnitOfWork(SalesUnitOfWork):
         self.payments = SqlPaymentRepository(session)
         self.reminders = SqlReminderRepository(session)
         self.numbers = SqlNumberSequence(session, self._settings.numbering)
+        self.versioned = sql_versioned(session)
 
     def __enter__(self) -> SalesUnitOfWork:
         self._core_uow.__enter__()
@@ -100,6 +102,7 @@ class InMemorySalesUnitOfWork(SalesUnitOfWork):
         self.payments = InMemoryPaymentRepository(store)
         self.reminders = InMemoryReminderRepository(store)
         self.numbers = self._seq
+        self.versioned = memory_versioned(store)
 
     def __enter__(self) -> SalesUnitOfWork:
         self._snapshot = self._store.snapshot()

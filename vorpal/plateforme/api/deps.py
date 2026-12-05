@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from vorpal.core.security import AuthorizationService, User
 from vorpal.plateforme.api.errors import ApiError
 from vorpal.plateforme.api.guards import GuardSpec, mark_guard
+from vorpal.plateforme.api.pagination import random_cursor_key
 from vorpal.plateforme.catalog import CatalogEntry
 from vorpal.plateforme.control.models import Utilisateur
 from vorpal.plateforme.security.csrf import CSRF_HEADER, csrf_token_for, requires_csrf, verify_csrf
@@ -74,6 +75,8 @@ class ApiServices:
     password_bucket: BucketSpec = field(
         default_factory=lambda: BucketSpec(capacity=5, refill_per_second=1 / 60)
     )
+    # D3 : cle de signature des curseurs de pagination (production : `derive_cursor_key(keyring)`).
+    cursor_key: bytes = field(default_factory=random_cursor_key, repr=False)
 
     @classmethod
     def create(
@@ -86,6 +89,7 @@ class ApiServices:
         sessions: SessionService | None = None,
         totp: TotpService | None = None,
         login_policy: LoginPolicy | None = None,
+        cursor_key: bytes | None = None,
     ) -> ApiServices:
         return cls(
             control_engine=control_engine,
@@ -96,6 +100,7 @@ class ApiServices:
             known=known_permissions(entries),
             totp=totp,
             login_policy=login_policy or LoginPolicy(),
+            cursor_key=cursor_key or random_cursor_key(),
         )
 
     def shutdown_hooks(self) -> list[Callable[[], None]]:

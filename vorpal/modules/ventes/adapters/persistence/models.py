@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
 from sqlalchemy import (
@@ -66,12 +66,20 @@ def decode_typed_counters(raw_json: str | None) -> dict[str, str | int | Decimal
     return result
 
 
+def utc_now() -> datetime:
+    """Horodatage UTC des colonnes `updated_at` (valeur Python : la meme sur SQLite et PostgreSQL)."""
+    return datetime.now(UTC)
+
+
+
 class CustomerModel(Base):
     """Table des clients commerciaux."""
 
     __tablename__ = "ventes_customers"
     __table_args__ = (
         Index("ix_ventes_customers_is_active", "is_active"),
+        Index("ix_ventes_customers_name_id", "name", "id"),
+        Index("ix_ventes_customers_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -84,6 +92,11 @@ class CustomerModel(Base):
     payment_terms_label: Mapped[str] = mapped_column(String(128), nullable=False, default="Net 30 jours")
     preferred_currency: Mapped[str] = mapped_column(String(8), nullable=False)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+
+    # D3 : colonnes de synchronisation (concurrence optimiste, flux de changements, suppression logique).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class SalesItemModel(Base):
@@ -247,6 +260,8 @@ class SalesInvoiceModel(Base):
         Index("ix_ventes_invoices_customer_id", "customer_id"),
         Index("ix_ventes_invoices_status", "status"),
         Index("ix_ventes_invoices_original_invoice_id", "original_invoice_id"),
+        Index("ix_ventes_invoices_invoice_date_id", "invoice_date", "id"),
+        Index("ix_ventes_invoices_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -274,6 +289,11 @@ class SalesInvoiceModel(Base):
     stamp_certified_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     stamp_counters_json: Mapped[str | None] = mapped_column(Text, nullable=True)
     rejection_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+
+    # D3 : colonnes de synchronisation (concurrence optimiste, flux de changements, suppression logique).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class InvoiceLineModel(Base):
@@ -311,6 +331,8 @@ class PaymentModel(Base):
         UniqueConstraint("method", "reference", name="uq_ventes_payments_method_ref"),
         Index("ix_ventes_payments_customer_id", "customer_id"),
         Index("ix_ventes_payments_status", "status"),
+        Index("ix_ventes_payments_payment_date_id", "payment_date", "id"),
+        Index("ix_ventes_payments_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -326,6 +348,11 @@ class PaymentModel(Base):
     reference: Mapped[str | None] = mapped_column(String(128), nullable=True)
     order_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
+
+    # D3 : colonnes de synchronisation (concurrence optimiste, flux de changements, suppression logique).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class PaymentAllocationModel(Base):

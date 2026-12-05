@@ -14,8 +14,10 @@ from vorpal.core.db import SchemaMigrationManager
 from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.ventes.adapters.events import EventBusSalesPublisher
 from vorpal.modules.ventes.adapters.persistence.migrations import MIGRATIONS
+from vorpal.modules.ventes.adapters.persistence.queries import build_sales_queries
 from vorpal.modules.ventes.adapters.persistence.unit_of_work import SqlSalesUnitOfWork
 from vorpal.modules.ventes.manifest import VENTES_MANIFEST
+from vorpal.modules.ventes.ports.queries import SalesQueries
 from vorpal.modules.ventes.ports.unit_of_work import SalesUnitOfWork
 from vorpal.modules.ventes.services.certification_results import CertificationResultHandlers
 from vorpal.modules.ventes.services.classic_invoicing import ClassicInvoicingService
@@ -51,6 +53,8 @@ class VentesModule(BaseModule):
         self.order_service: OrderService | None = None
         self.classic_service: ClassicInvoicingService | None = None
         self.query_service: InvoiceQueryService | None = None
+        #: D3 : lectures paginees par curseur (clients, paiements, factures).
+        self.queries: SalesQueries | None = None
         self.settings: SalesSettings | None = None
         self.result_handlers: CertificationResultHandlers | None = None
 
@@ -92,6 +96,7 @@ class VentesModule(BaseModule):
         self.order_service = OrderService(deps, pricing)
         self.classic_service = ClassicInvoicingService(deps)
         self.query_service = InvoiceQueryService(deps)
+        self.queries = build_sales_queries(factory)
         self.settings = settings
         self.result_handlers = handlers
 
@@ -103,6 +108,7 @@ class VentesModule(BaseModule):
         self.order_service = None
         self.classic_service = None
         self.query_service = None
+        self.queries = None
         self.settings = None
         self.result_handlers = None
         self.uow_factory = None

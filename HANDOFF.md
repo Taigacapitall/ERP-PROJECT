@@ -149,3 +149,18 @@ après B4 : 981 passed in 128.91s (0:02:08)
             
 apres c2 : 1517 passed in 509.53s (0:08:29)
 après D2 : 1938 passed in 620.65s (0:10:20) (PostgreSQL 16, 0 ignoré)
+
+<!-- D3-BEGIN -->
+## D3 — Pagination, filtres, idempotence (patch du 05/12/2026, à valider par Josh)
+
+**État : livré dans ce patch, non commité.** Voir `docs/adr/ADR-018.md` et `docs/design/D3-pagination-idempotence.md`.
+
+- **Plateforme** (`vorpal/plateforme/api/`) : `pagination.py` (curseur signé HMAC, lié à l'entreprise, à la ressource, au tri et aux filtres), `filters.py`, `idempotency.py` (table `cles_idempotence` existante), `concurrency.py` (ETag `"v<n>"`, `If-Match`), `encoding.py` (montants en chaînes, UUID canoniques). Extensions additives : `ApiServices.cursor_key`, `errors.py` (412 pour `version_conflict`).
+- **Ventes** : colonnes `version`, `updated_at`, `deleted_at` sur clients, paiements, factures (migration étape 2, idempotente, retour arrière manuel) ; `ports/versioning.py`, `ports/queries.py`, adaptateurs SQL et mémoire ; services : `payment_id`, `invoice_id`, `expected_version`, `capture`, `delete_draft`. Le module expose `queries`.
+- **Core : inchangé** (`vorpal/core/`, `tests/core/`, `docs/CORE_DOCUMENTATION.md`).
+- **Un test existant adapté** : `test_migrations_registers_version_one` (la liste des migrations passe de [1] à [1, 2]).
+- **À faire au branchement (P6)** : passer `cursor_key=derive_cursor_key(keyring)` à `ApiServices.create`. Ajouter une purge planifiée de `cles_idempotence` (G2). D4 étend `ports/queries.py` (impayés…). Ajouter la ligne ADR-018 à `docs/adr/README.md`.
+- **Décisions ouvertes** : suppression logique d'un client ou d'un paiement (règle métier) ; montants non filtrables ni triables (texte sous SQLite).
+- **Mesures** (PostgreSQL 16 local, 100 000 factures, page de 50) : p95 de 4 à 20 ms selon le scénario ; à refaire sur le VPS.
+- **Tests** : voir `RAPPORT_D3.md` pour les résultats exécutés.
+<!-- D3-END -->
