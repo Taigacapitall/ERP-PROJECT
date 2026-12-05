@@ -7,9 +7,15 @@ from dataclasses import replace
 from vorpal.core import Currency, Partner, User
 from vorpal.modules.ventes.domain.customers import ContactPerson, Customer, PaymentTerms
 from vorpal.modules.ventes.domain.errors import (
-    SalesConflictError,
     SalesNotFoundError,
     SalesValidationError,
+)
+from vorpal.modules.ventes.ports.versioning import (
+    DuplicateIdError,
+    MetaCapture,
+    insert,
+    persist,
+    store_of,
 )
 from vorpal.modules.ventes.services.common import (
     ApplicationService,
@@ -37,6 +43,7 @@ class CustomerService(ApplicationService):
         payment_terms_label: str | None = None,
         preferred_currency: Currency | None = None,
         customer_id: str | None = None,
+        capture: MetaCapture | None = None,
     ) -> Customer:
         """Cree un nouveau client avec delai et devise par defaut issus de la configuration."""
         self._require(actor, "ventes.create")
@@ -48,7 +55,7 @@ class CustomerService(ApplicationService):
         batch = PostCommitBatch()
         with self._deps.uow_factory() as uow:
             if uow.customers.get(cid) is not None:
-                raise SalesConflictError(f"Un client avec l'identifiant '{cid}' existe deja.")
+                raise DuplicateIdError(f"Un client avec l'identifiant '{cid}' existe deja.")
             partner = Partner(
                 id=cid,
                 name=name,
@@ -64,7 +71,7 @@ class CustomerService(ApplicationService):
                 preferred_currency=currency,
                 is_active=True,
             )
-            uow.customers.save(customer)
+            insert(store_of(uow, "customers"), uow.customers.save, customer, capture)
             batch.add_audit(
                 user=actor.username,
                 action="CREATE_CUSTOMER",
@@ -95,6 +102,8 @@ class CustomerService(ApplicationService):
         payment_terms_days: int | None = None,
         payment_terms_label: str | None = None,
         preferred_currency: Currency | None = None,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
     ) -> Customer:
         """Met a jour les informations d'un client existant."""
         self._require(actor, "ventes.create")
@@ -127,7 +136,7 @@ class CustomerService(ApplicationService):
                 payment_terms=PaymentTerms(days=days, label=label),
                 preferred_currency=preferred_currency if preferred_currency is not None else existing.preferred_currency,
             )
-            uow.customers.save(updated)
+            persist(store_of(uow, "customers"), uow.customers.save, updated, updated.id, expected_version, capture)
             batch.add_audit(
                 user=actor.username,
                 action="UPDATE_CUSTOMER",
@@ -139,7 +148,14 @@ class CustomerService(ApplicationService):
         batch.emit(self._deps)
         return updated
 
-    def deactivate_customer(self, actor: User, customer_id: str) -> Customer:
+    def deactivate_customer(
+        self,
+        actor: User,
+        customer_id: str,
+        *,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
+    ) -> Customer:
         """Desactive un client sans supprimer ses donnees."""
         self._require(actor, "ventes.admin")
         batch = PostCommitBatch()
@@ -148,7 +164,7 @@ class CustomerService(ApplicationService):
             if existing is None:
                 raise SalesNotFoundError(f"Client introuvable : '{customer_id}'.")
             updated = existing.deactivate()
-            uow.customers.save(updated)
+            persist(store_of(uow, "customers"), uow.customers.save, updated, updated.id, expected_version, capture)
             batch.add_audit(
                 user=actor.username,
                 action="DEACTIVATE_CUSTOMER",
@@ -160,7 +176,14 @@ class CustomerService(ApplicationService):
         batch.emit(self._deps)
         return updated
 
-    def reactivate_customer(self, actor: User, customer_id: str) -> Customer:
+    def reactivate_customer(
+        self,
+        actor: User,
+        customer_id: str,
+        *,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
+    ) -> Customer:
         """Reactive un client."""
         self._require(actor, "ventes.admin")
         batch = PostCommitBatch()
@@ -169,7 +192,7 @@ class CustomerService(ApplicationService):
             if existing is None:
                 raise SalesNotFoundError(f"Client introuvable : '{customer_id}'.")
             updated = existing.activate()
-            uow.customers.save(updated)
+            persist(store_of(uow, "customers"), uow.customers.save, updated, updated.id, expected_version, capture)
             batch.add_audit(
                 user=actor.username,
                 action="REACTIVATE_CUSTOMER",

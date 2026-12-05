@@ -5,8 +5,13 @@ from __future__ import annotations
 from datetime import date
 
 from vorpal.core import Currency, User
-from vorpal.modules.ventes.domain.errors import SalesComplianceError, SalesValidationError
-from vorpal.modules.ventes.domain.invoices import InvoiceLine, SalesInvoice
+from vorpal.modules.ventes.domain.errors import (
+    SalesComplianceError,
+    SalesNotFoundError,
+    SalesValidationError,
+)
+from vorpal.modules.ventes.domain.invoices import InvoiceLine, InvoiceStatus, SalesInvoice
+from vorpal.modules.ventes.ports.versioning import MetaCapture, insert, persist, store_of
 from vorpal.modules.ventes.services.common import ApplicationService, PostCommitBatch
 
 PERM_INVOICE_CREATE = "ventes.create"
@@ -26,6 +31,8 @@ class InvoiceService(ApplicationService):
         currency: Currency | None = None,
         invoice_date: date | None = None,
         order_id: str | None = None,
+        invoice_id: str | None = None,
+        capture: MetaCapture | None = None,
     ) -> SalesInvoice:
         self._require(actor, PERM_INVOICE_CREATE)
         batch = PostCommitBatch()
@@ -33,7 +40,7 @@ class InvoiceService(ApplicationService):
             if uow.customers.get(customer_id) is None:
                 raise SalesValidationError(f"Client '{customer_id}' introuvable.")
             invoice = SalesInvoice(
-                id=self._deps.id_factory(),
+                id=invoice_id or self._deps.id_factory(),
                 customer_id=customer_id,
                 invoice_date=invoice_date or self._today(),
                 due_date=due_date,
@@ -41,7 +48,7 @@ class InvoiceService(ApplicationService):
                 lines=lines,
                 order_id=order_id,
             )
-            uow.invoices.save(invoice)
+            insert(store_of(uow, "invoices"), uow.invoices.save, invoice, capture)
             batch.add_audit(
                 user=actor.username, action="INVOICE_CREATED", entity="sales_invoice",
                 entity_id=invoice.id, after={"status": invoice.status.value},
@@ -50,7 +57,44 @@ class InvoiceService(ApplicationService):
         batch.emit(self._deps)
         return invoice
 
-    def validate_and_submit(self, actor: User, invoice_id: str) -> SalesInvoice:
+    def delete_draft(
+        self,
+        actor: User,
+        invoice_id: str,
+        *,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
+    ) -> None:
+        """Suppression logique d'un brouillon (jamais d'une facture validee, numerotee ou certifiee)."""
+        self._require(actor, PERM_INVOICE_CREATE)
+        batch = PostCommitBatch()
+        with self._deps.uow_factory() as uow:
+            invoice = uow.invoices.get(invoice_id)
+            if invoice is None:
+                raise SalesNotFoundError(f"Facture '{invoice_id}' introuvable.")
+            if invoice.status is not InvoiceStatus.DRAFT or invoice.number:
+                raise SalesComplianceError("Seul un brouillon sans numero peut etre supprime.")
+            store = store_of(uow, "invoices")
+            if store is None:
+                raise SalesComplianceError("Suppression logique indisponible pour cette unite de travail.")
+            meta = store.soft_delete(invoice_id, expected_version)
+            if capture is not None:
+                capture.meta = meta
+            batch.add_audit(
+                user=actor.username, action="INVOICE_DRAFT_DELETED", entity="sales_invoice",
+                entity_id=invoice_id, before={"status": invoice.status.value},
+            )
+            uow.commit()
+        batch.emit(self._deps)
+
+    def validate_and_submit(
+        self,
+        actor: User,
+        invoice_id: str,
+        *,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
+    ) -> SalesInvoice:
         """Valide, numerote, enregistre en SQL puis publie `invoice.ready_for_certification` APRES commit."""
         self._require(actor, PERM_INVOICE_VALIDATE)
         batch = PostCommitBatch()
@@ -69,7 +113,7 @@ class InvoiceService(ApplicationService):
             # Un numero deja attribue (facture rouverte) est conserve : on ne consomme pas la sequence.
             number = invoice.number or uow.numbers.next_number("invoice", invoice.invoice_date.year)
             validated = invoice.validate(customer=customer, assigned_number=number, decimals=decimals)
-            uow.invoices.save(validated)
+            persist(store_of(uow, "invoices"), uow.invoices.save, validated, validated.id, expected_version, capture)
             batch.ready_invoices.append(
                 validated.to_invoice_dto(customer, self._deps.settings.seller, decimals=decimals)
             )

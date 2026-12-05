@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from datetime import UTC, datetime
 
+from sqlalchemy import inspect, text
 from sqlalchemy.engine import Engine
 
 from vorpal.core import Base
@@ -20,6 +22,67 @@ def create_schema_v1(engine: Engine) -> None:
     Base.metadata.create_all(bind=engine, tables=ventes_tables, checkfirst=True)
 
 
+#: Tables synchronisables (D3) : clients, paiements, factures (brouillons inclus).
+SYNC_TABLES: tuple[str, ...] = ("ventes_customers", "ventes_payments", "ventes_invoices")
+
+#: Index ajoutes par D3 : (nom, table, colonnes).
+SYNC_INDEXES: tuple[tuple[str, str, str], ...] = (
+    ("ix_ventes_customers_name_id", "ventes_customers", "name, id"),
+    ("ix_ventes_customers_updated_at_id", "ventes_customers", "updated_at, id"),
+    ("ix_ventes_invoices_invoice_date_id", "ventes_invoices", "invoice_date, id"),
+    ("ix_ventes_invoices_updated_at_id", "ventes_invoices", "updated_at, id"),
+    ("ix_ventes_payments_payment_date_id", "ventes_payments", "payment_date, id"),
+    ("ix_ventes_payments_updated_at_id", "ventes_payments", "updated_at, id"),
+)
+
+_SYNC_COLUMNS = ("version", "updated_at", "deleted_at")
+
+
+def add_sync_columns_v2(engine: Engine) -> None:
+    """D3 : ajoute `version`, `updated_at`, `deleted_at` et les index de pagination.
+
+    Additive et idempotente : une base creee apres D3 possede deja les colonnes (create_all), une base
+    historique les recoit ici. Les lignes existantes prennent version=1 et updated_at = date de migration.
+    """
+    inspector = inspect(engine)
+    postgres = engine.dialect.name == "postgresql"
+    stamp = datetime.now(UTC)
+    with engine.begin() as conn:
+        for table in SYNC_TABLES:
+            present = {col["name"] for col in inspector.get_columns(table)}
+            if "version" not in present:
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN version INTEGER NOT NULL DEFAULT 1"))
+            if "updated_at" not in present:
+                if postgres:
+                    conn.execute(text(f"ALTER TABLE {table} ADD COLUMN updated_at TIMESTAMPTZ NOT NULL DEFAULT now()"))
+                    conn.execute(text(f"ALTER TABLE {table} ALTER COLUMN updated_at DROP DEFAULT"))
+                else:
+                    conn.execute(
+                        text(f"ALTER TABLE {table} ADD COLUMN updated_at DATETIME NOT NULL DEFAULT '1970-01-01 00:00:00'")
+                    )
+                    conn.execute(text(f"UPDATE {table} SET updated_at = :stamp"), {"stamp": stamp})
+            if "deleted_at" not in present:
+                kind = "TIMESTAMPTZ" if postgres else "DATETIME"
+                conn.execute(text(f"ALTER TABLE {table} ADD COLUMN deleted_at {kind}"))
+        for name, table, columns in SYNC_INDEXES:
+            conn.execute(text(f"CREATE INDEX IF NOT EXISTS {name} ON {table} ({columns})"))
+
+
+def downgrade_sync_columns_v2(engine: Engine) -> None:
+    """Retour arriere manuel de l'etape 2 (le gestionnaire de schema ne sait pas descendre).
+
+    DESTRUCTIF : supprime les colonnes de synchronisation (donc les suppressions logiques). A n'utiliser
+    qu'apres sauvegarde, puis remettre la version du module `ventes` a 1 dans `vorpal_schema_versions`.
+    """
+    with engine.begin() as conn:
+        for name, _table, _columns in SYNC_INDEXES:
+            conn.execute(text(f"DROP INDEX IF EXISTS {name}"))
+        for table in SYNC_TABLES:
+            for column in _SYNC_COLUMNS:
+                conn.execute(text(f"ALTER TABLE {table} DROP COLUMN {column}"))
+
+
 MIGRATIONS: dict[int, Callable[[Engine], None]] = {
     1: create_schema_v1,
+    2: add_sync_columns_v2,
 }

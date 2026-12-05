@@ -21,6 +21,7 @@ from vorpal.modules.ventes.domain.errors import (
 from vorpal.modules.ventes.domain.invoices import InvoiceLine, InvoiceStatus, SalesInvoice
 from vorpal.modules.ventes.domain.payments import Allocation, Payment, PaymentMethod, PaymentStatus
 from vorpal.modules.ventes.ports.unit_of_work import SalesUnitOfWork
+from vorpal.modules.ventes.ports.versioning import MetaCapture, insert, persist, store_of
 from vorpal.modules.ventes.services.common import ApplicationService, PostCommitBatch
 
 PERM_CREATE = "ventes.create"
@@ -157,6 +158,8 @@ class ClassicInvoicingService(ApplicationService):
         payment_date: date | None = None,
         reference: str | None = None,
         allocations: Sequence[tuple[str, Money]] = (),
+        payment_id: str | None = None,
+        capture: MetaCapture | None = None,
     ) -> Payment:
         """Enregistre un encaissement et le lettre (totalement ou partiellement) sur des factures."""
         self._require(actor, PERM_CREATE)
@@ -171,12 +174,12 @@ class ClassicInvoicingService(ApplicationService):
                 raise SalesConflictError(f"Un paiement {method.value} de reference '{reference}' existe deja (doublon).")
             day = payment_date or self._today()
             payment = Payment(
-                id=self._deps.id_factory(), customer_id=customer_id, amount=amount,
+                id=payment_id or self._deps.id_factory(), customer_id=customer_id, amount=amount,
                 payment_date=day, method=method, reference=reference,
             )
             for invoice_id, part in allocations:
                 payment = self._allocate(uow, payment, invoice_id, part, day)
-            uow.payments.save(payment)
+            insert(store_of(uow, "payments"), uow.payments.save, payment, capture)
             for invoice_id in invoice_ids:
                 self._sync_paid(uow, invoice_id)
             batch.received_payments.append(payment)
@@ -190,7 +193,15 @@ class ClassicInvoicingService(ApplicationService):
         return payment
 
     def allocate_payment(
-        self, actor: User, payment_id: str, invoice_id: str, amount: Money, *, allocated_at: date | None = None
+        self,
+        actor: User,
+        payment_id: str,
+        invoice_id: str,
+        amount: Money,
+        *,
+        allocated_at: date | None = None,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
     ) -> Payment:
         """Lettre le surplus non affecte d'un paiement (acompte) sur une facture."""
         self._require(actor, PERM_CREATE)
@@ -200,7 +211,7 @@ class ClassicInvoicingService(ApplicationService):
             if payment is None:
                 raise SalesValidationError(f"Paiement '{payment_id}' introuvable.")
             updated = self._allocate(uow, payment, invoice_id, amount, allocated_at or self._today())
-            uow.payments.save(updated)
+            persist(store_of(uow, "payments"), uow.payments.save, updated, payment_id, expected_version, capture)
             self._sync_paid(uow, invoice_id)
             batch.add_audit(
                 user=actor.username, action="PAYMENT_ALLOCATED", entity="sales_payment", entity_id=payment_id,
@@ -210,7 +221,14 @@ class ClassicInvoicingService(ApplicationService):
         batch.emit(self._deps)
         return updated
 
-    def cancel_payment(self, actor: User, payment_id: str) -> Payment:
+    def cancel_payment(
+        self,
+        actor: User,
+        payment_id: str,
+        *,
+        expected_version: int | None = None,
+        capture: MetaCapture | None = None,
+    ) -> Payment:
         """Annule un paiement et libere ses lettrages (les soldes des factures sont recalcules)."""
         self._require(actor, PERM_ADMIN)
         batch = PostCommitBatch()
@@ -219,7 +237,7 @@ class ClassicInvoicingService(ApplicationService):
             if payment is None:
                 raise SalesValidationError(f"Paiement '{payment_id}' introuvable.")
             cancelled, released = payment.cancel()
-            uow.payments.save(cancelled)
+            persist(store_of(uow, "payments"), uow.payments.save, cancelled, payment_id, expected_version, capture)
             for invoice_id in {alloc.invoice_id for alloc in released}:
                 self._sync_paid(uow, invoice_id)
             batch.cancelled_payments.append(cancelled)

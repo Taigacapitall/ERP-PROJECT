@@ -39,6 +39,7 @@ from vorpal.modules.ventes.adapters.persistence.models import (
     SalesItemModel,
     SalesOrderModel,
 )
+from vorpal.modules.ventes.adapters.persistence.sync import bump_version
 from vorpal.modules.ventes.domain.catalog import PriceList, SalesItem
 from vorpal.modules.ventes.domain.customers import Customer
 from vorpal.modules.ventes.domain.invoices import SalesInvoice
@@ -65,14 +66,27 @@ class SqlCustomerRepository(CustomerRepository):
 
     def get(self, customer_id: str) -> Customer | None:
         model = self._session.get(CustomerModel, customer_id)
-        return customer_from_model(model) if model is not None else None
+        if model is None or model.deleted_at is not None:
+            return None
+        return customer_from_model(model)
 
-    def save(self, customer: Customer) -> None:
+    def write(self, customer: Customer) -> None:
         self._session.merge(customer_to_model(customer))
         self._session.flush()
 
+    def insert(self, customer: Customer) -> None:
+        """Insertion stricte (D3) : l'echec d'unicite remonte comme `IntegrityError`."""
+        self._session.add(customer_to_model(customer))
+        self._session.flush()
+
+    def save(self, customer: Customer) -> None:
+        existed = self._session.get(CustomerModel, customer.id) is not None
+        self.write(customer)
+        if existed:
+            bump_version(self._session, CustomerModel, customer.id)
+
     def list_all(self, active_only: bool = False) -> list[Customer]:
-        stmt = select(CustomerModel)
+        stmt = select(CustomerModel).where(CustomerModel.deleted_at.is_(None))
         if active_only:
             stmt = stmt.where(CustomerModel.is_active.is_(True))
         stmt = stmt.order_by(CustomerModel.id.asc())
@@ -226,14 +240,18 @@ class SqlInvoiceRepository(InvoiceRepository):
 
     def get(self, invoice_id: str) -> SalesInvoice | None:
         header = self._session.get(SalesInvoiceModel, invoice_id)
-        return self._hydrate(header) if header is not None else None
+        if header is None or header.deleted_at is not None:
+            return None
+        return self._hydrate(header)
 
     def get_by_number(self, number: str) -> SalesInvoice | None:
-        stmt = select(SalesInvoiceModel).where(SalesInvoiceModel.number == number)
+        stmt = select(SalesInvoiceModel).where(
+            SalesInvoiceModel.number == number, SalesInvoiceModel.deleted_at.is_(None)
+        )
         header = self._session.scalars(stmt).first()
         return self._hydrate(header) if header is not None else None
 
-    def save(self, invoice: SalesInvoice) -> None:
+    def write(self, invoice: SalesInvoice) -> None:
         header, line_models = invoice_to_model(invoice)
         self._session.merge(header)
         self._session.execute(delete(InvoiceLineModel).where(InvoiceLineModel.invoice_id == invoice.id))
@@ -241,8 +259,27 @@ class SqlInvoiceRepository(InvoiceRepository):
             self._session.add(line_row)
         self._session.flush()
 
+    def insert(self, invoice: SalesInvoice) -> None:
+        """Insertion stricte (D3) : l'echec d'unicite remonte comme `IntegrityError`."""
+        header, line_models = invoice_to_model(invoice)
+        self._session.add(header)
+        self._session.flush()
+        for line_row in line_models:
+            self._session.add(line_row)
+        self._session.flush()
+
+    def save(self, invoice: SalesInvoice) -> None:
+        existed = self._session.get(SalesInvoiceModel, invoice.id) is not None
+        self.write(invoice)
+        if existed:
+            bump_version(self._session, SalesInvoiceModel, invoice.id)
+
     def list_all(self) -> list[SalesInvoice]:
-        stmt = select(SalesInvoiceModel).order_by(SalesInvoiceModel.id.asc())
+        stmt = (
+            select(SalesInvoiceModel)
+            .where(SalesInvoiceModel.deleted_at.is_(None))
+            .order_by(SalesInvoiceModel.id.asc())
+        )
         return [self._hydrate(hdr) for hdr in self._session.scalars(stmt).all()]
 
     def list_credit_notes_for_invoice(self, original_invoice_id: str) -> list[SalesInvoice]:
@@ -251,6 +288,7 @@ class SqlInvoiceRepository(InvoiceRepository):
             .where(
                 SalesInvoiceModel.invoice_type == "avoir",
                 SalesInvoiceModel.original_invoice_id == original_invoice_id,
+                SalesInvoiceModel.deleted_at.is_(None),
             )
             .order_by(SalesInvoiceModel.id.asc())
         )
@@ -273,17 +311,20 @@ class SqlPaymentRepository(PaymentRepository):
 
     def get(self, payment_id: str) -> Payment | None:
         header = self._session.get(PaymentModel, payment_id)
-        return self._hydrate(header) if header is not None else None
+        if header is None or header.deleted_at is not None:
+            return None
+        return self._hydrate(header)
 
     def get_by_method_and_reference(self, method: PaymentMethod, reference: str) -> Payment | None:
         stmt = select(PaymentModel).where(
             PaymentModel.method == method.value,
             PaymentModel.reference == reference,
+            PaymentModel.deleted_at.is_(None),
         )
         header = self._session.scalars(stmt).first()
         return self._hydrate(header) if header is not None else None
 
-    def save(self, payment: Payment) -> None:
+    def write(self, payment: Payment) -> None:
         header, alloc_models = payment_to_model(payment)
         self._session.merge(header)
         self._session.execute(
@@ -293,10 +334,25 @@ class SqlPaymentRepository(PaymentRepository):
             self._session.add(alloc_row)
         self._session.flush()
 
+    def insert(self, payment: Payment) -> None:
+        """Insertion stricte (D3) : l'echec d'unicite remonte comme `IntegrityError`."""
+        header, alloc_models = payment_to_model(payment)
+        self._session.add(header)
+        self._session.flush()
+        for alloc_row in alloc_models:
+            self._session.add(alloc_row)
+        self._session.flush()
+
+    def save(self, payment: Payment) -> None:
+        existed = self._session.get(PaymentModel, payment.id) is not None
+        self.write(payment)
+        if existed:
+            bump_version(self._session, PaymentModel, payment.id)
+
     def list_by_customer(self, customer_id: str) -> list[Payment]:
         stmt = (
             select(PaymentModel)
-            .where(PaymentModel.customer_id == customer_id)
+            .where(PaymentModel.customer_id == customer_id, PaymentModel.deleted_at.is_(None))
             .order_by(PaymentModel.id.asc())
         )
         return [self._hydrate(hdr) for hdr in self._session.scalars(stmt).all()]
@@ -312,7 +368,7 @@ class SqlPaymentRepository(PaymentRepository):
             return []
         stmt = (
             select(PaymentModel)
-            .where(PaymentModel.id.in_(pay_ids))
+            .where(PaymentModel.id.in_(pay_ids), PaymentModel.deleted_at.is_(None))
             .order_by(PaymentModel.id.asc())
         )
         return [self._hydrate(hdr) for hdr in self._session.scalars(stmt).all()]

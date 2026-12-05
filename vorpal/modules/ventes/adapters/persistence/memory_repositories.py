@@ -2,7 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
 
 from vorpal.core import Currency
 from vorpal.modules.ventes.domain.catalog import PriceList, SalesItem
@@ -21,6 +22,7 @@ from vorpal.modules.ventes.ports.repositories import (
     QuoteRepository,
     ReminderRepository,
 )
+from vorpal.modules.ventes.ports.versioning import EntityMeta
 
 
 @dataclass(frozen=True)
@@ -36,6 +38,10 @@ class SalesStoreSnapshot:
     payments: dict[str, Payment]
     reminders: dict[tuple[str, str], Reminder]
     sequences: dict[tuple[str, int], int]
+    meta: dict[tuple[str, str], EntityMeta] = field(default_factory=dict)
+
+
+_EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
 
 
 class InMemorySalesStore:
@@ -51,6 +57,16 @@ class InMemorySalesStore:
         self.payments: dict[str, Payment] = {}
         self.reminders: dict[tuple[str, str], Reminder] = {}
         self.sequences: dict[tuple[str, int], int] = {}
+        #: D3 : metadonnees de synchronisation par (type d'entite, identifiant), tombstones inclus.
+        self.meta: dict[tuple[str, str], EntityMeta] = {}
+
+    def touch(self, kind: str, entity_id: str, existed: bool) -> EntityMeta:
+        """Cree (version 1) ou incremente les metadonnees d'une entite ecrite."""
+        previous = self.meta.get((kind, entity_id))
+        version = (previous.version + 1) if (existed and previous is not None) else (2 if existed else 1)
+        meta = EntityMeta(version=version, updated_at=datetime.now(UTC), deleted_at=None)
+        self.meta[(kind, entity_id)] = meta
+        return meta
 
     def snapshot(self) -> SalesStoreSnapshot:
         return SalesStoreSnapshot(
@@ -63,6 +79,7 @@ class InMemorySalesStore:
             payments=dict(self.payments),
             reminders=dict(self.reminders),
             sequences=dict(self.sequences),
+            meta=dict(self.meta),
         )
 
     def restore(self, snap: SalesStoreSnapshot) -> None:
@@ -75,6 +92,7 @@ class InMemorySalesStore:
         self.payments = dict(snap.payments)
         self.reminders = dict(snap.reminders)
         self.sequences = dict(snap.sequences)
+        self.meta = dict(snap.meta)
 
 
 class InMemoryCustomerRepository(CustomerRepository):
@@ -85,7 +103,9 @@ class InMemoryCustomerRepository(CustomerRepository):
         return self._store.customers.get(customer_id)
 
     def save(self, customer: Customer) -> None:
+        existed = customer.id in self._store.customers
         self._store.customers[customer.id] = customer
+        self._store.touch("customer", customer.id, existed)
 
     def list_all(self, active_only: bool = False) -> list[Customer]:
         items = list(self._store.customers.values())
@@ -167,7 +187,9 @@ class InMemoryInvoiceRepository(InvoiceRepository):
         return None
 
     def save(self, invoice: SalesInvoice) -> None:
+        existed = invoice.id in self._store.invoices
         self._store.invoices[invoice.id] = invoice
+        self._store.touch("invoice", invoice.id, existed)
 
     def list_all(self) -> list[SalesInvoice]:
         return sorted(self._store.invoices.values(), key=lambda i: i.id)
@@ -195,7 +217,9 @@ class InMemoryPaymentRepository(PaymentRepository):
         return None
 
     def save(self, payment: Payment) -> None:
+        existed = payment.id in self._store.payments
         self._store.payments[payment.id] = payment
+        self._store.touch("payment", payment.id, existed)
 
     def list_by_customer(self, customer_id: str) -> list[Payment]:
         pays = [p for p in self._store.payments.values() if p.customer_id == customer_id]
