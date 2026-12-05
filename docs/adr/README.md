@@ -21,3 +21,5 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [015](ADR-015.md) | Jetons de design à source unique (tokens.json) | §6.2, §6.5 (E0) | accepté |
 | [016](ADR-016.md) | Squelette de l'API (erreurs RFC 9457, intergiciels, sondes) | §3.2, §5.2, §5.5, §5.12 (D1) | accepté |
 | [017](ADR-017.md) | Session, entreprise et droits de l'API (gardes de routes) | §5.2, R5, R6 (D2) | accepté |
+| [018](ADR-018.md) | Pagination par curseur, idempotence et concurrence optimiste | §5.5, §7.2, fiche D3 | accepté (à valider par Josh) |
+| [019](ADR-019.md) | Lecture paginée des impayés : parcours borné, sans colonne dénormalisée | §7.2, fiche D4 | proposé (à valider par Josh) |

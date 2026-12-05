@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Generic, TypeVar
 
+from vorpal.core import Money
 from vorpal.modules.ventes.domain.customers import Customer
 from vorpal.modules.ventes.domain.invoices import SalesInvoice
 from vorpal.modules.ventes.domain.payments import Payment
@@ -106,3 +107,36 @@ class SalesQueries:
     customers: ListQueries[Customer]
     payments: ListQueries[Payment]
     invoices: ListQueries[SalesInvoice]
+
+
+# ---------------------------------------------------------------------- impayes (D4)
+#: Filtres calcules (pas des colonnes) de la liste des impayes : date de reference et echeance depassee.
+FILTER_AS_OF = "as_of"
+FILTER_OVERDUE = "overdue"
+
+
+@dataclass(frozen=True)
+class UnpaidInvoice:
+    """Facture de vente emise dont le solde net est positif, avec les montants calcules (regle D4).
+
+    Memes valeurs que `InvoiceView` de `InvoiceQueryService` : solde net = TTC effectif - avoirs emis -
+    encaissements lettres ; `days_overdue` vaut 0 tant que l'echeance n'est pas depassee a `as_of`.
+    """
+
+    invoice: SalesInvoice
+    customer_name: str
+    credited: Money
+    paid: Money
+    net_due: Money
+    days_overdue: int
+
+    @property
+    def id(self) -> str:
+        return self.invoice.id
+
+
+#: Lecture paginee des impayes : meme contrat que les autres listes (curseur, filtres, tri autorises).
+#: Champs : `id number customer_id status currency invoice_date due_date` + filtres calcules
+#: `as_of` (date, `eq`, defaut : aujourd'hui) et `overdue` (bool, `eq` ; vrai = echeance depassee a `as_of`).
+#: Tri par defaut : `due_date` croissante (= jours de retard decroissants), puis `id`.
+UnpaidQueries = ListQueries[UnpaidInvoice]
