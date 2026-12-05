@@ -213,9 +213,9 @@ def test_validation_error_for_missing_fields_and_query() -> None:
     missing = assert_problem(client.post("/api/v1/items", json={}), 422, "validation_error")
     pointers = {e["pointer"] for e in missing["errors"]}
     assert pointers == {"/body/name", "/body/password"}
-    query = assert_problem(client.get("/api/v1/limit", params={"limit": "abc"}), 422, "validation_error")
+    query = assert_problem(client.get("/api/v1/limit", params={"limit": "zzsentinelzz"}), 422, "validation_error")
     assert query["errors"][0]["pointer"] == "/query/limit"
-    assert "abc" not in client.get("/api/v1/limit", params={"limit": "abc"}).text
+    assert "zzsentinelzz" not in client.get("/api/v1/limit", params={"limit": "zzsentinelzz"}).text
 
 
 def test_invalid_json_body_is_a_problem() -> None:
