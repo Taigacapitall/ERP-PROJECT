@@ -274,8 +274,27 @@ def render_pdf(doc: DocumentModel) -> bytes:
     return buffer.getvalue()
 
 
+#: Premiers caracteres qui font interpreter une cellule comme une formule (tableurs) : OWASP « CSV injection ».
+_FORMULA_PREFIXES = ("=", "+", "-", "@", "\t", "\r", "\n")
+
+
+def neutralize_cell(value: str) -> str:
+    """Neutralise une cellule TEXTE d'un export CSV : prefixe d'une apostrophe si elle debute comme une formule.
+
+    Ne s'applique qu'aux champs texte (numero, client, statut...) : les montants et les dates sont ecrits
+    tels quels (un montant negatif legitime ne doit pas etre altere). Les caracteres blancs de tete sont
+    pris en compte (certains tableurs les ignorent avant d'evaluer la formule).
+    """
+    if value and value.lstrip(" ").startswith(_FORMULA_PREFIXES):
+        return "'" + value
+    return value
+
+
 def export_invoices_csv(views: Sequence[InvoiceView]) -> str:
-    """Exporte une liste de factures/avoirs en CSV (UTF-8, separateur « ; », ouvrable dans Excel)."""
+    """Exporte une liste de factures/avoirs en CSV (UTF-8, separateur « ; », ouvrable dans Excel).
+
+    Les cellules texte sont protegees contre l'injection de formule (`neutralize_cell`).
+    """
     out = io.StringIO()
     writer = csv.writer(out, delimiter=";", lineterminator="\n")
     writer.writerow(["numero", "type", "statut", "client", "date", "echeance", "devise",
@@ -283,8 +302,9 @@ def export_invoices_csv(views: Sequence[InvoiceView]) -> str:
     for v in views:
         i = v.invoice
         writer.writerow([
-            i.number or "", i.invoice_type, v.label, v.customer_name, i.invoice_date.isoformat(), i.due_date.isoformat(),
-            i.currency.value,
+            neutralize_cell(i.number or ""), neutralize_cell(i.invoice_type), neutralize_cell(v.label),
+            neutralize_cell(v.customer_name), i.invoice_date.isoformat(), i.due_date.isoformat(),
+            neutralize_cell(i.currency.value),
             i.total_ht.amount if i.total_ht else "", i.total_vat.amount if i.total_vat else "",
             i.effective_total_ttc.amount, v.credited.amount, v.paid.amount, v.net_due.amount, v.days_overdue,
         ])

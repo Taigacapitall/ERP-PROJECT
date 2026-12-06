@@ -15,7 +15,9 @@ from typing import Generic, TypeVar
 from vorpal.core import Money
 from vorpal.modules.ventes.domain.customers import Customer
 from vorpal.modules.ventes.domain.invoices import SalesInvoice
+from vorpal.modules.ventes.domain.orders import SalesOrder
 from vorpal.modules.ventes.domain.payments import Payment
+from vorpal.modules.ventes.domain.quotes import Quote
 from vorpal.modules.ventes.ports.versioning import Versioned
 
 T = TypeVar("T")
@@ -107,6 +109,20 @@ class SalesQueries:
     customers: ListQueries[Customer]
     payments: ListQueries[Payment]
     invoices: ListQueries[SalesInvoice]
+
+
+@dataclass(frozen=True)
+class DocumentQueries:
+    """Lectures paginees des devis et des commandes (D5), meme contrat que `SalesQueries`.
+
+    Champs devis : `id number customer_id status currency quote_date valid_until updated_at` ;
+    champs commandes : `id number customer_id status currency order_date quote_id updated_at`.
+    Tri par defaut : date du document decroissante, puis `id`. `version` est reelle (incrementee a chaque
+    sauvegarde) mais les services de devis et de commandes ne la verifient pas en ecriture.
+    """
+
+    quotes: ListQueries[Quote]
+    orders: ListQueries[SalesOrder]
 
 
 # ---------------------------------------------------------------------- impayes (D4)

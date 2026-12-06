@@ -20,20 +20,28 @@ from vorpal.core import Currency, Money
 from vorpal.modules.ventes.adapters.persistence.mappers import (
     customer_from_model,
     invoice_from_model,
+    order_from_model,
     payment_from_model,
+    quote_from_model,
 )
 from vorpal.modules.ventes.adapters.persistence.models import (
     CustomerModel,
     InvoiceLineModel,
+    OrderLineModel,
     PaymentAllocationModel,
     PaymentModel,
+    QuoteLineModel,
+    QuoteModel,
     SalesInvoiceModel,
+    SalesOrderModel,
 )
 from vorpal.modules.ventes.adapters.persistence.sync import meta_of
 from vorpal.modules.ventes.domain.customers import Customer
 from vorpal.modules.ventes.domain.errors import SalesValidationError
 from vorpal.modules.ventes.domain.invoices import InvoiceStatus, SalesInvoice
+from vorpal.modules.ventes.domain.orders import OrderStatus, SalesOrder
 from vorpal.modules.ventes.domain.payments import Payment, PaymentMethod, PaymentStatus
+from vorpal.modules.ventes.domain.quotes import Quote, QuoteStatus
 from vorpal.modules.ventes.ports.queries import (
     FILTER_AS_OF,
     FILTER_OVERDUE,
@@ -54,6 +62,7 @@ from vorpal.modules.ventes.ports.queries import (
     OP_LTE,
     OP_NE,
     OP_STARTSWITH,
+    DocumentQueries,
     FieldInfo,
     FilterValue,
     KeyValue,
@@ -340,6 +349,67 @@ def build_sales_queries(session_factory: sessionmaker[Session]) -> SalesQueries:
         hydrate=_hydrate_payments,
     )
     return SalesQueries(customers=customers, payments=payments, invoices=invoices)
+
+
+def _hydrate_quotes(session: Session, rows: Sequence[Any]) -> list[Quote]:
+    ids = [row.id for row in rows]
+    by_quote: dict[str, list[QuoteLineModel]] = {i: [] for i in ids}
+    if ids:
+        stmt = select(QuoteLineModel).where(QuoteLineModel.quote_id.in_(ids))
+        for line in session.scalars(stmt.order_by(QuoteLineModel.line_order.asc())).all():
+            by_quote[line.quote_id].append(line)
+    return [quote_from_model(row, by_quote[row.id]) for row in rows]
+
+
+def _hydrate_orders(session: Session, rows: Sequence[Any]) -> list[SalesOrder]:
+    ids = [row.id for row in rows]
+    by_order: dict[str, list[OrderLineModel]] = {i: [] for i in ids}
+    if ids:
+        stmt = select(OrderLineModel).where(OrderLineModel.order_id.in_(ids))
+        for line in session.scalars(stmt.order_by(OrderLineModel.line_order.asc())).all():
+            by_order[line.order_id].append(line)
+    return [order_from_model(row, by_order[row.id]) for row in rows]
+
+
+def build_document_queries(session_factory: sessionmaker[Session]) -> DocumentQueries:
+    """Lectures paginees des devis et des commandes (D5) : filtres et tri sur colonnes autorisees, en SQL."""
+    quotes = _SqlListQueries(
+        session_factory,
+        resource="quotes",
+        label="Devis",
+        model=QuoteModel,
+        fields=[
+            _f("id", KIND_ID, _EQ_OPS, QuoteModel.id, sortable=True),
+            _f("number", KIND_STRING, _TEXT_OPS, QuoteModel.number),
+            _f("customer_id", KIND_ID, _EQ_OPS, QuoteModel.customer_id),
+            _f("status", KIND_ENUM, _EQ_OPS, QuoteModel.status, choices=tuple(s.value for s in QuoteStatus)),
+            _f("currency", KIND_ENUM, _EQ_OPS, QuoteModel.currency, choices=_CURRENCIES),
+            _f("quote_date", KIND_DATE, _RANGE_OPS, QuoteModel.quote_date, sortable=True),
+            _f("valid_until", KIND_DATE, _RANGE_OPS, QuoteModel.valid_until, sortable=True),
+            _Field(FieldInfo("updated_at", KIND_DATETIME, _RANGE_OPS, True), QuoteModel.updated_at),
+        ],
+        default_sort=(("quote_date", True),),
+        hydrate=_hydrate_quotes,
+    )
+    orders = _SqlListQueries(
+        session_factory,
+        resource="orders",
+        label="Commande",
+        model=SalesOrderModel,
+        fields=[
+            _f("id", KIND_ID, _EQ_OPS, SalesOrderModel.id, sortable=True),
+            _f("number", KIND_STRING, _TEXT_OPS, SalesOrderModel.number),
+            _f("customer_id", KIND_ID, _EQ_OPS, SalesOrderModel.customer_id),
+            _f("status", KIND_ENUM, _EQ_OPS, SalesOrderModel.status, choices=tuple(s.value for s in OrderStatus)),
+            _f("currency", KIND_ENUM, _EQ_OPS, SalesOrderModel.currency, choices=_CURRENCIES),
+            _f("order_date", KIND_DATE, _RANGE_OPS, SalesOrderModel.order_date, sortable=True),
+            _f("quote_id", KIND_ID, _EQ_OPS, SalesOrderModel.quote_id),
+            _Field(FieldInfo("updated_at", KIND_DATETIME, _RANGE_OPS, True), SalesOrderModel.updated_at),
+        ],
+        default_sort=(("order_date", True),),
+        hydrate=_hydrate_orders,
+    )
+    return DocumentQueries(quotes=quotes, orders=orders)
 
 
 # ---------------------------------------------------------------------- impayes (D4)
