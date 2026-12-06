@@ -15,12 +15,14 @@ from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.ventes.adapters.events import EventBusSalesPublisher
 from vorpal.modules.ventes.adapters.persistence.migrations import MIGRATIONS
 from vorpal.modules.ventes.adapters.persistence.queries import (
+    build_document_queries,
     build_sales_queries,
     build_unpaid_queries,
 )
 from vorpal.modules.ventes.adapters.persistence.unit_of_work import SqlSalesUnitOfWork
+from vorpal.modules.ventes.api_facade import SalesApi
 from vorpal.modules.ventes.manifest import VENTES_MANIFEST
-from vorpal.modules.ventes.ports.queries import SalesQueries, UnpaidQueries
+from vorpal.modules.ventes.ports.queries import DocumentQueries, SalesQueries, UnpaidQueries
 from vorpal.modules.ventes.ports.unit_of_work import SalesUnitOfWork
 from vorpal.modules.ventes.services.certification_results import CertificationResultHandlers
 from vorpal.modules.ventes.services.classic_invoicing import ClassicInvoicingService
@@ -60,6 +62,10 @@ class VentesModule(BaseModule):
         self.queries: SalesQueries | None = None
         #: D4 : impayes par curseur (solde net calcule, memes resultats que `query_service`).
         self.unpaid: UnpaidQueries | None = None
+        #: D5 : lectures paginees des devis et des commandes (meme contrat que `queries`).
+        self.doc_queries: DocumentQueries | None = None
+        #: D5 : facade a types simples appelee par la couche HTTP de la Plateforme.
+        self.api: SalesApi | None = None
         self.settings: SalesSettings | None = None
         self.result_handlers: CertificationResultHandlers | None = None
 
@@ -103,6 +109,20 @@ class VentesModule(BaseModule):
         self.query_service = InvoiceQueryService(deps)
         self.queries = build_sales_queries(factory)
         self.unpaid = build_unpaid_queries(factory, lambda: ctx.clock().date())
+        self.doc_queries = build_document_queries(factory)
+        self.api = SalesApi(
+            settings=settings,
+            uow_factory=uow_factory,
+            customers=self.customer_service,
+            quotes=self.quote_service,
+            orders=self.order_service,
+            invoices=self.invoice_service,
+            classic=self.classic_service,
+            invoice_queries=self.query_service,
+            queries=self.queries,
+            doc_queries=self.doc_queries,
+            unpaid=self.unpaid,
+        )
         self.settings = settings
         self.result_handlers = handlers
 
@@ -116,6 +136,8 @@ class VentesModule(BaseModule):
         self.query_service = None
         self.queries = None
         self.unpaid = None
+        self.doc_queries = None
+        self.api = None
         self.settings = None
         self.result_handlers = None
         self.uow_factory = None

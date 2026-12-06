@@ -166,12 +166,15 @@ class SqlQuoteRepository(QuoteRepository):
         return quote_from_model(header, list(self._session.scalars(stmt).all()))
 
     def save(self, quote: Quote) -> None:
+        existed = self._session.get(QuoteModel, quote.id) is not None
         header, line_models = quote_to_model(quote)
         self._session.merge(header)
         self._session.execute(delete(QuoteLineModel).where(QuoteLineModel.quote_id == quote.id))
         for line_row in line_models:
             self._session.add(line_row)
         self._session.flush()
+        if existed:  # D5 : chaque sauvegarde d'un devis existant incremente sa version
+            bump_version(self._session, QuoteModel, quote.id)
 
     def list_all(self) -> list[Quote]:
         stmt = select(QuoteModel).order_by(QuoteModel.id.asc())
@@ -204,12 +207,15 @@ class SqlOrderRepository(OrderRepository):
         return order_from_model(header, list(self._session.scalars(stmt).all()))
 
     def save(self, order: SalesOrder) -> None:
+        existed = self._session.get(SalesOrderModel, order.id) is not None
         header, line_models = order_to_model(order)
         self._session.merge(header)
         self._session.execute(delete(OrderLineModel).where(OrderLineModel.order_id == order.id))
         for line_row in line_models:
             self._session.add(line_row)
         self._session.flush()
+        if existed:  # D5 : chaque sauvegarde d'une commande existante incremente sa version
+            bump_version(self._session, SalesOrderModel, order.id)
 
     def list_all(self) -> list[SalesOrder]:
         stmt = select(SalesOrderModel).order_by(SalesOrderModel.id.asc())

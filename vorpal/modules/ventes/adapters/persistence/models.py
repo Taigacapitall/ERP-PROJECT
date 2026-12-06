@@ -157,6 +157,8 @@ class QuoteModel(Base):
         UniqueConstraint("number", name="uq_ventes_quotes_number"),
         Index("ix_ventes_quotes_customer_id", "customer_id"),
         Index("ix_ventes_quotes_status", "status"),
+        Index("ix_ventes_quotes_quote_date_id", "quote_date", "id"),
+        Index("ix_ventes_quotes_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -171,6 +173,11 @@ class QuoteModel(Base):
     currency: Mapped[str] = mapped_column(String(8), nullable=False)
     status: Mapped[str] = mapped_column(String(32), nullable=False)
     converted_order_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
+
+    # D5 : colonnes de synchronisation (version incrementee a chaque sauvegarde, lecture paginee).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class QuoteLineModel(Base):
@@ -207,6 +214,8 @@ class SalesOrderModel(Base):
         UniqueConstraint("number", name="uq_ventes_orders_number"),
         Index("ix_ventes_orders_customer_id", "customer_id"),
         Index("ix_ventes_orders_status", "status"),
+        Index("ix_ventes_orders_order_date_id", "order_date", "id"),
+        Index("ix_ventes_orders_updated_at_id", "updated_at", "id"),
     )
 
     id: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -222,6 +231,11 @@ class SalesOrderModel(Base):
     quote_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     deposit_required_amount: Mapped[Decimal | None] = mapped_column(DecimalText(), nullable=True)
     deposit_required_currency: Mapped[str | None] = mapped_column(String(8), nullable=True)
+
+    # D5 : colonnes de synchronisation (version incrementee a chaque sauvegarde, lecture paginee).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, default=utc_now)
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class OrderLineModel(Base):
