@@ -44,6 +44,7 @@ from vorpal.core.errors import (
     VorpalError,
 )
 from vorpal.plateforme.api.context import current_request_id
+from vorpal.plateforme.control.team import TeamForbiddenError
 from vorpal.plateforme.control.users import UserNotFoundError
 from vorpal.plateforme.security.lockout import TooManyAttemptsError
 from vorpal.plateforme.security.passwords import AuthenticationError
@@ -246,6 +247,7 @@ _RULES: tuple[tuple[type[VorpalError], int, str | None], ...] = (
     (CacheClosedError, 503, None),
     (TenantUnavailableError, 503, None),
     (UserNotFoundError, 404, None),
+    (TeamForbiddenError, 403, None),  # D6 : role_forbidden
     (NotFoundError, 404, "not_found"),
     (ConflictError, 409, "conflict"),
     (ValidationError, 422, "validation_error"),

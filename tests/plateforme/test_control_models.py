@@ -91,7 +91,7 @@ def _user(email: str = "a@example.com") -> Utilisateur:
 def test_migration_creates_expected_tables_and_version(engine: Engine) -> None:
     migrate.upgrade(engine)
     assert EXPECTED_TABLES <= set(inspect(engine).get_table_names())
-    assert migrate.current_revision(engine) == "0004"
+    assert migrate.current_revision(engine) == "0005"
 
 
 def test_migration_down_then_up(engine: Engine) -> None:
