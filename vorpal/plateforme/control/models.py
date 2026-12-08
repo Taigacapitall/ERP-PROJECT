@@ -95,6 +95,12 @@ class Entreprise(ControlBase):
     provisionnement_verrou_le: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True), nullable=True
     )
+    # D6 (migration 0005) : profil de l'entreprise (éditable par plateforme.company) et version
+    # pour la concurrence optimiste (ETag / If-Match). NIF et RCCM : formats A_VALIDER.
+    nif: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    rccm: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    adresse: Mapped[str | None] = mapped_column(String(500), nullable=True)
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
     cree_le: Mapped[datetime] = _created()
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -166,6 +172,9 @@ class Appartenance(ControlBase):
     actif: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
     site_id: Mapped[str | None] = mapped_column(String(36), nullable=True)  # réservé
     cree_le: Mapped[datetime] = _created()
+    # D6 (migration 0005) : version de l'appartenance (If-Match) et dernière modification.
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    modifie_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class Appareil(ControlBase):
