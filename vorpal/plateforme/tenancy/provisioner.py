@@ -48,6 +48,7 @@ from vorpal.core.events import EventBus, InMemoryEventStore
 from vorpal.core.module import BaseModule
 from vorpal.core.security import AuthorizationService
 from vorpal.core.services import ServiceRegistry
+from vorpal.plateforme.audit.changes import install_change_tracking
 from vorpal.plateforme.audit.schema import apply_schema
 from vorpal.plateforme.catalog import CatalogEntry, load_modules
 from vorpal.plateforme.control.models import Appartenance, Entreprise, Utilisateur
@@ -393,6 +394,9 @@ class TenantProvisioner:
             ctx = self._context(engine)
             for name in run.modules:
                 self._factory(self._by_name[name], loaded[name]).install(ctx)
+            # D7 : pose du suivi des changements sur les tables des modules qui viennent d'être
+            # installées (idempotent ; tables absentes ignorées).
+            install_change_tracking(engine)
         finally:
             engine.dispose()
 

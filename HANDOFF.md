@@ -1,15 +1,15 @@
 # HANDOFF — Vorpal Business Management
 
 > **Document unique de reprise.** C'est le seul fichier à tenir à jour. L'historique des anciennes sessions est archivé dans
-> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **3 décembre 2026** (briques A1 à A4 ; B1 à B6 ; C1 ; G1 ; C2 ; C3 ; D1 ; D2 ; E0 validée par Josh le 2 décembre 2026).
+> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **10 décembre 2026** (briques A1 à A4 ; B1 à B6 ; C1 ; G1 ; C2 ; C3 ; D1 ; D2 ; E0 validée par Josh le 2 décembre 2026). D7 validée par Josh le 10 décembre 2026.
 
 ## 1. Vérifier l'état en 1 minute
 ```bash
 source .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest -q                     # attendu : 1938 passed, 0 ignoré (PostgreSQL 16, mesuré par Josh après D2, 3 décembre 2026)
+python -m pytest -q                     # attendu : 2697 passed, 8 skipped (PostgreSQL 16, mesuré par Josh après D7, 10 décembre 2026)
 python -m ruff check .                  # attendu : All checks passed
-python -m mypy vorpal                   # attendu : Success, 0 erreur (222 fichiers)
+python -m mypy vorpal                   # attendu : Success, 0 erreur (242 fichiers)
 git diff core-v1 -- vorpal/core         # attendu après A3 : uniquement des lignes ajoutées (pagination.py, contracts/__init__.py) ; `--numstat` : 0 suppression
 ```
 Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence avant A1 (sortie fournie par Josh, 27/11/2026) : **886 passed, 2 skipped** ; ruff `.` 62 erreurs ; mypy 3 erreurs (toutes dans l'adaptateur Odoo). Les anciens chiffres 719 et 770 de ce fichier étaient périmés.
@@ -197,3 +197,46 @@ après D2 : 1938 passed in 620.65s (0:10:20) (PostgreSQL 16, 0 ignoré)
 - Décision ouverte : `list_invoices(unpaid_only=True)` inclut brouillons et rejetées (comportement existant conservé).
 - ADR-018 et ADR-019 ajoutés au registre `docs/adr/README.md`.
 <!-- D4-END -->
+
+<!-- D7-BEGIN -->
+## D7 — Flux de changements (10/12/2026, validé par Josh)
+
+**État : exécuté et validé en local (Kali, Python 3.14.8, PostgreSQL 16 docker), branche `feature/d7-flux-changements`.**
+Décision : `docs/adr/ADR-021.md` (accepté) ; protocole client : `docs/api/D7_FLUX_CHANGEMENTS.md`.
+
+- **Principe** : journal `plateforme_changes` par entreprise, alimenté par des **triggers SQL posés par la Plateforme** sur
+  `ventes_{customers,payments,invoices,quotes,orders}` (liste dans `vorpal/plateforme/data/change_entities.json`), **dans la
+  transaction métier** : rollback ⇒ rien ; panne du journal ⇒ écriture métier refusée. Aucun fichier Ventes, Core ou domaine modifié ;
+  la Plateforme n'importe pas `vorpal.modules`.
+- **Ordre** : `seq` = compteur sous verrou de la ligne `plateforme_changes_tete` (pas de séquence PostgreSQL). PostgreSQL : trigger de
+  contrainte **différé** (ordre de `seq` = ordre de validation, pas d'interblocage avec les lignes métier) ; SQLite : trigger immédiat.
+- **Route** : `GET /api/v1/changes?since=&limit=` (`vorpal/plateforme/api/changes.py`, montée par `create_secured_app`). Entrées =
+  pointeurs (`seq, entity_type, id, op, version, updated_at, deleted_at, href`). Curseur `CursorCodec` lié à l'entreprise, aux types
+  visibles et à la génération de purge. Droits par type (`ventes.view`) et module actif. Erreurs : 400 `invalid_cursor`, 403
+  `permission_denied`, **410 `cursor_expired`** (`reason` : `horizon`, `scope_changed`, `ahead` ; `action: full_resync`), 503
+  `changes_not_ready`.
+- **Compactage** : `compact_changes` / `scripts/d7_compact_changes.py`. Dernière entrée de chaque entité conservée ; marqueurs de
+  suppression gardés `VORPAL_CHANGES_TOMBSTONE_DAYS` jours (90 par défaut) puis purgés ; horizon + compteur de purges (un curseur n'est
+  refusé que si une purge a eu lieu depuis son émission ET s'il est antérieur à l'horizon : une resynchronisation complète n'expire pas).
+- **Schéma Plateforme version 2** (`audit/changes.py`, `audit/schema.py`). `TenantRuntime` **refuse** une base en retard
+  (`tenant_schema_outdated`), **aucune migration implicite**. Bases existantes : `scripts/d7_migrate_tenants.py` (idempotent, reprenable,
+  rapport par entreprise, code de sortie 1 si échec) ; le provisionnement pose le suivi des nouvelles entreprises.
+- **Tests existants adaptés (4 lignes)** : `test_persistent_audit.py` et `test_provisioner.py` (version du schéma Plateforme = dernière
+  version) ; `test_api_ventes.py` (`ventes_rows` exclut `/changes`). Aucun test supprimé ni affaibli.
+
+### Résultats mesurés (Josh, 10/12/2026, `verify_d7.sh`)
+- `ruff check .` propre ; `mypy vorpal` 0 erreur (242 fichiers) ; contrôle additif du Core OK ; `openapi.json` à jour (inchangé).
+- Tests D7 : **189 réussis** (SQLite + PostgreSQL). Suite complète : **2697 réussis, 8 ignorés, 0 échec** (D6 : 2508).
+- Premier passage (révision 1) : 12 échecs, traités — dont un défaut de conception du curseur après purge (corrigé, test de régression).
+
+### À faire / limites
+- **Exécuter `d7_migrate_tenants.py` de bout en bout sur de vraies bases** : sur la base de développement de Josh (`vorpal_dev` vide, aucune
+  entreprise provisionnée) seule la chaîne clé maître → connexion → lecture de la table de contrôle a pu être exercée ; l'ouverture d'une base
+  d'entreprise et la migration réelle ne l'ont pas été. Procédure : `--dry-run` d'abord, avec la clé `VORPAL_MASTER_KEY` d'origine.
+- **Module activé après le provisionnement** ⇒ relancer `d7_migrate_tenants.py` (sinon 503 `changes_not_ready`).
+- Planifier `d7_compact_changes.py` (rétention configurable).
+- Le solde d'une facture (dérivé des allocations) ne fait pas apparaître la facture dans le flux : le paiement, lui, y figure.
+- Couplage par noms de tables Ventes (contrôlé à l'installation) ; coût en écriture PostgreSQL (verrou de tête tenu le temps du commit) ;
+  `TRUNCATE` non capté ; l'entrée du journal est écrite sous PostgreSQL à la validation (une panne du journal se voit au `COMMIT`).
+- ADR-021 ajouté au registre `docs/adr/README.md`.
+<!-- D7-END -->

@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 from tests.plateforme.conftest import FakeClock
 from tests.plateforme.tenancy_helpers import SqliteFileStrategy
 from vorpal.core.errors import ConflictError, NotFoundError, ValidationError
+from vorpal.plateforme.audit.schema import LATEST_TENANT_VERSION
 from vorpal.plateforme.catalog import load_catalog
 from vorpal.plateforme.control.models import Appartenance, Entreprise, Role, Utilisateur
 from vorpal.plateforme.security.passwords import PasswordService
@@ -118,7 +119,7 @@ def test_provision_complete(
     assert row.modules_actifs == list(result.modules)
 
     seen = versions(strategy, "vorpal_acme")
-    assert seen["plateforme"] == 1  # G1 : audit et événements
+    assert seen["plateforme"] == LATEST_TENANT_VERSION  # G1 (audit, événements) + D7 (journal des changements)
     assert {"ventes", "achats", "stock", "comptabilite"} <= set(seen)
 
     with Session(migrated) as s:

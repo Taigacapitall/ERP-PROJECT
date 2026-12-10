@@ -13,7 +13,7 @@ from sqlalchemy.exc import DBAPIError
 
 from vorpal.core.audit import AuditLog
 from vorpal.plateforme.audit.persistent_audit import AuditError, PersistentAuditLog
-from vorpal.plateforme.audit.schema import apply_schema
+from vorpal.plateforme.audit.schema import LATEST_TENANT_VERSION, apply_schema
 
 T0 = datetime(2026, 11, 29, 8, 0, tzinfo=UTC)
 
@@ -37,7 +37,9 @@ def _fill(log: PersistentAuditLog, n: int = 3) -> None:
 
 
 def test_schema_is_applied_once_and_reapplying_is_harmless(tenant: Engine) -> None:
-    assert apply_schema(tenant) == 1
+    # D7 : la version 2 (journal des changements) s'ajoute à la version 1 (audit, événements).
+    assert apply_schema(tenant) == LATEST_TENANT_VERSION == 2
+    assert apply_schema(tenant) == LATEST_TENANT_VERSION
 
 
 def test_empty_log_is_valid(log: PersistentAuditLog) -> None:

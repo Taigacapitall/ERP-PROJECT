@@ -14,6 +14,7 @@ from collections.abc import Callable, Sequence
 
 from fastapi import APIRouter, FastAPI
 
+from vorpal.plateforme.api import changes
 from vorpal.plateforme.api.app import API_PREFIX, create_app
 from vorpal.plateforme.api.deps import ApiServices
 from vorpal.plateforme.api.guards import assert_routes_guarded, register_router
@@ -30,7 +31,7 @@ def create_secured_app(
     readiness: Sequence[ReadinessCheck] = (),
     shutdown_hooks: Sequence[Callable[[], None]] = (),
 ) -> FastAPI:
-    all_routers = [auth.router, *routers]
+    all_routers = [auth.router, changes.router, *routers]
     app = create_app(
         settings,
         readiness=[control_database_check(services.control_engine), *readiness],

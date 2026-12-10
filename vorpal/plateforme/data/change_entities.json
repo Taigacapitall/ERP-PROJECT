@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "entities": [
+    {
+      "entity_type": "customer",
+      "module": "ventes",
+      "table": "ventes_customers",
+      "permission": "ventes.view",
+      "read_path": "/customers/{id}"
+    },
+    {
+      "entity_type": "payment",
+      "module": "ventes",
+      "table": "ventes_payments",
+      "permission": "ventes.view",
+      "read_path": "/payments/{id}"
+    },
+    {
+      "entity_type": "invoice",
+      "module": "ventes",
+      "table": "ventes_invoices",
+      "permission": "ventes.view",
+      "read_path": "/invoices/{id}"
+    },
+    {
+      "entity_type": "quote",
+      "module": "ventes",
+      "table": "ventes_quotes",
+      "permission": "ventes.view",
+      "read_path": "/quotes/{id}"
+    },
+    {
+      "entity_type": "order",
+      "module": "ventes",
+      "table": "ventes_orders",
+      "permission": "ventes.view",
+      "read_path": "/orders/{id}"
+    }
+  ]
+}
