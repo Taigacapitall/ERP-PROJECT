@@ -433,8 +433,9 @@ def test_every_ventes_route_is_guarded_by_its_own_permission(app: FastAPI) -> No
 
 
 def ventes_rows(app: FastAPI) -> list[RouteInfo]:
-    # Le monde de test ajoute ses propres routes (notes, whoami) : elles ne sont pas des routes Ventes.
-    foreign = (f"{BASE}/notes", f"{BASE}/whoami")
+    # Le monde de test ajoute ses propres routes (notes, whoami) ; /changes (D7) est une route de la Plateforme,
+    # couverte par test_d7_changes_api.py : ce ne sont pas des routes Ventes.
+    foreign = (f"{BASE}/notes", f"{BASE}/whoami", f"{BASE}/changes")
     return [r for r in tenant_routes(app) if not r.path.startswith(foreign)]
 
 

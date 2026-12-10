@@ -24,3 +24,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [018](ADR-018.md) | Pagination par curseur, idempotence et concurrence optimiste | §5.5, §7.2, fiche D3 | accepté (à valider par Josh) |
 | [019](ADR-019.md) | Lecture paginée des impayés : parcours borné, sans colonne dénormalisée | §7.2, fiche D4 | accepté |
 | [020](ADR-020.md) | Profil de l'entreprise et utilisateurs | §5.2, fiche D6 | accepté |
+| [021](ADR-021.md) | Flux de changements : journal transactionnel alimenté par triggers, curseur par `seq` | §5.5, §5.7, fiche D7 | accepté |

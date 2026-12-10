@@ -55,12 +55,26 @@ from vorpal.core.security import AuthorizationService
 from vorpal.core.services import ServiceRegistry
 from vorpal.plateforme.audit.event_store import SqlEventStore
 from vorpal.plateforme.audit.persistent_audit import PersistentAuditLog
+from vorpal.plateforme.audit.schema import LATEST_TENANT_VERSION, MODULE_NAME
 from vorpal.plateforme.catalog import CatalogEntry, load_modules
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.security.secrets import SecretBox, SecretError
 from vorpal.plateforme.tenancy.cache import CacheStats, Lease, LeasedCache
 from vorpal.plateforme.tenancy.provisioner import ModuleFactory, default_module_factory
 from vorpal.plateforme.tenancy.strategy import PoolSettings, TenantStrategy
+
+
+def _schema_version(engine: Engine) -> int:
+    """Version du schéma Plateforme de la base, en LECTURE SEULE (0 si la table de versions est absente)."""
+    try:
+        with engine.connect() as conn:
+            row = conn.execute(
+                text("SELECT version FROM vorpal_schema_versions WHERE module_name = :name"),
+                {"name": MODULE_NAME},
+            ).first()
+    except SQLAlchemyError:
+        return 0
+    return int(row[0]) if row is not None else 0
 
 
 class TenantRuntimeError(VorpalError):
@@ -394,6 +408,15 @@ class TenantRuntime:
                 "à refaire).",
                 code="tenant_schema_missing",
             ) from exc
+        # D7 : jamais de migration implicite à l'ouverture. Une base en retard est refusée avec une
+        # erreur explicite ; l'exploitation lance scripts/d7_migrate_tenants.py.
+        version = _schema_version(engine)
+        if version < LATEST_TENANT_VERSION:
+            raise TenantUnavailableError(
+                f"Schéma Plateforme de l'entreprise en version {version}, version {LATEST_TENANT_VERSION} "
+                "exigée : exécuter scripts/d7_migrate_tenants.py.",
+                code="tenant_schema_outdated",
+            )
 
     def _app_context(
         self, engine: Engine, audit: PersistentAuditLog, events: SqlEventStore

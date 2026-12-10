@@ -83,3 +83,42 @@ class ApiSettings:
                 number("VORPAL_READINESS_TIMEOUT", defaults.readiness_timeout, float)
             ),
         )
+
+
+# -- D7 : flux de changements -------------------------------------------------------------------------
+DEFAULT_TOMBSTONE_RETENTION_DAYS = 90
+MAX_TOMBSTONE_RETENTION_DAYS = 3650
+
+
+@dataclass(frozen=True)
+class ChangesSettings:
+    """Réglages du flux de changements (D7), lus depuis l'environnement.
+
+    ``VORPAL_CHANGES_TOMBSTONE_DAYS`` : durée de conservation des marqueurs de suppression dans le
+    journal (1 à 3650 jours, 90 par défaut, A_VALIDER). Un client qui se synchronise au moins une fois
+    dans cette durée voit toutes les suppressions ; au-delà, son curseur est refusé (410
+    ``cursor_expired``) et il repart de zéro. Unique source de la valeur : le compactage la reçoit d'ici.
+    """
+
+    tombstone_retention_days: int = DEFAULT_TOMBSTONE_RETENTION_DAYS
+
+    def __post_init__(self) -> None:
+        if not 1 <= self.tombstone_retention_days <= MAX_TOMBSTONE_RETENTION_DAYS:
+            raise ValidationError(
+                f"tombstone_retention_days doit être compris entre 1 et {MAX_TOMBSTONE_RETENTION_DAYS}.",
+                code="invalid_setting",
+            )
+
+    @classmethod
+    def from_environ(cls, env: Mapping[str, str] | None = None) -> ChangesSettings:
+        source = os.environ if env is None else env
+        raw = source.get("VORPAL_CHANGES_TOMBSTONE_DAYS")
+        if raw is None or not raw.strip():
+            return cls()
+        try:
+            days = int(raw.strip())
+        except ValueError as exc:
+            raise ValidationError(
+                "VORPAL_CHANGES_TOMBSTONE_DAYS doit être un nombre entier.", code="invalid_setting"
+            ) from exc
+        return cls(tombstone_retention_days=days)
