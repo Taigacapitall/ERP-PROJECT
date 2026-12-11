@@ -1,0 +1,23 @@
+@import "../design/tokens.css";
+@import "tailwindcss" source("../");
+@import "../design/tailwind-theme.css";
+
+@layer base {
+  body {
+    background: var(--t-fond);
+    color: var(--t-texte);
+    font: var(--text-corps-weight) var(--text-corps-size) / var(--text-corps-line) var(--text-corps-font);
+  }
+  :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: var(--focus-epaisseur) solid var(--t-focus);
+    outline-offset: var(--focus-decalage);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition-duration: 0s;
+      animation: none;
+    }
+  }
+}

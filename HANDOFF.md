@@ -240,3 +240,25 @@ Décision : `docs/adr/ADR-021.md` (accepté) ; protocole client : `docs/api/D7_F
   `TRUNCATE` non capté ; l'entrée du journal est écrite sous PostgreSQL à la validation (une panne du journal se voit au `COMMIT`).
 - ADR-021 ajouté au registre `docs/adr/README.md`.
 <!-- D7-END -->
+
+<!-- E1-BEGIN -->
+## E1 — Socle front (11/12/2026, à valider par Josh)
+
+**État : livré par patch, non commité.** Décision : `docs/adr/ADR-022.md`. Rapport : `RAPPORT_E1.md` (dans la livraison).
+
+- **`web/`** : Vite, React, TypeScript strict, Tailwind v4 (thème généré depuis `tokens.json`), React Router, TanStack
+  Query, i18n FR/EN, client généré (`openapi-typescript` + `openapi-fetch`), page de vérification (aucun écran métier).
+- **Commandes** (dans `web/`) : `npm ci` ; `npm run dev` (http://127.0.0.1:5173, API sur 8000 ou `VORPAL_API_URL`) ;
+  `npm run typecheck|lint|test|build|repro` ; `npm run theme` ; `npm run api`.
+- **Après un changement d'API** : `python web/tools/export_openapi_front.py` puis `cd web && npm run api`.
+- **API en développement** : `uvicorn --factory vorpal.plateforme.api.app:create_app` (sondes seulement).
+- **Dépendances épinglées** : react / react-dom 19.3.1, react-router 7.18.7, @tanstack/react-query 5.108.4,
+  i18next 27.2.9, react-i18next 18.0.3, openapi-fetch 0.17.0, class-variance-authority 0.7.1, clsx 2.1.1,
+  tailwind-merge 3.7.1, @radix-ui/react-slot 1.5.0 ; typescript 5.9.3, vite 8.3.8, @vitejs/plugin-react 6.3.0,
+  tailwindcss et @tailwindcss/vite 4.3.5, openapi-typescript 7.13.0, vitest 5.1.2, jsdom 29.1.1,
+  @testing-library/react 16.3.3 et dom 10.4.2, eslint 10.15.0, typescript-eslint 8.74.0 (liste complète :
+  `web/package.json`). Node >= 22.13.
+- **Avant E2** : un point d'entrée qui compose `create_secured_app` (base de contrôle, `TenantRuntime`, secrets).
+- **Avant E4** : modèles de réponse OpenAPI côté Python (5 opérations sur 56 ont une réponse typée).
+- **Restent** : logo SVG ; job CI front (`apply_e1.sh --with-ci`) ; `web/packages/offline-core` (P3b).
+<!-- E1-END -->
