@@ -1,0 +1,70 @@
+/* GÉNÉRÉ par web/scripts/generate-theme.mjs depuis docs/design/tokens.json.
+   Ne pas modifier à la main : changer tokens.json puis relancer `npm run theme`. */
+
+@theme {
+  /* Les échelles par défaut de Tailwind sont supprimées : seuls les jetons existent. */
+  --color-*: initial;
+  --font-*: initial;
+  --text-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-noir-vorpal: #111111;
+  --color-graphite: #2B2B2B;
+  --color-noir-75: #4A4A4A;
+  --color-gris-acier: #6E6E6E;
+  --color-gris-perle: #BFBFBF;
+  --color-gris-brume: #F1F1F1;
+  --color-blanc: #FFFFFF;
+  --font-titre: "Saira", "Segoe UI", "Arial", sans-serif;
+  --font-corps: "Inter", "Segoe UI", "Arial", sans-serif;
+  --text-t-h1: 28px;
+  --text-t-h1--line-height: 32px;
+  --text-t-h1--font-weight: 700;
+  --text-t-h2: 20px;
+  --text-t-h2--line-height: 26px;
+  --text-t-h2--font-weight: 600;
+  --text-t-sous-titre: 11px;
+  --text-t-sous-titre--line-height: 16px;
+  --text-t-sous-titre--font-weight: 600;
+  --text-t-sous-titre--letter-spacing: 0.1em;
+  --text-t-corps: 14px;
+  --text-t-corps--line-height: 20px;
+  --text-t-corps--font-weight: 400;
+  --text-t-tableau: 13px;
+  --text-t-tableau--line-height: 18px;
+  --text-t-tableau--font-weight: 400;
+  --text-t-chiffres: 14px;
+  --text-t-chiffres--line-height: 20px;
+  --text-t-chiffres--font-weight: 600;
+  --text-t-legende: 12px;
+  --text-t-legende--line-height: 16px;
+  --text-t-legende--font-weight: 400;
+  --radius-carte: 14px;
+  --radius-champ: 10px;
+  --radius-pilule: 9999px;
+  --spacing: 4px;
+  --shadow-carte: 0 1px 2px rgba(17, 17, 17, 0.06);
+  --default-transition-duration: 150ms;
+  --default-transition-timing-function: ease-out;
+}
+
+@theme inline {
+  --color-fond: var(--t-fond);
+  --color-surface: var(--t-surface);
+  --color-entete-tableau: var(--t-entete-tableau);
+  --color-titre: var(--t-titre);
+  --color-texte: var(--t-texte);
+  --color-texte-secondaire: var(--t-texte-secondaire);
+  --color-legende: var(--t-legende);
+  --color-icone: var(--t-icone);
+  --color-filet: var(--t-filet);
+  --color-bordure-champ: var(--t-bordure-champ);
+  --color-accent-fond: var(--t-accent-fond);
+  --color-accent-texte: var(--t-accent-texte);
+  --color-selection-fond: var(--t-selection-fond);
+  --color-selection-texte: var(--t-selection-texte);
+  --color-focus: var(--t-focus);
+}
