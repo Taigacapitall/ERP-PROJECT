@@ -7,8 +7,13 @@ export const buttonVariants = cva(
       variant: {
         plein: "border-accent-fond bg-accent-fond text-accent-texte hover:bg-graphite",
         contour: "border-titre bg-surface text-titre hover:bg-entete-tableau",
+        sombre: "border-bordure-champ bg-transparent text-texte hover:bg-surface",
+      },
+      size: {
+        normal: "",
+        grand: "min-h-12 w-full text-t-corps",
       },
     },
-    defaultVariants: { variant: "plein" },
+    defaultVariants: { variant: "plein", size: "normal" },
   },
 );

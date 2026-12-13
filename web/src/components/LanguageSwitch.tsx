@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { LANGUAGES } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-export function LanguageSwitch() {
+/** `tone="sombre"` : écrans sombres (mêmes jetons, rôles inversés par le thème). */
+export function LanguageSwitch({ tone = "clair" }: { readonly tone?: "clair" | "sombre" }) {
   const { t, i18n } = useTranslation();
   return (
     <div role="group" aria-label={t("language.label")} className="flex gap-2">
@@ -20,7 +21,9 @@ export function LanguageSwitch() {
               "min-h-9 cursor-pointer rounded-pilule border border-bordure-champ px-4 text-t-tableau font-semibold transition-colors",
               selected
                 ? "border-selection-fond bg-selection-fond text-selection-texte"
-                : "bg-surface text-titre hover:bg-entete-tableau",
+                : tone === "sombre"
+                  ? "bg-transparent text-texte hover:bg-surface"
+                  : "bg-surface text-titre hover:bg-entete-tableau",
             )}
           >
             {t(`language.${language}`)}

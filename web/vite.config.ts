@@ -8,11 +8,13 @@ import { defineConfig } from "vitest/config";
 // cookies de session sans CORS (même disposition qu'en production derrière un seul domaine).
 const apiUrl = process.env.VORPAL_API_URL ?? "http://127.0.0.1:8000";
 const proxy = { "/api": apiUrl, "/healthz": apiUrl, "/readyz": apiUrl };
+// Port du serveur de développement (5173 par défaut) ; les parcours de bout en bout en prennent un autre.
+const webPort = Number(process.env.VORPAL_WEB_PORT ?? "5173");
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
-  server: { host: "127.0.0.1", port: 5173, strictPort: true, proxy },
+  server: { host: "127.0.0.1", port: webPort, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },
   build: { sourcemap: false },
   test: {

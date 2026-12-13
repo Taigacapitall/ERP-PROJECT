@@ -17,9 +17,18 @@ export interface TranslatedError {
 }
 
 /** Message affichable : jamais `detail`, `title` ni `Error.message` (texte technique). */
-export function translateError(error: unknown, t: TFunction): TranslatedError {
+export function translateError(
+  error: unknown,
+  t: TFunction,
+  /** Texte propre à un écran pour un code précis (ex. mot de passe actuel faux). */
+  overrides: Readonly<Partial<Record<string, () => string>>> = {},
+): TranslatedError {
   if (!(error instanceof ApiProblem)) {
     return { message: t("errors.unknown"), reference: null };
+  }
+  const override = Object.hasOwn(overrides, error.code) ? overrides[error.code] : undefined;
+  if (override !== undefined) {
+    return { message: override(), reference: null };
   }
   const known = isKnownErrorCode(error.code);
   const needsReference = (!known || error.status >= 500) && error.requestId !== null;

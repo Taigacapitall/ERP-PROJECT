@@ -11,8 +11,8 @@ export interface ApiClientOptions {
   readonly baseUrl?: string;
   readonly fetch?: (request: Request) => Promise<Response>;
   readonly csrf?: CsrfStore;
-  /** Appelé quand la session est perdue (E2 branchera l'écran de connexion). */
-  readonly onSessionExpired?: () => void;
+  /** Appelé quand la session est perdue (401 `session_expired` ou `session_required`), avec l'erreur reçue. */
+  readonly onSessionExpired?: (problem: ApiProblem) => void;
 }
 
 /**
@@ -43,7 +43,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       const problem = await problemFromResponse(response);
       if (problem.status === 401 && SESSION_LOST.has(problem.code)) {
         csrf.set(null);
-        options.onSessionExpired?.();
+        options.onSessionExpired?.(problem);
       }
       throw problem;
     },

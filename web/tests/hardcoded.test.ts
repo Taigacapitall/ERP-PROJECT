@@ -64,6 +64,8 @@ describe("le détecteur échoue sur des exemples fautifs", () => {
     ["phrase", 'const message = "session expired";', "literal"],
     ["erreur", 'throw new Error("Impossible de charger");', "literal"],
     ["gestionnaire bavard", 'const A = () => <b onClick={() => setError("Échec")} />;', "literal"],
+    ["appel avec phrase", 'const A = () => <Field error={champ("Champ requis")} />;', "literal"],
+    ["appel en enfant avec phrase", 'const A = () => <p>{libelle("Total général")}</p>;', "literal"],
     ["repli de t", 't("a.b", { defaultValue: "Bonjour" });', "literal"],
   ])("%s", (_name, code, rule) => {
     expect(rules(code)).toContain(rule);
@@ -81,6 +83,7 @@ describe("le détecteur échoue sur des exemples fautifs", () => {
     ["classes", 'const A = ({ x }) => <p className={cn("flex gap-2", x && "Bold")} />;'],
     ["import et type", 'import x from "./Xyz"; type T = "Brouillon"; export type { T };'],
     ["comparaison", 'const ok = name === "Escape";'],
+    ["identifiant en argument", 'const A = () => <Field error={champ("identifier")} />;'],
     ["gestionnaire", 'const A = () => <button onClick={() => go("/accueil")} />;'],
   ])("accepte : %s", (_name, code) => {
     expect(rules(code)).toEqual([]);
