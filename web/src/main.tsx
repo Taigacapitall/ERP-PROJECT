@@ -1,12 +1,8 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
-import { createBrowserRouter } from "react-router";
 
-import { createApiClient } from "@/api/client";
 import { App } from "@/app/App";
-import { createQueryClient } from "@/app/query";
-import { routes } from "@/app/routes";
-import { createI18n } from "@/i18n";
+import { createServices } from "@/app/services";
 import "@/styles/index.css";
 
 const root = document.getElementById("root");
@@ -16,11 +12,6 @@ if (root === null) {
 
 createRoot(root).render(
   <StrictMode>
-    <App
-      api={createApiClient()}
-      queryClient={createQueryClient()}
-      i18n={createI18n()}
-      router={createBrowserRouter(routes)}
-    />
+    <App {...createServices()} />
   </StrictMode>,
 );

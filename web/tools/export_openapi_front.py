@@ -4,7 +4,7 @@
 ``scripts/export_openapi.py`` (D1) n'est pas modifié : son instantané ne décrit que les sondes.
 Ce script n'ouvre aucune ressource (aucune base, aucun secret) : il monte les routeurs sur
 ``create_app`` uniquement pour lire le contrat. Les routeurs de ``api/routes`` et ``api/modules``
-sont découverts automatiquement.
+sont ceux de ``bootstrap.discover_routers`` (même liste que l'application réelle).
 
 Usage, depuis la racine du dépôt (venv Python activé) :
     python web/tools/export_openapi_front.py            # écrit le fichier
@@ -14,9 +14,7 @@ Usage, depuis la racine du dépôt (venv Python activé) :
 from __future__ import annotations
 
 import argparse
-import importlib
 import json
-import pkgutil
 import sys
 from pathlib import Path
 
@@ -26,20 +24,14 @@ OUTPUT = ROOT / "web" / "openapi" / "openapi.full.json"
 
 def render() -> str:
     sys.path.insert(0, str(ROOT))
-    from fastapi import APIRouter
-
-    from vorpal.plateforme.api import changes, modules, routes
+    from vorpal.plateforme.api import changes
     from vorpal.plateforme.api.app import create_app
+    from vorpal.plateforme.api.bootstrap import discover_routers
+    from vorpal.plateforme.api.routes import auth
     from vorpal.plateforme.settings import ApiSettings
 
-    routers: list[APIRouter] = [changes.router]
-    for package in (routes, modules):
-        for info in sorted(pkgutil.iter_modules(package.__path__), key=lambda item: item.name):
-            module = importlib.import_module(f"{package.__name__}.{info.name}")
-            router = getattr(module, "router", None)
-            if isinstance(router, APIRouter):
-                routers.append(router)
-
+    # Mêmes routeurs que l'application réelle : ceux de la composition (D2) plus ceux découverts (E2).
+    routers = [auth.router, changes.router, *discover_routers()]
     schema = create_app(ApiSettings(), routers=routers).openapi()
     return json.dumps(schema, indent=2, ensure_ascii=False, sort_keys=True) + "\n"
 

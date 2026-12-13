@@ -1,0 +1,54 @@
+import type { QueryClient } from "@tanstack/react-query";
+import type { i18n as I18n } from "i18next";
+import { createBrowserRouter, createMemoryRouter } from "react-router";
+
+import { createApiClient, type ApiClient } from "@/api/client";
+import { createCsrfStore } from "@/api/csrf";
+import { signOutLocally } from "@/features/auth/session/actions";
+import { createI18n, type Language } from "@/i18n";
+
+import { createQueryClient } from "./query";
+import { routes } from "./routes";
+
+export interface Services {
+  readonly api: ApiClient;
+  readonly queryClient: QueryClient;
+  readonly i18n: I18n;
+  readonly router: ReturnType<typeof createBrowserRouter>;
+}
+
+export interface ServicesOptions {
+  readonly fetch?: (request: Request) => Promise<Response>;
+  readonly language?: Language;
+  /** Routeur en mémoire (tests) ; absent : routeur du navigateur. */
+  readonly initialEntries?: string[];
+}
+
+/**
+ * Assemble l'application : un seul endroit câble le jeton CSRF (en mémoire), le cache de requêtes et la
+ * gestion GLOBALE de la session expirée (toute requête qui reçoit 401 `session_expired` ou `session_required`).
+ */
+export function createServices(options: ServicesOptions = {}): Services {
+  const csrf = createCsrfStore();
+  const queryClient = createQueryClient();
+  const holder: { api: ApiClient | null } = { api: null };
+  const api = createApiClient({
+    csrf,
+    ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
+    onSessionExpired: (problem) => {
+      if (holder.api !== null) {
+        signOutLocally(queryClient, holder.api, problem.code === "session_expired" ? "expired" : "none");
+      }
+    },
+  });
+  holder.api = api;
+  return {
+    api,
+    queryClient,
+    i18n: createI18n(options.language),
+    router:
+      options.initialEntries === undefined
+        ? createBrowserRouter(routes)
+        : createMemoryRouter(routes, { initialEntries: options.initialEntries }),
+  };
+}

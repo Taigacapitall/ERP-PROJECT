@@ -21,3 +21,19 @@
     }
   }
 }
+
+/* Écrans sombres : carte et champs translucides (valeurs des jetons, `tokens.json` > verre). */
+@layer components {
+  .carte-verre {
+    background: var(--glass-remplissage);
+    border: 1px solid var(--glass-bordure);
+    -webkit-backdrop-filter: blur(var(--glass-flou));
+    backdrop-filter: blur(var(--glass-flou));
+  }
+  .titre-geant {
+    font: var(--text-h1-weight) calc(var(--text-h1-size) * 4.1) / 1 var(--text-h1-font);
+  }
+  .champ-verre {
+    background: var(--t-verre);
+  }
+}

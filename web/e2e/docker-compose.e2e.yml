@@ -1,0 +1,19 @@
+# Base PostgreSQL JETABLE pour les parcours de bout en bout (verify_e2.sh).
+# Port 55432 et volume anonyme : n'interfère ni avec `docker-compose.yml` (développement, port 5432) ni avec ses données.
+name: vorpal-e2e
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: vorpal
+      POSTGRES_PASSWORD: vorpal_e2e
+      POSTGRES_DB: vorpal_e2e
+    ports:
+      - "127.0.0.1:55432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U vorpal -d vorpal_e2e"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    tmpfs:
+      - /var/lib/postgresql/data

@@ -262,3 +262,27 @@ Décision : `docs/adr/ADR-021.md` (accepté) ; protocole client : `docs/api/D7_F
 - **Avant E4** : modèles de réponse OpenAPI côté Python (5 opérations sur 56 ont une réponse typée).
 - **Restent** : logo SVG ; job CI front (`apply_e1.sh --with-ci`) ; `web/packages/offline-core` (P3b).
 <!-- E1-END -->
+
+<!-- E2-BEGIN -->
+## E2 — Écrans d'authentification (12/12/2026, à valider par Josh)
+
+**État : livré par patch, non commité.** Décisions : `docs/adr/ADR-023.md` (composition de l'API protégée, données de
+développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : `RAPPORT_E2.md` (dans la livraison).
+
+- **API protégée exécutable** : `uvicorn --factory vorpal.plateforme.api.bootstrap:create_app_from_environ`.
+  Variables : `VORPAL_CONTROL_DATABASE_URL`, `VORPAL_ADMIN_DATABASE_URL`, `VORPAL_MASTER_KEY` (ou `_FILE`).
+  Sans clé maître, refus de démarrer. G6 reprend cette fabrique.
+- **Données de développement** : `python scripts/dev_seed.py --init-dev-database` (une fois, sur une base `*_dev` ou
+  `*_e2e`), puis `python scripts/dev_seed.py` pour tout remettre à zéro. Mot de passe commun : voir le script ;
+  comptes `<cas>@dev.vorpal.test`. Le script refuse une base sans le marqueur `vorpal:development`.
+- **Écrans** (`web/src/features/auth/`) : `/connexion` (avec second facteur), `/mot-de-passe`, `/entreprise`, `/`
+  (page provisoire, remplacée par la coquille E3). `/design` (page d'E1) n'existe qu'en développement.
+- **Pour E3** : toute route authentifiée passe par `<RequireSession page="app" />` ; l'état de session est lu par
+  `useSession()` ; `signOut`, `signOutLocally` et `completeSignIn` sont dans `session/actions.ts`.
+- **Parcours navigateur** : `bash verify_e2.sh <dépôt>` (Docker, PostgreSQL 16 sur le port 55432). Hors Docker :
+  `VORPAL_E2E_DATABASE_URL=postgresql://…/une_base_e2e`. Navigateur : `npx playwright install chromium` (dans `web/`).
+- **Dépendance ajoutée** : `@playwright/test` 1.65.1 (développement seulement).
+- **Reste** : enrôlement 2FA (P4), avertissement avant expiration (E3), pastille « hors ligne » (E5), job CI
+  `e2e` (`apply_e2.sh --with-ci`), logo SVG.
+<!-- E2-END -->
+- **Lancer en développement** : voir `docs/DEVELOPPEMENT.md`.

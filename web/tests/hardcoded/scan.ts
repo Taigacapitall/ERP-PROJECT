@@ -7,6 +7,7 @@
  * 1. Texte JSX : toujours refusé.
  * 2. Littéral affiché comme enfant JSX : refusé, sauf clé passée à `t()`.
  * 3. Attribut JSX : refusé, sauf attribut technique de la liste `TECHNICAL_ATTRIBUTES`.
+ *    Un littéral passé en ARGUMENT d'un appel (`erreur={champ("identifiant")}`) est jugé comme du code (4).
  * 4. Ailleurs (variables, objets, appels) : accepté seulement s'il a la forme d'un identifiant
  *    technique (ASCII, sans espace, ne commençant pas par une majuscule), ou s'il figure dans
  *    `TECHNICAL_LITERALS`, ou s'il est une classe CSS passée à `cn`/`cva`.
@@ -31,6 +32,20 @@ const TECHNICAL_ATTRIBUTES = new Set([
   "aria-live",
   "autoComplete",
   "className",
+  "cx",
+  "cy",
+  "d",
+  "fill",
+  "inputMode",
+  "page",
+  "r",
+  "size",
+  "stroke",
+  "strokeLinecap",
+  "strokeLinejoin",
+  "strokeWidth",
+  "tone",
+  "viewBox",
   "htmlFor",
   "id",
   "key",
@@ -116,28 +131,42 @@ function isStructural(node: ts.Node): boolean {
 }
 
 type Context =
-  | { readonly kind: "attribute"; readonly name: string }
-  | { readonly kind: "child" }
+  | { readonly kind: "attribute"; readonly name: string; readonly nested: boolean }
+  | { readonly kind: "child"; readonly nested: boolean }
   | { readonly kind: "code"; readonly classNames: boolean };
 
-/** Remonte jusqu'à l'attribut ou l'enfant JSX qui contient le littéral, s'il y en a un. */
+/**
+ * Remonte jusqu'à l'attribut ou l'enfant JSX qui contient le littéral, s'il y en a un. `nested` : le littéral est
+ * un argument d'appel (`erreur={champ("identifiant")}`) ; il est alors jugé comme du code, sauf pour `cn`/`cva`.
+ */
 function contextOf(node: ts.Node): Context {
   let classNames = false;
+  let nested = false;
+  let previous: ts.Node = node;
   for (let current = node.parent; !ts.isSourceFile(current); current = current.parent) {
-    if (ts.isCallExpression(current) && ["cn", "cva"].includes(calleeName(current))) {
-      classNames = true;
+    if (ts.isCallExpression(current) && current.expression !== previous) {
+      if (["cn", "cva"].includes(calleeName(current))) {
+        classNames = true;
+      } else {
+        nested = true;
+      }
     }
     if (ts.isJsxAttribute(current)) {
       const name = current.name.getText();
       // Un gestionnaire (`onClick`…) n'affiche rien par lui-même : ses littéraux sont du code.
-      return /^on[A-Z]/.test(name) ? { kind: "code", classNames } : { kind: "attribute", name };
+      return /^on[A-Z]/.test(name)
+        ? { kind: "code", classNames }
+        : { kind: "attribute", name, nested: nested && !classNames };
     }
     if (ts.isJsxExpression(current)) {
       const holder = current.parent;
-      if (ts.isJsxElement(holder) || ts.isJsxFragment(holder)) return { kind: "child" };
+      if (ts.isJsxElement(holder) || ts.isJsxFragment(holder)) {
+        return { kind: "child", nested: nested && !classNames };
+      }
     }
     // Une fonction écrite dans du JSX (gestionnaire, map) : ses littéraux sont du code.
     if (ts.isBlock(current)) break;
+    previous = current;
   }
   return { kind: "code", classNames };
 }
@@ -176,16 +205,19 @@ export function scanSource(file: string, source: string): Violation[] {
           : node;
       if (!isTranslationKey(anchor) && !isStructural(anchor)) {
         const context = contextOf(anchor);
+        const technicalValue = TECHNICAL_SHAPE.test(text) || TECHNICAL_LITERALS.has(text);
         if (context.kind === "attribute") {
           const technical =
             TECHNICAL_ATTRIBUTES.has(context.name) || context.name.startsWith("data-");
-          if (!technical) report(node, text, "jsx-attribute");
+          if (!technical && !(context.nested && technicalValue)) {
+            report(node, text, context.nested ? "literal" : "jsx-attribute");
+          }
         } else if (context.kind === "child") {
-          report(node, text, "jsx-child");
-        } else {
-          const allowed =
-            context.classNames || TECHNICAL_SHAPE.test(text) || TECHNICAL_LITERALS.has(text);
-          if (!allowed) report(node, text, "literal");
+          if (!(context.nested && technicalValue)) {
+            report(node, text, context.nested ? "literal" : "jsx-child");
+          }
+        } else if (!(context.classNames || technicalValue)) {
+          report(node, text, "literal");
         }
       }
     }

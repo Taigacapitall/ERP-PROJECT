@@ -9,11 +9,11 @@ import { buttonVariants } from "./button-variants";
 export type ButtonProps = ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & { readonly asChild?: boolean };
 
-export function Button({ className, variant, asChild = false, type, ...props }: ButtonProps) {
+export function Button({ className, variant, size, asChild = false, type, ...props }: ButtonProps) {
   const Component = asChild ? Slot : "button";
   return (
     <Component
-      className={cn(buttonVariants({ variant }), className)}
+      className={cn(buttonVariants({ variant, size }), className)}
       {...(asChild ? {} : { type: type ?? "button" })}
       {...props}
     />
