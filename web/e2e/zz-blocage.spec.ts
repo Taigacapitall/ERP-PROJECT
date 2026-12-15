@@ -13,7 +13,7 @@ test.describe("blocage par adresse", () => {
     await page.goto("/connexion");
     for (let attempt = 0; attempt < 5; attempt += 1) {
       await fillCredentials(page, account.email, "mauvais-mot-de-passe-1");
-      await page.getByRole("button", { name: fr.auth.login.submit }).waitFor();
+      await expect(page.getByRole("alert")).toContainText(fr.errors.codes.invalid_credentials);
     }
     await fillCredentials(page, account.email, account.password);
     await expect(page.getByText(/Trop de tentatives/).first()).toBeVisible();
