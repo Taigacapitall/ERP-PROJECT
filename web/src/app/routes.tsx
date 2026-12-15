@@ -1,9 +1,11 @@
 import type { RouteObject } from "react-router";
 
 import { Root } from "./Root";
+import { SCREENS, type ScreenDef, type ScreenHandle } from "./screens";
+import { AppShell } from "./shell/AppShell";
+import { ContentError } from "./shell/ContentError";
 
 import { CompanyPage } from "@/features/auth/pages/CompanyPage";
-import { HomePage } from "@/features/auth/pages/HomePage";
 import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { PasswordPage } from "@/features/auth/pages/PasswordPage";
 import { RequireSession } from "@/features/auth/session/RequireSession";
@@ -17,6 +19,24 @@ import { NotFoundPage } from "@/pages/NotFoundPage";
 const developmentRoutes: RouteObject[] = import.meta.env.DEV
   ? [{ path: "/design", element: <DemoPage /> }]
   : [];
+
+/** Routes authentifiées : la coquille autour des écrans du registre (paramètre pour que les tests en fournissent d'autres). */
+export function appRoutes(screens: readonly ScreenDef[]): RouteObject {
+  return {
+    element: <RequireSession page="app" />,
+    children: [
+      {
+        element: <AppShell screens={screens} />,
+        children: screens.map((screen) => ({
+          path: screen.path,
+          element: screen.element,
+          errorElement: <ContentError />,
+          handle: { titleKey: screen.titleKey } satisfies ScreenHandle,
+        })),
+      },
+    ],
+  };
+}
 
 export const routes: RouteObject[] = [
   {
@@ -32,10 +52,7 @@ export const routes: RouteObject[] = [
         element: <RequireSession page="company" />,
         children: [{ path: PATHS.company, element: <CompanyPage /> }],
       },
-      {
-        element: <RequireSession page="app" />,
-        children: [{ path: PATHS.home, element: <HomePage /> }],
-      },
+      appRoutes(SCREENS),
       ...developmentRoutes,
       { path: "*", element: <NotFoundPage /> },
     ],

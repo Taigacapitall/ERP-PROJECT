@@ -77,6 +77,8 @@ class ApiServices:
     )
     # D3 : cle de signature des curseurs de pagination (production : `derive_cursor_key(keyring)`).
     cursor_key: bytes = field(default_factory=random_cursor_key, repr=False)
+    # E3 : entrées du catalogue (route de navigation). Vide = aucune navigation (échec fermé).
+    entries: tuple[CatalogEntry, ...] = field(default=(), repr=False)
 
     @classmethod
     def create(
@@ -101,6 +103,7 @@ class ApiServices:
             totp=totp,
             login_policy=login_policy or LoginPolicy(),
             cursor_key=cursor_key or random_cursor_key(),
+            entries=tuple(entries),
         )
 
     def shutdown_hooks(self) -> list[Callable[[], None]]:

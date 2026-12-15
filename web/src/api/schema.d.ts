@@ -344,6 +344,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/navigation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Navigation disponible pour la session
+         * @description Modules et entrées de menu que l'utilisateur peut afficher dans l'entreprise de la session. Un module n'apparaît que s'il tourne pour cette entreprise et si l'utilisateur détient sa permission de consultation (`<domaine>.view` déclarée par le catalogue). Liste vide possible. `entreprise` est le slug de l'entreprise servie (celle de la session).
+         */
+        get: operations["navigation_route_api_v1_navigation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/orders": {
         parameters: {
             query?: never;
@@ -996,6 +1016,16 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
+        /**
+         * LabelsOut
+         * @description Libellé de donnée du catalogue, dans chaque langue de l'application.
+         */
+        LabelsOut: {
+            /** En */
+            en: string;
+            /** Fr */
+            fr: string;
+        };
         /** LineIn */
         LineIn: {
             /** Designation */
@@ -1054,6 +1084,32 @@ export interface components {
             /** Role */
             role: string | null;
             utilisateur: components["schemas"]["UserOut"];
+        };
+        /** NavigationItemOut */
+        NavigationItemOut: {
+            label: components["schemas"]["LabelsOut"];
+            /** Route */
+            route: string;
+        };
+        /** NavigationModuleOut */
+        NavigationModuleOut: {
+            /** Id */
+            id: string;
+            /** Items */
+            items: components["schemas"]["NavigationItemOut"][];
+            label: components["schemas"]["LabelsOut"];
+            /**
+             * Maturity
+             * @enum {string}
+             */
+            maturity: "stable" | "beta" | "experimental" | "archived";
+        };
+        /** NavigationOut */
+        NavigationOut: {
+            /** Entreprise */
+            entreprise: string;
+            /** Modules */
+            modules: components["schemas"]["NavigationModuleOut"][];
         };
         /** OrderCreate */
         OrderCreate: {
@@ -3250,6 +3306,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    navigation_route_api_v1_navigation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NavigationOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */

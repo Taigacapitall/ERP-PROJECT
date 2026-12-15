@@ -28,3 +28,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [022](ADR-022.md) | Socle front : pile, client généré, chaînes en dur refusées par défaut | §5.10, §6, §10 (E1) | accepté |
 | [023](ADR-023.md) | Composition exécutable de l'API protégée et données de développement | fiche E2 §7 | proposé |
 | [024](ADR-024.md) | Session côté navigateur : état en mémoire, garde de route, expiration globale | fiche E2 §5, §6 | proposé |
+| [025](ADR-025.md) | Coquille applicative : navigation pilotée par le catalogue, changement d'entreprise sans fuite d'état | fiche E3 | proposé |

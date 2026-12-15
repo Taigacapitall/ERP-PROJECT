@@ -16,7 +16,8 @@ export default defineConfig({
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { host: "127.0.0.1", port: webPort, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },
-  build: { sourcemap: false },
+  // E3 : Radix (menus, tiroir) fait passer le bundle au-dessus de 500 kB ; seuil relevé, à relire avec le découpage (E5).
+  build: { sourcemap: false, chunkSizeWarningLimit: 650 },
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],

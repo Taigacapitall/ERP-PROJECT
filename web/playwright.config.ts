@@ -21,8 +21,12 @@ export default defineConfig({
     trace: "retain-on-failure",
     screenshot: "only-on-failure",
     // Navigateur imposé (environnements sans accès au téléchargement de Playwright) ; sinon celui de Playwright.
+    // VORPAL_E2E_CHROMIUM_ARGS : options de lancement supplémentaires, séparées par des espaces (environnements restreints).
     launchOptions: process.env.VORPAL_E2E_CHROMIUM
-      ? { executablePath: process.env.VORPAL_E2E_CHROMIUM }
+      ? {
+          executablePath: process.env.VORPAL_E2E_CHROMIUM,
+          args: (process.env.VORPAL_E2E_CHROMIUM_ARGS ?? "").split(" ").filter((arg) => arg !== ""),
+        }
       : {},
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],

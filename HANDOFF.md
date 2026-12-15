@@ -286,3 +286,25 @@ développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : 
   `e2e` (`apply_e2.sh --with-ci`), logo SVG.
 <!-- E2-END -->
 - **Lancer en développement** : voir `docs/DEVELOPPEMENT.md`.
+
+<!-- E3-BEGIN -->
+## E3 — Coquille applicative (14/12/2026, à valider par Josh)
+
+**État : livré par patch, non commité.** Décisions : `docs/adr/ADR-025.md`. Rapport : `RAPPORT_E3.md` (dans la livraison).
+
+- **Route serveur** : `GET /api/v1/navigation` (`vorpal/plateforme/api/routes/navigation.py`, calcul dans
+  `vorpal/plateforme/navigation.py`). Modules qui tournent pour l'entreprise de la session ET dont l'utilisateur détient la
+  permission `*.view` déclarée par le catalogue ; réponse `{entreprise, modules:[{id,label{fr,en},maturity,items[{route,label}]}]}`.
+- **Coquille** (`web/src/app/shell/`) : barre latérale (tiroir sous 1024 px), barre supérieure (titre, entreprise,
+  connexion, profil), contenu remonté à chaque changement d'entreprise.
+- **Ajouter un écran** : une ligne dans `web/src/app/screens.tsx` (chemin, clé de titre `….title`, élément). La route et
+  l'entrée de menu (si le catalogue la propose et que le rôle y a droit) apparaissent ensemble. Aucune autre déclaration.
+- **Session** : `selectCompany` (changement d'entreprise) et `revalidateSession` (retour d'onglet) sont dans
+  `web/src/features/auth/session/actions.ts`. Pas de sondage. `api.abortInFlight()` coupe les requêtes en vol.
+- **Données de développement** : entreprise `gamma` (SANS Ventes) et comptes `coq-*` (un par parcours). Mêmes mots de passe.
+- **Parcours navigateur** : `bash verify_e3.sh <dépôt>`. Tout fichier `e2e/*.spec.ts` doit se trier AVANT `zz-blocage.spec.ts`.
+- **Dépendances ajoutées** : `@radix-ui/react-dropdown-menu` 2.2.1, `@radix-ui/react-dialog` 1.3.1 (exactes ; installées avec
+  `--before` pour que les dépendances transitives aient aussi plus de 14 jours).
+- **Reste** : tableau de bord (F3), écrans Ventes (E4), tableau de données (E7), PWA et hors ligne (E5), abonnement (C7),
+  enrôlement 2FA (P4), avertissement avant expiration, découpage du bundle.
+<!-- E3-END -->

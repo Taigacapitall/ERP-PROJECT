@@ -84,6 +84,8 @@ class SeedError(VorpalError):
 class DevCompany:
     slug: str
     nom: str
+    # E3 : modules activés pour CETTE entreprise ; ``None`` = ceux de l'option --modules, sinon tous (défaut d'E2).
+    modules: tuple[str, ...] | None = None
 
 
 @dataclass(frozen=True)
@@ -105,6 +107,8 @@ class DevUser:
 COMPANIES: tuple[DevCompany, ...] = (
     DevCompany("acme", "Acme Logistique"),
     DevCompany("beta", "Beta Services"),
+    # E3 : entreprise SANS Ventes (module absent = entrée absente). Stock n'a aucune entrée de navigation.
+    DevCompany("gamma", "Gamma Négoce", modules=("stock",)),
 )
 
 # Chaque cas de test d'authentification a SON compte : aucun test ne dépend de l'ordre ni d'un autre test.
@@ -128,6 +132,22 @@ USERS: tuple[DevUser, ...] = (
     DevUser("totp-invalide", "Second facteur invalide", (("acme", "administrateur"),), totp=True),
     DevUser("desactive", "Compte désactivé", (("acme", "lecteur"),), active=False),
     DevUser("sans-entreprise", "Sans entreprise"),
+    # -- E3 : propriétaire de l'entreprise sans Ventes (exigé par le provisionnement, comme pour les autres) ---
+    DevUser("proprietaire-gamma", "Propriétaire Gamma", (("gamma", "proprietaire"),)),
+    # -- E3 : un compte par parcours de la coquille (aucune dépendance d'ordre entre tests) ------------------------
+    DevUser("coq-api-ventes", "Contrat navigation Ventes", (("acme", "administrateur"),)),
+    DevUser("coq-api-sans-ventes", "Contrat navigation sans Ventes", (("gamma", "administrateur"),)),
+    DevUser("coq-api-acheteur", "Contrat navigation Acheteur", (("acme", "acheteur"),)),
+    DevUser("coq-accueil", "Coquille accueil", (("acme", "administrateur"),)),
+    DevUser("coq-titre", "Coquille titre", (("acme", "administrateur"),)),
+    DevUser("coq-bascule", "Coquille changement d'entreprise", (("acme", "administrateur"), ("gamma", "comptable"))),
+    DevUser("coq-onglets", "Coquille deux onglets", (("acme", "lecteur"), ("beta", "administrateur"))),
+    DevUser("coq-clavier", "Coquille clavier", (("acme", "lecteur"), ("beta", "administrateur"))),
+    DevUser("coq-etroit", "Coquille écran étroit", (("acme", "lecteur"),)),
+    DevUser("coq-hors-ligne", "Coquille hors ligne", (("acme", "lecteur"),)),
+    DevUser("coq-expiration", "Coquille expiration", (("acme", "lecteur"),)),
+    DevUser("coq-deconnexion", "Coquille déconnexion", (("acme", "lecteur"),)),
+    DevUser("coq-langue", "Coquille langue", (("acme", "lecteur"),)),
 )
 
 
@@ -274,7 +294,11 @@ def seed(
     for company in COMPANIES:
         owner = next(u for u in USERS if u.key == f"proprietaire-{company.slug}")
         provisioner.provision_new(
-            company.slug, company.nom, admin_email=owner.email, admin_nom=owner.nom, modules=modules
+            company.slug,
+            company.nom,
+            admin_email=owner.email,
+            admin_nom=owner.nom,
+            modules=modules if company.modules is None else company.modules,
         )
     totp = TotpService(box, clock=clock)
     users: dict[str, Any] = {}
