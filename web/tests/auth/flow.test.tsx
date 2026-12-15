@@ -16,6 +16,8 @@ import {
   sessionOut,
   type FakeApi,
 } from "./fake-api";
+import "../dom-shims";
+import { signOutFromMenu } from "../shell/helpers";
 
 const LOGIN = "/api/v1/auth/login";
 const ME = "/api/v1/auth/me";
@@ -79,7 +81,7 @@ describe("démarrage", () => {
   it("une session déjà ouverte mène à l'accueil, et /connexion y renvoie", async () => {
     api.on("GET", ME, json(me()));
     renderApp(api, "/connexion");
-    expect(await screen.findByRole("heading", { name: fr.auth.home.title })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: fr.shell.home.title })).toBeDefined();
   });
 });
 
@@ -89,7 +91,7 @@ describe("connexion", () => {
     api.on("POST", LOGOUT, new Response(null, { status: 204 }));
     renderApp(api, "/");
     await signIn("  admin@dev.vorpal.test  ");
-    expect(await screen.findByRole("heading", { name: fr.auth.home.title })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: fr.shell.home.title })).toBeDefined();
     expect(api.callsTo("POST", LOGIN)[0]?.body).toEqual({
       email: "admin@dev.vorpal.test",
       password: PASSWORD,
@@ -97,7 +99,7 @@ describe("connexion", () => {
     });
     expect(api.callsTo("POST", LOGIN)[0]?.headers.has("X-CSRF-Token")).toBe(false);
 
-    fireEvent.click(screen.getByRole("button", { name: fr.auth.home.signOut }));
+    await signOutFromMenu();
     await screen.findByRole("heading", { name: fr.auth.login.title });
     expect(api.callsTo("POST", LOGOUT)[0]?.headers.get("X-CSRF-Token")).toBe("jeton-csrf-1");
   });
@@ -177,7 +179,7 @@ describe("connexion", () => {
     await screen.findByRole("heading", { name: fr.auth.login.title });
     fireEvent.click(screen.getByLabelText(fr.auth.login.trustDevice));
     await signIn();
-    await screen.findByRole("heading", { name: fr.auth.home.title });
+    await screen.findByRole("heading", { name: fr.shell.home.title });
     const body = api.callsTo("POST", LOGIN)[0]?.body as Record<string, unknown>;
     expect(body.trust_device).toBe(true);
     expect(body.device_id).toMatch(/^[A-Za-z0-9_-]{8,64}$/);
@@ -189,7 +191,7 @@ describe("connexion", () => {
     api.on("POST", LOGOUT, new Response(null, { status: 204 }));
     renderApp(api, "/");
     await signIn();
-    await screen.findByRole("heading", { name: fr.auth.home.title });
+    await screen.findByRole("heading", { name: fr.shell.home.title });
     const dump = JSON.stringify([
       ...Object.entries(window.localStorage),
       ...Object.entries(window.sessionStorage),
@@ -215,7 +217,7 @@ describe("connexion", () => {
     );
     const services = renderApp(hostile, "/connexion?suite=%2F%2Fevil.test");
     await signIn();
-    await screen.findByRole("heading", { name: fr.auth.home.title });
+    await screen.findByRole("heading", { name: fr.shell.home.title });
     expect(services.router.state.location.pathname).toBe("/");
   });
 
@@ -257,7 +259,7 @@ describe("second facteur", () => {
 
     fill(fr.auth.totp.code, " 123456 ");
     fireEvent.click(screen.getByRole("button", { name: fr.auth.totp.submit }));
-    expect(await screen.findByRole("heading", { name: fr.auth.home.title })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: fr.shell.home.title })).toBeDefined();
     const last = api.callsTo("POST", LOGIN).at(-1)?.body;
     expect(last).toMatchObject({ password: PASSWORD, totp_code: "123456" });
   });
@@ -309,7 +311,7 @@ describe("choix de l'entreprise", () => {
     expect(await screen.findByRole("heading", { name: fr.auth.company.title })).toBeDefined();
     api.on("GET", ME, json(me({ entreprise: COMPANIES.BETA, entreprises: two.entreprises, csrf_token: "jeton-2" })));
     fireEvent.click(screen.getByRole("button", { name: "Ouvrir Beta Services" }));
-    expect(await screen.findByRole("heading", { name: fr.auth.home.title })).toBeDefined();
+    expect(await screen.findByRole("heading", { name: fr.shell.home.title })).toBeDefined();
     expect(api.callsTo("POST", "/api/v1/auth/company")[0]?.body).toEqual({ entreprise: "beta" });
     expect(api.callsTo("POST", "/api/v1/auth/company")[0]?.headers.get("X-CSRF-Token")).toBe("jeton-csrf-1");
   });
@@ -408,7 +410,7 @@ describe("double authentification exigée mais absente", () => {
     api.on("POST", LOGOUT, new Response(null, { status: 204 }));
     renderApp(api, "/");
     expect(await screen.findByText(fr.auth.enroll.body)).toBeDefined();
-    expect(screen.queryByRole("heading", { name: fr.auth.home.title })).toBeNull();
+    expect(screen.queryByRole("heading", { name: fr.shell.home.title })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: fr.auth.home.signOut }));
     expect(await screen.findByRole("heading", { name: fr.auth.login.title })).toBeDefined();
   });
@@ -418,7 +420,7 @@ describe("session expirée pendant l'utilisation", () => {
   it("redirige UNE fois vers la connexion avec le message, même avec plusieurs 401 simultanés", async () => {
     api.on("GET", ME, json(me()));
     const services = renderApp(api, "/");
-    await screen.findByRole("heading", { name: fr.auth.home.title });
+    await screen.findByRole("heading", { name: fr.shell.home.title });
     const visited: string[] = [];
     services.router.subscribe((state) => {
       visited.push(state.location.pathname);
@@ -440,7 +442,8 @@ describe("session expirée pendant l'utilisation", () => {
     api.on("GET", ME, json(me()));
     api.on("POST", LOGOUT, problem(401, "session_expired"));
     renderApp(api, "/");
-    fireEvent.click(await screen.findByRole("button", { name: fr.auth.home.signOut }));
+    await screen.findByRole("heading", { name: fr.shell.home.title });
+    await signOutFromMenu();
     expect(await screen.findByRole("heading", { name: fr.auth.login.title })).toBeDefined();
     expect(screen.queryByRole("alert")).toBeNull();
   });
@@ -451,9 +454,10 @@ describe("session expirée pendant l'utilisation", () => {
       throw new TypeError("fetch failed");
     });
     renderApp(api, "/");
-    fireEvent.click(await screen.findByRole("button", { name: fr.auth.home.signOut }));
+    await screen.findByRole("heading", { name: fr.shell.home.title });
+    await signOutFromMenu();
     const alert = await screen.findByRole("alert");
     expect(within(alert).getByText(fr.errors.codes.network_error)).toBeDefined();
-    expect(screen.getByRole("heading", { name: fr.auth.home.title })).toBeDefined();
+    expect(screen.getByRole("heading", { name: fr.shell.home.title })).toBeDefined();
   });
 });

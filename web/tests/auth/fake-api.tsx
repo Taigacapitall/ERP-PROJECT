@@ -1,5 +1,6 @@
 // Faux serveur en mémoire : mêmes chemins, mêmes codes, mêmes formes que l'API réelle (schema.d.ts).
 import { cleanup, render } from "@testing-library/react";
+import type { RouteObject } from "react-router";
 
 import type { components } from "@/api/schema";
 import { App } from "@/app/App";
@@ -67,6 +68,8 @@ export function sessionOut(from: Me) {
 
 export function createFakeApi() {
   const handlers = new Map<string, Handler>();
+  // La coquille lit la navigation après la connexion : sans modules par défaut (chaque test peut la remplacer).
+  handlers.set("GET /api/v1/navigation", () => json({ modules: [] }));
   const calls: Call[] = [];
   return {
     calls,
@@ -84,7 +87,19 @@ export function createFakeApi() {
       const call: Call = { method: request.method, path: url.pathname, headers: request.headers, body };
       calls.push(call);
       const handler = handlers.get(`${call.method} ${call.path}`);
-      return handler === undefined ? problem(404, "not_found") : handler(call);
+      const answer = handler === undefined ? problem(404, "not_found") : handler(call);
+      // Comme un vrai `fetch` : une requête abandonnée est rejetée, même si le serveur répond plus tard.
+      return new Promise<Response>((resolve, reject) => {
+        const abort = () => {
+          reject(new DOMException("Aborted", "AbortError"));
+        };
+        if (request.signal.aborted) {
+          abort();
+          return;
+        }
+        request.signal.addEventListener("abort", abort, { once: true });
+        Promise.resolve(answer).then(resolve, reject);
+      });
     },
   };
 }
@@ -95,9 +110,15 @@ export function renderApp(
   api: FakeApi,
   path = "/",
   language: Language = "fr",
+  routes?: RouteObject[],
 ): Services {
   cleanup();
-  const services = createServices({ fetch: api.fetch, initialEntries: [path], language });
+  const services = createServices({
+    fetch: api.fetch,
+    initialEntries: [path],
+    language,
+    ...(routes === undefined ? {} : { routes }),
+  });
   render(<App {...services} />);
   return services;
 }

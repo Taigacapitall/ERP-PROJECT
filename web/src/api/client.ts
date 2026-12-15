@@ -1,5 +1,6 @@
 import createClient, { type Middleware } from "openapi-fetch";
 
+import { createConnectionStore, type ConnectionStore } from "./connection";
 import { createCsrfStore, type CsrfStore } from "./csrf";
 import { ApiProblem, problemFromResponse } from "./problem";
 import type { paths } from "./schema";
@@ -13,6 +14,13 @@ export interface ApiClientOptions {
   readonly csrf?: CsrfStore;
   /** Appelé quand la session est perdue (401 `session_expired` ou `session_required`), avec l'erreur reçue. */
   readonly onSessionExpired?: (problem: ApiProblem) => void;
+  /** État de la connexion (E3) : alimenté par les réponses et les pannes réseau. Créé s'il est absent. */
+  readonly connection?: ConnectionStore;
+}
+
+/** Annulation volontaire, reconnue par son nom (une `DOMException` n'est pas toujours une `Error` selon le contexte). */
+function isAbort(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "name" in error && error.name === "AbortError";
 }
 
 /**
@@ -21,6 +29,15 @@ export interface ApiClientOptions {
  */
 export function createApiClient(options: ApiClientOptions = {}) {
   const csrf = options.csrf ?? createCsrfStore();
+  const connection = options.connection ?? createConnectionStore();
+  // Portée des requêtes de la session courante (E3) : l'abandonner coupe toutes les requêtes en vol, dont la
+  // réponse n'atteint alors ni le cache ni la gestion d'expiration (une requête de l'entreprise précédente qui
+  // arrive après la rotation de session recevrait un 401 et déconnecterait l'utilisateur à tort).
+  let scope = new AbortController();
+  const abortInFlight = () => {
+    scope.abort();
+    scope = new AbortController();
+  };
   const client = createClient<paths>({
     baseUrl: options.baseUrl ?? window.location.origin,
     credentials: "include",
@@ -34,9 +51,10 @@ export function createApiClient(options: ApiClientOptions = {}) {
       if (token !== null && !SAFE_METHODS.has(request.method)) {
         request.headers.set("X-CSRF-Token", token);
       }
-      return request;
+      return new Request(request, { signal: AbortSignal.any([request.signal, scope.signal]) });
     },
     async onResponse({ response }) {
+      connection.set(true); // le serveur a répondu, même par une erreur
       if (response.ok) {
         return response;
       }
@@ -49,15 +67,17 @@ export function createApiClient(options: ApiClientOptions = {}) {
     },
     onError({ error }) {
       // Une annulation volontaire (navigation, nouvelle recherche) n'est pas une panne.
-      if (error instanceof Error && error.name === "AbortError") {
-        return error;
+      if (isAbort(error)) {
+        // openapi-fetch exige une `Error` : une `DOMException` d'un autre contexte n'en est pas une, on la normalise.
+        return error instanceof Error ? error : Object.assign(new Error(), { name: "AbortError" });
       }
+      connection.set(false);
       return new ApiProblem(0, "network_error");
     },
   };
   client.use(contract);
 
-  return { http: client, csrf };
+  return { http: client, csrf, connection, abortInFlight };
 }
 
 export type ApiClient = ReturnType<typeof createApiClient>;

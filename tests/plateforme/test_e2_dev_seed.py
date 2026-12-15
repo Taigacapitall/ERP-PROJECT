@@ -79,7 +79,7 @@ def sign_in(app: FastAPI, credentials: dict, key: str, **extra: object) -> objec
 def test_every_user_is_created_with_the_expected_state(seeded: tuple[Engine, FastAPI, dict], dev_seed: ModuleType) -> None:
     control, _app, credentials = seeded
     with Session(control) as db:
-        assert db.scalar(select(func.count(Entreprise.id))) == 2
+        assert db.scalar(select(func.count(Entreprise.id))) == len(dev_seed.COMPANIES)
         assert db.scalar(select(func.count(Utilisateur.id))) == len(dev_seed.USERS)
         disabled = db.scalar(select(Utilisateur.actif).where(Utilisateur.email == credentials["users"]["desactive"]["email"]))
         assert disabled is False

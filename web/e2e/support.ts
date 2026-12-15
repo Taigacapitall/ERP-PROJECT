@@ -62,5 +62,37 @@ export async function signIn(page: Page, key: string): Promise<void> {
 }
 
 export async function expectHome(page: Page): Promise<void> {
-  await expect(page.getByRole("heading", { name: fr.auth.home.title })).toBeVisible();
+  // Exact : le nom d'un compte peut contenir « accueil » (le titre de la carte d'accueil est « Bienvenue, <nom> »).
+  await expect(page.getByRole("heading", { name: fr.shell.home.title, exact: true, level: 1 })).toBeVisible();
+}
+
+/** Ouvre le menu du profil de la barre supérieure (Entrée au clavier, comme un utilisateur sans souris). */
+export async function openProfileMenu(page: Page): Promise<void> {
+  await page.getByRole("button", { name: /^Profile? ?: / }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+}
+
+export async function signOutViaMenu(page: Page): Promise<void> {
+  await openProfileMenu(page);
+  await page.getByRole("menuitem", { name: fr.shell.profile.signOut }).click();
+}
+
+/** L'entreprise courante, qu'elle soit un menu (plusieurs entreprises) ou un simple libellé (une seule). */
+export async function expectCompany(page: Page, name: string): Promise<void> {
+  await expect(page.getByLabel(`Entreprise : ${name}`)).toBeVisible();
+}
+
+export async function switchCompany(page: Page, name: string): Promise<void> {
+  await page.getByRole("button", { name: /^Entreprise : / }).click();
+  await page.getByRole("menuitemradio", { name: new RegExp(name) }).click();
+}
+
+/** Laisse passer l'écart minimal entre deux relectures de session (5 s) avant de simuler le retour d'onglet. */
+export const REVALIDATION_WAIT_MS = 5_500;
+
+export async function returnToTab(page: Page): Promise<void> {
+  await page.waitForTimeout(REVALIDATION_WAIT_MS);
+  await page.evaluate(() => {
+    window.dispatchEvent(new Event("focus"));
+  });
 }

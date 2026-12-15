@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type { i18n as I18n } from "i18next";
-import { createBrowserRouter, createMemoryRouter } from "react-router";
+import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
 
 import { createApiClient, type ApiClient } from "@/api/client";
 import { createCsrfStore } from "@/api/csrf";
@@ -22,6 +22,8 @@ export interface ServicesOptions {
   readonly language?: Language;
   /** Routeur en mémoire (tests) ; absent : routeur du navigateur. */
   readonly initialEntries?: string[];
+  /** Routes à la place de celles de l'application (tests de la coquille avec d'autres écrans). */
+  readonly routes?: RouteObject[];
 }
 
 /**
@@ -42,13 +44,14 @@ export function createServices(options: ServicesOptions = {}): Services {
     },
   });
   holder.api = api;
+  const appRoutes = options.routes ?? routes;
   return {
     api,
     queryClient,
     i18n: createI18n(options.language),
     router:
       options.initialEntries === undefined
-        ? createBrowserRouter(routes)
-        : createMemoryRouter(routes, { initialEntries: options.initialEntries }),
+        ? createBrowserRouter(appRoutes)
+        : createMemoryRouter(appRoutes, { initialEntries: options.initialEntries }),
   };
 }

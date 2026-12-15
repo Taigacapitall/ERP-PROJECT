@@ -2,10 +2,21 @@ import { expect, test, type BrowserContext } from "@playwright/test";
 
 import { en } from "../src/i18n/locales/en";
 
-import { expectHome, fillCredentials, fr, signIn, signInWithEnter, totpCode, user } from "./support";
+import {
+  expectCompany,
+  expectHome,
+  fillCredentials,
+  fr,
+  openProfileMenu,
+  signIn,
+  signInWithEnter,
+  signOutViaMenu,
+  totpCode,
+  user,
+} from "./support";
 
 // Chaque cas utilise SON compte de développement. Le blocage (qui bloque aussi l'adresse pendant une minute) est
-// le DERNIER test ; le script de données le remet à zéro avant chaque exécution.
+// le DERNIER test du parcours : il est dans zz-blocage.spec.ts (trié en dernier) ; le script de données le remet à zéro.
 
 test.describe("parcours d'authentification (navigateur → API réelle)", () => {
   test("connexion : session ouverte, cookie protégé, rien de secret dans le stockage", async ({ page, context }) => {
@@ -13,8 +24,10 @@ test.describe("parcours d'authentification (navigateur → API réelle)", () => 
     page.on("pageerror", (error) => errors.push(error.message));
     await signIn(page, "admin");
     await expectHome(page);
+    await expectCompany(page, "Acme Logistique");
+    await openProfileMenu(page);
     await expect(page.getByText(user("admin").email)).toBeVisible();
-    await expect(page.getByText("Acme Logistique")).toBeVisible();
+    await page.keyboard.press("Escape");
 
     const cookies = await context.cookies();
     const session = cookies.find((cookie) => cookie.name.startsWith("__Host-"));
@@ -36,7 +49,7 @@ test.describe("parcours d'authentification (navigateur → API réelle)", () => 
     await expectHome(page);
     await page.reload();
     await expectHome(page);
-    await page.getByRole("button", { name: fr.auth.home.signOut }).click();
+    await signOutViaMenu(page);
     await expect(page.getByRole("heading", { name: fr.auth.login.title })).toBeVisible();
   });
 
@@ -78,8 +91,9 @@ test.describe("parcours d'authentification (navigateur → API réelle)", () => 
     await expect(page.getByRole("heading", { name: fr.auth.company.title })).toBeVisible();
     await page.getByRole("button", { name: "Ouvrir Beta Services" }).click();
     await expectHome(page);
-    await expect(page.getByText("Beta Services")).toBeVisible();
-    await expect(page.getByText("administrateur")).toBeVisible();
+    await expectCompany(page, "Beta Services");
+    await openProfileMenu(page);
+    await expect(page.getByText(`Rôle : ${fr.shell.roles.administrateur}`)).toBeVisible();
   });
 
   test("aucune entreprise : message clair", async ({ page }) => {
@@ -115,7 +129,7 @@ test.describe("parcours d'authentification (navigateur → API réelle)", () => 
   test("déconnexion : la session est révoquée côté serveur", async ({ page }) => {
     await signIn(page, "deconnexion");
     await expectHome(page);
-    await page.getByRole("button", { name: fr.auth.home.signOut }).click();
+    await signOutViaMenu(page);
     await expect(page.getByRole("heading", { name: fr.auth.login.title })).toBeVisible();
     await page.goto("/");
     await expect(page).toHaveURL(/\/connexion$/);
@@ -191,19 +205,5 @@ test.describe("parcours d'authentification (navigateur → API réelle)", () => 
     await expect(page.getByRole("heading", { name: fr.auth.login.title })).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     expect(external).toEqual([]);
-  });
-
-  // Dernier : bloque le compte ET l'adresse pendant une minute.
-  test("blocage après cinq échecs : délai affiché, bouton désactivé", async ({ page }) => {
-    const account = user("blocage");
-    await page.goto("/connexion");
-    for (let attempt = 0; attempt < 5; attempt += 1) {
-      await fillCredentials(page, account.email, "mauvais-mot-de-passe-1");
-      await page.getByRole("button", { name: fr.auth.login.submit }).waitFor();
-    }
-    await fillCredentials(page, account.email, account.password);
-    await expect(page.getByText(/Trop de tentatives/).first()).toBeVisible();
-    await expect(page.getByRole("timer")).toBeVisible();
-    await expect(page.getByRole("button", { name: fr.auth.login.submit })).toBeDisabled();
   });
 });

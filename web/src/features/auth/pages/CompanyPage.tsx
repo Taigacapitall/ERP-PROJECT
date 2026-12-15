@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { ApiProblem } from "@/api/problem";
 import { useApi } from "@/app/api-context";
 import { Button } from "@/components/ui/button";
 import { translateError, type TranslatedError } from "@/i18n/apiErrors";
@@ -11,7 +10,7 @@ import { translateError, type TranslatedError } from "@/i18n/apiErrors";
 import { AuthLayout } from "../components/AuthLayout";
 import { FormAlert } from "../components/FormAlert";
 import { GlassCard } from "../components/GlassCard";
-import { completeSignIn, signOut } from "../session/actions";
+import { selectCompany, signOut } from "../session/actions";
 import { useSession } from "../session/context";
 import { safeRedirect } from "../session/safe-redirect";
 
@@ -37,11 +36,7 @@ export function CompanyPage() {
     setPendingSlug(slug);
     setFailure(null);
     try {
-      const { data } = await api.http.POST("/api/v1/auth/company", { body: { entreprise: slug } });
-      if (data === undefined) {
-        throw new ApiProblem(200, "unexpected_response");
-      }
-      await completeSignIn(queryClient, api, data.csrf_token);
+      await selectCompany(queryClient, api, slug);
       void navigate(safeRedirect(params.get("suite")), { replace: true });
     } catch (error) {
       setFailure(translateError(error, t));
