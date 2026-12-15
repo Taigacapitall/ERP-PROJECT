@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 
 import { en } from "../src/i18n/locales/en";
+import { resetE2eDatabase } from "./global-setup";
 
 import {
   expectCompany,
@@ -20,6 +21,10 @@ interface Navigation {
   readonly entreprise: string;
   readonly modules: readonly { readonly id: string; readonly items: readonly { readonly route: string }[] }[];
 }
+
+test.beforeEach(() => {
+  resetE2eDatabase();
+});
 
 test.describe("route de navigation (API réelle)", () => {
   test("administrateur d'une entreprise avec Ventes : les six entrées, dans les deux langues", async ({ page }) => {

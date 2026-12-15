@@ -1,6 +1,7 @@
 import { expect, test, type BrowserContext } from "@playwright/test";
 
 import { en } from "../src/i18n/locales/en";
+import { resetE2eDatabase } from "./global-setup";
 
 import {
   expectCompany,
@@ -19,6 +20,10 @@ import {
 // le DERNIER test du parcours : il est dans zz-blocage.spec.ts (trié en dernier) ; le script de données le remet à zéro.
 
 test.describe("parcours d'authentification (navigateur → API réelle)", () => {
+  test.beforeEach(() => {
+    resetE2eDatabase();
+  });
+
   test("connexion : session ouverte, cookie protégé, rien de secret dans le stockage", async ({ page, context }) => {
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(error.message));
