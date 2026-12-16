@@ -1,15 +1,15 @@
 # HANDOFF — Vorpal Business Management
 
 > **Document unique de reprise.** C'est le seul fichier à tenir à jour. L'historique des anciennes sessions est archivé dans
-> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **10 décembre 2026** (briques A1 à A4 ; B1 à B6 ; C1 ; G1 ; C2 ; C3 ; D1 ; D2 ; E0 validée par Josh le 2 décembre 2026). D7 validée par Josh le 10 décembre 2026.
+> `docs/archive/HANDOFF_HISTORIQUE_2026-11-24.md` (ne plus le modifier). Dernière mise à jour : **16 décembre 2026** (état vérifié sur le dépôt : A2 à A4 ; B1 à B6 ; C1 à C3 ; D1 à D7 ; E0 à E3 ; G1 ; A1 partielle : voir « Avancement au 16/12/2026 » en fin de fichier). E0 validée par Josh le 2 décembre 2026 ; D4 et D7 validées les 5 et 10 décembre 2026.
 
 ## 1. Vérifier l'état en 1 minute
 ```bash
 source .venv/bin/activate
 pip install -e ".[dev]"
-python -m pytest -q                     # attendu : 2697 passed, 8 skipped (PostgreSQL 16, mesuré par Josh après D7, 10 décembre 2026)
+python -m pytest -q                     # attendu : à remesurer avec PostgreSQL 16 (2697 passed, 8 skipped après D7, 10/12 ; 2076 passed, 610 skipped sans PostgreSQL, 16/12)
 python -m ruff check .                  # attendu : All checks passed
-python -m mypy vorpal                   # attendu : Success, 0 erreur (242 fichiers)
+python -m mypy vorpal                   # attendu : Success, 0 erreur (245 fichiers au 16/12/2026)
 git diff core-v1 -- vorpal/core         # attendu après A3 : uniquement des lignes ajoutées (pagination.py, contracts/__init__.py) ; `--numstat` : 0 suppression
 ```
 Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence avant A1 (sortie fournie par Josh, 27/11/2026) : **886 passed, 2 skipped** ; ruff `.` 62 erreurs ; mypy 3 erreurs (toutes dans l'adaptateur Odoo). Les anciens chiffres 719 et 770 de ce fichier étaient périmés.
@@ -46,7 +46,7 @@ Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence 
 | `tests/plateforme/` | Tests d'architecture : aucun module/Core n'importe la Plateforme, modules indépendants entre eux, Plateforme sans import de module, `offline-core` sans DOM ni service worker (vacuité tant que le paquet n'existe pas), démarrage sans module absent/archivé |
 | `docker-compose.yml` | PostgreSQL 16 de développement (`docker compose up -d db`) |
 
-## 3. État par module (preuves : tests exécutés le 24/11/2026)
+## 3. État par module (preuves : tests exécutés le 24/11/2026 ; lignes API et interface mises à jour le 16/12/2026)
 | Module | Statut | Remarque |
 |---|---|---|
 | Core | Vérifié, inchangé | Identique à `core-v1` |
@@ -56,7 +56,8 @@ Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence 
 | Achats | Présent, peu de tests dédiés (9) | Pas encore exercé par scénario complet ni relié à la comptabilité |
 | Comptabilité native | Vérifié (51 tests) | Grand livre, états, clôture ; branchée aux événements Ventes (facture classique, avoir, encaissement, annulation) et DGI (facture/avoir certifié) ; **Achats et Paie non branchés** ; plan de base à valider ; voir `docs/COMPTABILITE.md` |
 | Comptabilité (Odoo) | **Archivé** (`legacy/`, A1) | Voie abandonnée ; code conservé tel quel, non testé en CI |
-| API / interface / authentification | **Absent** | Bloquant pour toute utilisation réelle (lots 2+) |
+| API / authentification | **Présentes** (D1 à D7) | API v1 exécutable (`vorpal.plateforme.api.bootstrap`), routes Ventes (D5), profil et membres (D6), flux de changements (D7) ; enrôlement 2FA et branchement P6 restent à faire |
+| Interface web | **Partielle** (E0 à E3) | Socle, authentification et coquille livrés ; écrans Ventes (E4) et tableau de données (E7) à faire |
 
 ## 4. Qualité mesurée
 - Tests : avant A1, 886 réussis, 2 ignorés. Après A1 (mesuré par Josh le 28/11/2026) : **829 réussis, 0 ignoré**, ruff `.` sans erreur, mypy sans erreur (175 fichiers), `git diff core-v1 -- vorpal/core` vide. La différence (57 réussis + 2 ignorés) correspond aux tests Odoo archivés. Couverture `vorpal/` : 93 % (mesurée avant le lot 1).
@@ -92,9 +93,9 @@ Services (exposés par `VentesModule`) : `classic_service` (`services/classic_in
 | E1–E7 | Facturation classique, clients sans NIF, paiements, consultation/impayés, avoirs/annulation, commande → facture, PDF/CSV | **Livré (lot 1)** |
 | E11 | Services Ventes tous exposés par le module | **Livré (lot 1)** |
 | E13 | Concurrence et base fichier | **Partiel** : numérotation et redémarrage testés ; PostgreSQL non testé |
-| E8 | API + authentification + rôles | À faire (**critique**) |
-| E9 | Interface web | À faire (**critique**) |
-| E10 | Installation, base persistante, sauvegarde/restauration, profil entreprise éditable, audit persistant | À faire (**critique**) |
+| E8 | API + authentification + rôles | **Livré** (D1 à D7) ; reste : enrôlement 2FA imposé (P4), branchement P6 |
+| E9 | Interface web | **Partiel** : socle, authentification et coquille livrés (E1 à E3) ; écrans Ventes (E4) et tableau de données (E7) à faire (**critique**) |
+| E10 | Installation, base persistante, sauvegarde/restauration, profil entreprise éditable, audit persistant | **Partiel** : plan de contrôle, audit persistant et profil d'entreprise (D6) livrés ; sauvegarde/restauration (G3, G4) et installation (G6) à faire (**critique**) |
 | E12 | Règles métier `A_VALIDER` (TVA, arrondis, numérotation, relances) | À valider par un comptable |
 | E14 | Relances automatiques | À faire |
 | E15 | Achats exploitable (paiement fournisseur, écrans) | À faire |
@@ -103,7 +104,7 @@ Services (exposés par `VentesModule`) : `classic_service` (`services/classic_in
 | E18 | Tableaux de bord, e-mail, import CSV, taux de change | À faire |
 | E19 | DGI réelle et facture normalisée | Plus tard, évolution distincte |
 
-**Verdict actuel** : bibliothèque métier solide, **pas encore un produit installable** (pas d'API, d'interface ni d'authentification). Le prochain lot est E8–E10.
+**Verdict actuel (16/12/2026)** : l'API protégée, l'authentification et le socle de l'interface existent ; **pas encore un produit utilisable** tant que les écrans Ventes (E4, qui attend E7), l'abonnement (C7), les sauvegardes (G3) et l'installation (G6) ne sont pas livrés. Le prochain lot est E7 puis E4 (jalon J1), avec C7 et G2 en parallèle.
 
 ## 7. Règles de travail
 - Ne pas modifier `vorpal/core/` ni les contrats sans autorisation explicite. Zones sensibles : `vorpal/modules/ventes/domain/`, `settings.py`, `ports/`.
@@ -198,6 +199,35 @@ après D2 : 1938 passed in 620.65s (0:10:20) (PostgreSQL 16, 0 ignoré)
 - ADR-018 et ADR-019 ajoutés au registre `docs/adr/README.md`.
 <!-- D4-END -->
 
+<!-- D5-BEGIN -->
+## D5 — Routes Ventes (code présent ; section ajoutée le 16/12/2026)
+
+**État : code, tests et documentation présents dans le dépôt (vérifié le 16/12/2026) ; mesures et validation écrite de Josh à consigner ici.**
+Guide : `docs/api/D5_VENTES.md`.
+
+- `vorpal/plateforme/api/modules/ventes.py` : 38 routes (clients, devis, commandes, factures, paiements, avoirs, impayés,
+  PDF, export CSV des factures) au-dessus des gardes D2, des contrats D3 (pagination, filtres, idempotence, ETag) et des
+  ports de lecture D4. Aucune règle métier dans la route ; la Plateforme n'importe aucun module métier (R1/R2).
+- Côté module : façade **additive** `vorpal/modules/ventes/api_facade.py` (`SalesApi`), qui traduit des types simples en objets
+  du domaine et appelle les services existants. Un test de conformité compare `SalesApiPort` et `SalesApi`.
+- Tests : `tests/plateforme/test_api_ventes.py` (31 fonctions de test) et matrice d'isolation `test_api_isolation.py`.
+- À faire : typer les réponses OpenAPI avant E4 (voir « Points ouverts » en fin de fichier).
+<!-- D5-END -->
+
+<!-- D6-BEGIN -->
+## D6 — Profil de l'entreprise et utilisateurs (code présent ; section ajoutée le 16/12/2026)
+
+**État : code, tests et documentation présents dans le dépôt (vérifié le 16/12/2026) ; ADR-020 « accepté » ; validation écrite de Josh à consigner ici.**
+Décision : `docs/adr/ADR-020.md` ; guide : `docs/api/D6_PROFIL_UTILISATEURS.md`.
+
+- Routes : `api/routes/company.py` (profil, `PATCH` avec `If-Match`), `api/routes/users.py` (liste paginée, détail, création avec mot de
+  passe temporaire rendu une seule fois, changement de rôle, désactivation, réactivation, réinitialisation), `api/routes/d6_support.py`.
+  Droits : `plateforme.company` (profil) et `plateforme.users` (membres, rôles). Écritures protégées par CSRF.
+- Données : `control/team.py` ; **migration 0005** (additive) : `entreprises.nif`, `rccm`, `adresse`, `version` ; script d'import du profil :
+  `scripts/d6_import_company_profile.py`.
+- Tests : `tests/plateforme/test_d6_users.py` (24 fonctions), `test_d6_company.py` (13), `d6_world.py`.
+<!-- D6-END -->
+
 <!-- D7-BEGIN -->
 ## D7 — Flux de changements (10/12/2026, validé par Josh)
 
@@ -244,7 +274,7 @@ Décision : `docs/adr/ADR-021.md` (accepté) ; protocole client : `docs/api/D7_F
 <!-- E1-BEGIN -->
 ## E1 — Socle front (11/12/2026, à valider par Josh)
 
-**État : livré par patch, non commité.** Décision : `docs/adr/ADR-022.md`. Rapport : `RAPPORT_E1.md` (dans la livraison).
+**État : livré ; code présent dans le dépôt (vérifié le 16/12/2026) ; validation écrite de Josh à consigner.** Décision : `docs/adr/ADR-022.md`. Rapport : `RAPPORT_E1.md` (dans la livraison).
 
 - **`web/`** : Vite, React, TypeScript strict, Tailwind v4 (thème généré depuis `tokens.json`), React Router, TanStack
   Query, i18n FR/EN, client généré (`openapi-typescript` + `openapi-fetch`), page de vérification (aucun écran métier).
@@ -266,7 +296,7 @@ Décision : `docs/adr/ADR-021.md` (accepté) ; protocole client : `docs/api/D7_F
 <!-- E2-BEGIN -->
 ## E2 — Écrans d'authentification (12/12/2026, à valider par Josh)
 
-**État : livré par patch, non commité.** Décisions : `docs/adr/ADR-023.md` (composition de l'API protégée, données de
+**État : livré ; code présent dans le dépôt (vérifié le 16/12/2026) ; validation écrite de Josh à consigner.** Décisions : `docs/adr/ADR-023.md` (composition de l'API protégée, données de
 développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : `RAPPORT_E2.md` (dans la livraison).
 
 - **API protégée exécutable** : `uvicorn --factory vorpal.plateforme.api.bootstrap:create_app_from_environ`.
@@ -290,7 +320,7 @@ développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : 
 <!-- E3-BEGIN -->
 ## E3 — Coquille applicative (14/12/2026, à valider par Josh)
 
-**État : livré par patch, non commité.** Décisions : `docs/adr/ADR-025.md`. Rapport : `RAPPORT_E3.md` (dans la livraison).
+**État : livré ; code présent dans le dépôt (vérifié le 16/12/2026) ; validation écrite de Josh à consigner.** Décisions : `docs/adr/ADR-025.md`. Rapport : `RAPPORT_E3.md` (dans la livraison).
 
 - **Route serveur** : `GET /api/v1/navigation` (`vorpal/plateforme/api/routes/navigation.py`, calcul dans
   `vorpal/plateforme/navigation.py`). Modules qui tournent pour l'entreprise de la session ET dont l'utilisateur détient la
@@ -308,3 +338,41 @@ développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : 
 - **Reste** : tableau de bord (F3), écrans Ventes (E4), tableau de données (E7), PWA et hors ligne (E5), abonnement (C7),
   enrôlement 2FA (P4), avertissement avant expiration, découpage du bundle.
 <!-- E3-END -->
+
+<!-- AVANCEMENT-2026-12-16-BEGIN -->
+## Avancement au 16/12/2026 (vérifié sur le dépôt)
+
+### Vérifications exécutées (Claude, Python 3.12.3, Node 22.23, **sans PostgreSQL**)
+| Contrôle | Résultat |
+|---|---|
+| `ruff check .` | All checks passed |
+| `mypy vorpal` | Success, 0 erreur, 245 fichiers |
+| pytest `tests/core ventes dgi achats comptabilite integration` | 892 réussis, 127 ignorés |
+| pytest `tests/plateforme` | 1184 réussis, 483 ignorés |
+| **Total pytest** | **2076 réussis, 610 ignorés** (les ignorés sont les tests PostgreSQL) |
+| `npx tsc -p tsconfig.app.json`, `eslint . --max-warnings 0`, `npm run build` | propres (bundle principal 589 kB, 186 kB gzip) |
+| `npx vitest run` | 189 réussis, 13 fichiers |
+
+Non exécutés : tests PostgreSQL, Playwright (`web/e2e`). **À remesurer par Josh** avec `VORPAL_TEST_DATABASE_URL` (dernière mesure
+complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E3 ont été ajoutés depuis).
+
+### État des briques (cahier v1.1)
+- **Faites** (code et tests présents) : A2, A3, A4, B1 à B6, C1, C2, C3, D1 à D7, E0, E1, E2, E3, G1.
+  - C1 est dans `vorpal/plateforme/catalog.py` (et non `tenancy/catalog.py`) ; E0 : le contrôle des contrastes est
+    `test_contraste_de_chaque_paire` dans `tests/plateforme/test_design_tokens.py`.
+- **Validation écrite de Josh à consigner** : D3, D5, D6, E1, E2, E3 (ADR-018 « à valider » ; ADR-023, 024, 025 « proposé »).
+- **Partielle** : A1 (Odoo archivé, Ruff nettoyé ; les 17 fichiers `*.backup*` / `*.bak` restent en place : décision de Josh en attente).
+- **En cours** : E7 (tableau de données façon Excel) ; rien dans le dépôt tant que la brique n'est pas livrée.
+- **À faire** : B7 ; C4 à C7 ; E4 (attend E7), E5, E6 ; F1 à F4 ; G2 à G6 ; H1 à H4 ; I1 à I4 ; J1 à J6 ; I5 (P9, prérequis externes).
+
+### Points ouverts consignés le 16/12/2026
+- Poser le tag `core-v1.1` (A3) et activer la protection de branche `main` (A2).
+- Valider ADR-001 à 013, 018 et 023 à 025.
+- **Avant E4** : typer les réponses OpenAPI (`web/openapi/openapi.full.json` : 57 opérations ; 5 typées au 11/12 selon E1). `docs/api/openapi.json`
+  ne contient que les sondes : à régénérer (`python scripts/export_openapi.py`) quand le routeur protégé y est composé.
+- **2FA du propriétaire** : l'enrôlement n'est pas imposé (`must_enroll_2fa` seulement signalé) ; écran et limitation de session à prévoir avant tout pilote.
+- **C4 absente** : `scripts/d7_migrate_tenants.py` n'a jamais été exécuté sur de vraies bases d'entreprise ; module activé après le provisionnement ⇒ le relancer.
+- **Planifications en attente de G2** : purge de `cles_idempotence`, `scripts/d7_compact_changes.py`, `runtime.reap_idle()`.
+- Front : découpage du bundle (E3), logo SVG (E1), avertissement avant expiration de session (E3), pastille « hors ligne » (E5).
+- E7 : `@tanstack/react-table` et `@tanstack/react-virtual` ne sont pas dans `web/package.json` ; à ajouter en versions exactes, de plus de 14 jours, et à noter ici.
+<!-- AVANCEMENT-2026-12-16-END -->
