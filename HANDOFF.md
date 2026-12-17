@@ -398,3 +398,17 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - Front : découpage du bundle (E3), logo SVG (E1), avertissement avant expiration de session (E3), pastille « hors ligne » (E5).
 - E7 : `@tanstack/react-table` et `@tanstack/react-virtual` ne sont pas dans `web/package.json` ; à ajouter en versions exactes, de plus de 14 jours, et à noter ici.
 <!-- AVANCEMENT-2026-12-16-END -->
+
+<!-- E7A-BEGIN -->
+## E7a — Noyau de données du tableau (16/12/2026, à valider par Josh)
+
+**État : livré, non commité.** Branche `feature/e7a-noyau-tableau`. Décision : `docs/adr/ADR-028.md`. Rapport : `RAPPORT_E7A.md`.
+
+- **Découpage d'E7** (décision de Josh) : E7a noyau, E7b grille, E7c édition et collage, E7d colonnes, vues, export.
+- **Code** : `web/src/components/data-table/` (`types.ts`, `core/`), TypeScript pur, aucune dépendance. Importer depuis
+  `core/index.ts`. Aucun écran ne l'utilise encore.
+- **Pour E7b** : ajouter `@tanstack/react-table` et `@tanstack/react-virtual` (versions exactes, plus de 14 jours) ;
+  traduire les codes d'erreur ; `columnId` = nom du champ serveur ; envoyer les paramètres par `URLSearchParams` ;
+  décider du tri par montant quand les devises sont mêlées ; le `ne` local retient les vides, pas le serveur.
+- **Pour E7c** : `planPaste` ne modifie rien ; la règle sur les lignes invalides reste à décider.
+<!-- E7A-END -->
