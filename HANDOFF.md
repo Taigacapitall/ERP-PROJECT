@@ -308,3 +308,25 @@ développement) et `docs/adr/ADR-024.md` (session côté navigateur). Rapport : 
 - **Reste** : tableau de bord (F3), écrans Ventes (E4), tableau de données (E7), PWA et hors ligne (E5), abonnement (C7),
   enrôlement 2FA (P4), avertissement avant expiration, découpage du bundle.
 <!-- E3-END -->
+
+<!-- G2-BEGIN -->
+## G2 — File de tâches PostgreSQL sans Redis (16/12/2026, à valider par Josh)
+
+Branche `feature/g2-file-de-taches`. ADR-027. Aucune route HTTP, aucun changement du Core, des modules, de `web/` ni d'une dépendance.
+
+| Fichiers | Rôle |
+|---|---|
+| `control/migrations/versions/0006_file_de_taches.py`, `control/models.py` (ajouts) | Migration additive : colonnes de `taches` (`max_tentatives`, `verrou_par`, `verrou_jusqu_a`, `cle_dedoublonnage`, `termine_le`), index partiel unique des tâches actives, table `planifications`. `ck_taches_statut_valide` inchangée (`echouee` = définitif). Réversible SQLite et PostgreSQL. Tests de révision : `"0006"` |
+| `jobs/queue.py` | `TaskQueue` : dépôt avec dédoublonnage, réservation portable (lecture + `UPDATE` conditionnel, `FOR UPDATE SKIP LOCKED` sur PostgreSQL), bail, fin, échec, relance, restitution, relance manuelle, statistiques, purge. Au moins une fois, jamais deux en parallèle |
+| `jobs/scheduler.py` | Échéances (intervalle ou heure quotidienne UTC) : une tâche par échéance quel que soit le retard, pas de rafale, pas de doublon à deux planificateurs, retard et absorption tracés |
+| `jobs/worker.py`, `jobs/context.py` | Boucle, pulsation du bail, arrêt propre, contrat des gestionnaires (`JobContext`, `HandlerRegistry`) |
+| `jobs/handlers.py` | `idempotency.purge` (globale), `changes.compact` (par entreprise), `jobs.purge` (tâches terminées) ; planifications par défaut |
+| `jobs/compose.py`, `jobs/__main__.py` | Composition propre (`bootstrap.py` intact) et CLI : `python -m vorpal.plateforme.jobs {run [--once], status, retry, enqueue}` |
+| `settings.py` (ajout `JobsSettings`) | `VORPAL_JOBS_*` : bail 60 s, pulsation 20 s, 5 essais, relance 30 s à 1 h, rétention 7 j / 30 j, purge d'idempotence horaire, compactage 02:00 UTC |
+
+**À retenir.** Le worker n'a pas de `TenantRuntime` : il ouvre un moteur d'entreprise à la fois, sans pool, pour rester sous le plafond de 40 connexions et la limite de 6 du rôle. Donc pas de tâche `reap_idle`. `idempotency.purge` agit sur la base de contrôle (une seule tâche) ; `changes.compact` appelle `compact_changes` sur la base de l'entreprise de la LIGNE de tâche (jamais du `payload`). Gestionnaires idempotents. Lancer : `python -m vorpal.plateforme.jobs run` (variables de `bootstrap` : `VORPAL_CONTROL_DATABASE_URL`, `VORPAL_ADMIN_DATABASE_URL`, clé maître).
+
+**Tests** : `tests/plateforme/test_g2_*.py` (migration, file, planificateur, worker, gestionnaires, réglages ; SQLite et PostgreSQL), `test_g2_postgres.py` (concurrence réelle 8 workers x 80 tâches, course de 16 réservations, processus tué par `kill -9` puis reprise, planificateurs concurrents), `g2_helpers.py`, `g2_crash_worker.py`.
+
+**Limites** : sérialisation des tâches d'une même entreprise entre plusieurs workers non garantie (un worker par défaut) ; pas de route d'administration ; un gestionnaire non coopératif va au bout de son exécution à l'arrêt ; `enqueue` en CLI ne dédoublonne pas.
+<!-- G2-END -->
