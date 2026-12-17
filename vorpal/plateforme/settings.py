@@ -17,6 +17,7 @@ import os
 import re
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import time, timedelta
 
 from vorpal.core.errors import ValidationError
 
@@ -122,3 +123,100 @@ class ChangesSettings:
                 "VORPAL_CHANGES_TOMBSTONE_DAYS doit être un nombre entier.", code="invalid_setting"
             ) from exc
         return cls(tombstone_retention_days=days)
+
+
+_HHMM = re.compile(r"^([01]\d|2[0-3]):([0-5]\d)$")
+
+
+def _jobs_int(source: Mapping[str, str], name: str, default: int) -> int:
+    raw = source.get(name)
+    if raw is None or not raw.strip():
+        return default
+    try:
+        return int(raw.strip())
+    except ValueError as exc:
+        raise ValidationError(f"{name} doit être un nombre entier.", code="invalid_setting") from exc
+
+
+def _jobs_time(source: Mapping[str, str], name: str, default: time) -> time:
+    raw = source.get(name)
+    if raw is None or not raw.strip():
+        return default
+    found = _HHMM.fullmatch(raw.strip())
+    if found is None:
+        raise ValidationError(f"{name} doit être une heure UTC « HH:MM ».", code="invalid_setting")
+    return time(int(found.group(1)), int(found.group(2)))
+
+
+@dataclass(frozen=True)
+class JobsSettings:
+    """Réglages de la file de tâches (G2), lus depuis l'environnement (``VORPAL_JOBS_*``).
+
+    Bail : un worker réserve une tâche ``lease`` secondes et le renouvelle toutes les ``heartbeat``
+    secondes ; un worker tué est donc remplacé au plus ``lease`` secondes après sa dernière
+    pulsation. Le bail doit couvrir au moins trois pulsations (une pulsation manquée ne coûte pas la
+    tâche). Relance : délai doublé à chaque échec, de ``retry_base`` à ``retry_cap``. Récurrences : la
+    purge d'idempotence est périodique, le compactage D7 et la purge des tâches sont quotidiens (UTC).
+    Valeurs par défaut A_VALIDER (VPS modeste : un worker, une tâche à la fois).
+    """
+
+    lease: timedelta = timedelta(seconds=60)
+    heartbeat: timedelta = timedelta(seconds=20)
+    poll: timedelta = timedelta(seconds=5)
+    max_attempts: int = 5
+    retry_base: timedelta = timedelta(seconds=30)
+    retry_cap: timedelta = timedelta(hours=1)
+    done_retention: timedelta = timedelta(days=7)
+    failed_retention: timedelta = timedelta(days=30)
+    idempotency_purge_every: timedelta = timedelta(hours=1)
+    compact_at: time = time(2, 0)
+    task_purge_at: time = time(3, 30)
+    batch_size: int = 500
+
+    def __post_init__(self) -> None:
+        durations = (
+            self.lease, self.heartbeat, self.poll, self.retry_base, self.retry_cap,
+            self.done_retention, self.failed_retention, self.idempotency_purge_every,
+        )  # fmt: skip
+        if any(d <= timedelta(0) for d in durations):
+            raise ValidationError("Les durées de la file de tâches doivent être positives.", code="invalid_setting")
+        if self.heartbeat * 3 > self.lease:
+            raise ValidationError(
+                "Le bail doit couvrir au moins trois pulsations (VORPAL_JOBS_LEASE_SECONDS).", code="invalid_setting"
+            )
+        if self.retry_base > self.retry_cap:
+            raise ValidationError(
+                "VORPAL_JOBS_RETRY_BASE_SECONDS dépasse VORPAL_JOBS_RETRY_CAP_SECONDS.", code="invalid_setting"
+            )
+        if not 1 <= self.max_attempts <= 100:
+            raise ValidationError("VORPAL_JOBS_MAX_ATTEMPTS doit être compris entre 1 et 100.", code="invalid_setting")
+        if not 1 <= self.batch_size <= 10_000:
+            raise ValidationError("VORPAL_JOBS_BATCH_SIZE doit être compris entre 1 et 10000.", code="invalid_setting")
+
+    @classmethod
+    def from_environ(cls, env: Mapping[str, str] | None = None) -> JobsSettings:
+        source = os.environ if env is None else env
+        defaults = cls()
+
+        def seconds(name: str, default: timedelta) -> timedelta:
+            return timedelta(seconds=_jobs_int(source, name, int(default.total_seconds())))
+
+        def days(name: str, default: timedelta) -> timedelta:
+            return timedelta(days=_jobs_int(source, name, default.days))
+
+        return cls(
+            lease=seconds("VORPAL_JOBS_LEASE_SECONDS", defaults.lease),
+            heartbeat=seconds("VORPAL_JOBS_HEARTBEAT_SECONDS", defaults.heartbeat),
+            poll=seconds("VORPAL_JOBS_POLL_SECONDS", defaults.poll),
+            max_attempts=_jobs_int(source, "VORPAL_JOBS_MAX_ATTEMPTS", defaults.max_attempts),
+            retry_base=seconds("VORPAL_JOBS_RETRY_BASE_SECONDS", defaults.retry_base),
+            retry_cap=seconds("VORPAL_JOBS_RETRY_CAP_SECONDS", defaults.retry_cap),
+            done_retention=days("VORPAL_JOBS_DONE_RETENTION_DAYS", defaults.done_retention),
+            failed_retention=days("VORPAL_JOBS_FAILED_RETENTION_DAYS", defaults.failed_retention),
+            idempotency_purge_every=seconds(
+                "VORPAL_JOBS_IDEMPOTENCY_PURGE_SECONDS", defaults.idempotency_purge_every
+            ),
+            compact_at=_jobs_time(source, "VORPAL_JOBS_COMPACT_AT", defaults.compact_at),
+            task_purge_at=_jobs_time(source, "VORPAL_JOBS_TASK_PURGE_AT", defaults.task_purge_at),
+            batch_size=_jobs_int(source, "VORPAL_JOBS_BATCH_SIZE", defaults.batch_size),
+        )

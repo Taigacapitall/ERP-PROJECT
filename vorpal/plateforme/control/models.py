@@ -30,6 +30,7 @@ from sqlalchemy import (
     UniqueConstraint,
     false,
     func,
+    text,
     true,
 )
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
@@ -260,11 +261,23 @@ class OctroiSupport(ControlBase):
     revoque_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+# G2 : prédicat de l'index d'unicité des tâches actives (repris à l'identique par la migration 0006).
+_TACHE_ACTIVE = "cle_dedoublonnage IS NOT NULL AND statut IN ('en_attente', 'en_cours')"
+
+
 class Tache(ControlBase):
     __tablename__ = "taches"
     __table_args__ = (
         CheckConstraint(_in("statut", TACHE_STATUTS), name="ck_taches_statut_valide"),
         Index("ix_taches_statut_planifiee_le", "statut", "planifiee_le"),
+        # G2 : une seule tâche ACTIVE par clé de dédoublonnage (index partiel, PostgreSQL et SQLite).
+        Index(
+            "uq_taches_cle_dedoublonnage_active",
+            "cle_dedoublonnage",
+            unique=True,
+            postgresql_where=text(_TACHE_ACTIVE),
+            sqlite_where=text(_TACHE_ACTIVE),
+        ),
     )
 
     id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
@@ -286,6 +299,40 @@ class Tache(ControlBase):
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # G2 : file de tâches (bail, relance, dédoublonnage).
+    max_tentatives: Mapped[int] = mapped_column(
+        Integer, nullable=False, default=5, server_default="5"
+    )
+    verrou_par: Mapped[str | None] = mapped_column(String(100), nullable=True)
+    verrou_jusqu_a: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    cle_dedoublonnage: Mapped[str | None] = mapped_column(String(200), nullable=True)
+    termine_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+PLANIFICATION_PORTEES = ("plateforme", "par_entreprise")
+
+
+class Planification(ControlBase):
+    """G2 : échéance récurrente qui dépose des tâches (une pour la plateforme, ou une par entreprise active)."""
+
+    __tablename__ = "planifications"
+    __table_args__ = (
+        CheckConstraint(_in("portee", PLANIFICATION_PORTEES), name="ck_planifications_portee_valide"),
+        CheckConstraint(
+            "(intervalle_secondes IS NULL) <> (heure_utc IS NULL)",
+            name="ck_planifications_recurrence_valide",
+        ),
+        Index("ix_planifications_actif_prochaine_echeance", "actif", "prochaine_echeance"),
+    )
+
+    nom: Mapped[str] = mapped_column(String(100), primary_key=True)
+    type_tache: Mapped[str] = mapped_column(String(100), nullable=False)
+    portee: Mapped[str] = mapped_column(String(20), nullable=False)
+    intervalle_secondes: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    heure_utc: Mapped[str | None] = mapped_column(String(5), nullable=True)  # "HH:MM", chaque jour
+    prochaine_echeance: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    derniere_execution: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    actif: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True, server_default=true())
 
 
 class Sauvegarde(ControlBase):
