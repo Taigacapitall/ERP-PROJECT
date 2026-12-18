@@ -1,5 +1,5 @@
 // Texte saisi ou collé -> décimal canonique. Refuser plutôt que deviner : un doute donne un code.
-import type { Result, TableLanguage } from "../types";
+import type { DecimalSeparator, Result, TableLanguage } from "../types";
 
 import { canonicalDecimal } from "./decimal";
 import { fail, ok } from "./result";
@@ -111,7 +111,19 @@ export function parseAmount(
   return result.ok ? ok(result.value) : result;
 }
 
-/** Décimal canonique -> texte de saisie ou de copie : sans symbole ni séparateur de milliers. */
-export function amountForLanguage(canonical: string, language: TableLanguage): string {
-  return language === "fr" ? canonical.replace(".", ",") : canonical;
+/** Séparateur décimal par défaut d'une langue d'interface. */
+export function defaultDecimalSeparator(language: TableLanguage): DecimalSeparator {
+  return language === "fr" ? "," : ".";
+}
+
+/**
+ * Décimal canonique -> texte de saisie ou de copie : sans symbole ni séparateur de milliers.
+ * `separator` est le point de changement (E7a-2) ; absent, il suit la langue.
+ */
+export function amountForLanguage(
+  canonical: string,
+  language: TableLanguage,
+  separator: DecimalSeparator = defaultDecimalSeparator(language),
+): string {
+  return canonical.replace(".", separator);
 }

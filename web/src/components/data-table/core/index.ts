@@ -1,6 +1,6 @@
 // Point d'entrée du noyau (E7a) : TypeScript pur, sans DOM ni i18n.
 export type * from "../types";
-export { amountForLanguage, parseAmount } from "./amount-input";
+export { amountForLanguage, defaultDecimalSeparator, parseAmount } from "./amount-input";
 export { cellCurrency, cellText, cellValue } from "./cells";
 export { dateForLanguage, isIsoDate, isoDay, parseDate } from "./date-input";
 export {
@@ -25,6 +25,8 @@ export {
 export { sortRows } from "./sort";
 export { totalsByCurrency } from "./totals";
 export {
+  MAX_PASTE_BYTES,
+  MAX_PASTE_CELLS,
   neutralizeFormula,
   parseTsv,
   PASTE_LIMITS,

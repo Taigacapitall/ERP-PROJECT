@@ -2,6 +2,9 @@
 
 export type TableLanguage = "fr" | "en";
 
+/** Séparateur décimal des montants copiés : un paramètre du sérialiseur, pas une propriété de la langue. */
+export type DecimalSeparator = "," | ".";
+
 export type ColumnType = "text" | "amount" | "date" | "enum";
 
 export interface ColumnOption {

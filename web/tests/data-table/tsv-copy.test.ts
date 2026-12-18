@@ -12,7 +12,7 @@ describe("TSV : copie", () => {
     expect(serializeTsv([])).toBe("");
   });
 
-  it.each(["=1+1", "+33", "-remise", "@nom", "\tx", "\rx", "'=déjà"])(
+  it.each(["=1+1", "+33", "-remise", "@nom", "\tx", "\rx", "\nx", " =x"])(
     "neutralise %j de façon réversible",
     (text) => {
       expect(neutralizeFormula(text)).toBe(`'${text}`);

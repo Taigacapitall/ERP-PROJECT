@@ -1,4 +1,4 @@
-import type { CellValue, ColumnDef, TableLanguage } from "../types";
+import type { CellValue, ColumnDef, DecimalSeparator, TableLanguage } from "../types";
 
 import { amountForLanguage } from "./amount-input";
 import { dateForLanguage, isoDay } from "./date-input";
@@ -37,6 +37,7 @@ export function cellText<Row>(
   column: ColumnDef<Row>,
   row: Row,
   language: TableLanguage,
+  decimalSeparator?: DecimalSeparator,
 ): string {
   const cell = cellValue(column, row);
   switch (cell.kind) {
@@ -45,7 +46,7 @@ export function cellText<Row>(
     case "invalid":
       return cell.raw;
     case "amount":
-      return amountForLanguage(cell.value, language);
+      return amountForLanguage(cell.value, language, decimalSeparator);
     case "date":
       return dateForLanguage(cell.value, language);
     case "enum":
