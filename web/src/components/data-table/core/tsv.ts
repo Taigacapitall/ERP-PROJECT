@@ -2,6 +2,7 @@
 import type {
   CellValue,
   ColumnDef,
+  DecimalSeparator,
   PasteCell,
   PasteOptions,
   PastePlan,
@@ -16,18 +17,27 @@ import { parseDate } from "./date-input";
 import { fail, ok } from "./result";
 import { sameText } from "./text";
 
-export const PASTE_LIMITS: TsvLimits = { maxCells: 100_000, maxBytes: 5 * 1024 * 1024 };
+/** Plafonds de collage (E7a-6) : un seul endroit pour les changer. */
+export const MAX_PASTE_CELLS = 100_000;
+export const MAX_PASTE_BYTES = 5 * 1024 * 1024;
+export const PASTE_LIMITS: TsvLimits = { maxCells: MAX_PASTE_CELLS, maxBytes: MAX_PASTE_BYTES };
 
 const NEEDS_QUOTES = /[\t\r\n"]/;
-// Les apostrophes de tête sont comptées pour que la neutralisation reste réversible.
-const FORMULA = /^'*[=+\-@\t\r]/;
-const NEUTRALIZED = /^'+[=+\-@\t\r]/;
+// Règle unique, alignée sur `neutralize_cell` (vorpal/modules/ventes/services/documents.py) et prouvée par
+// `docs/contrats/neutralisation_formules.json` : après les espaces de tête (`lstrip(" ")`), un début par
+// `= + - @ \t \r \n` reçoit une apostrophe. Une apostrophe n'en est pas un : la règle est idempotente.
+const FORMULA = /^ *[=+\-@\t\r\n]/;
+const NEUTRALIZED = /^' *[=+\-@\t\r\n]/;
 
-/** Empêche un tableur d'exécuter un texte comme une formule. */
+/** Empêche un tableur d'exécuter un texte comme une formule. Même résultat que le serveur. */
 export function neutralizeFormula(text: string): string {
   return FORMULA.test(text) ? `'${text}` : text;
 }
 
+/**
+ * Inverse de `neutralizeFormula` au collage. Limite connue : la règle étant idempotente, un texte réel
+ * qui commence par `'=` (ou `'` + espaces + déclencheur) est indiscernable d'un texte neutralisé.
+ */
 export function restoreFormula(text: string): string {
   return NEUTRALIZED.test(text) ? text.slice(1) : text;
 }
@@ -45,11 +55,11 @@ export function toTsv<Row>(
   rows: readonly Row[],
   columns: readonly ColumnDef<Row>[],
   language: TableLanguage,
-  options: { readonly headers?: boolean } = {},
+  options: { readonly headers?: boolean; readonly decimalSeparator?: DecimalSeparator } = {},
 ): string {
   const body = rows.map((row) =>
     columns.map((column) => {
-      const text = cellText(column, row, language);
+      const text = cellText(column, row, language, options.decimalSeparator);
       // Un montant ou une date lisibles ne sont pas des formules (`-5,00`).
       const { kind } = cellValue(column, row);
       return kind === "amount" || kind === "date" ? text : neutralizeFormula(text);

@@ -64,7 +64,7 @@ describe("plan de collage", () => {
   it.each(["fr", "en"] as const)("relit ce que la copie écrit (%s)", (language) => {
     const rows = [
       line("1", { label: "=a\tb\n\"c\"", amount: "-1234567.50", status: "validated" }),
-      line("2", { label: "'+x", amount: "0.10", currency: "CDF", day: null }),
+      line("2", { label: "+x", amount: "0.10", currency: "CDF", day: null }),
     ];
     const text = toTsv(rows, columns.slice(0, 4), language);
     expect(outcomes(plan(text, { row: 0, column: 0 }, rows, language))).toEqual([
@@ -72,7 +72,7 @@ describe("plan de collage", () => {
       { kind: "amount", value: "-1234567.50", currency: "USD" },
       { kind: "date", value: "2026-12-16" },
       { kind: "enum", value: "validated" },
-      { kind: "text", value: "'+x" },
+      { kind: "text", value: "+x" },
       { kind: "amount", value: "0.10", currency: "CDF" },
       { kind: "empty" },
       { kind: "enum", value: "draft" },

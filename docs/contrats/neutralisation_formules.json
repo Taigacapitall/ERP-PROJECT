@@ -1,0 +1,132 @@
+[
+  {
+    "nature": "texte",
+    "entree": "=1+1",
+    "attendu": "'=1+1"
+  },
+  {
+    "nature": "texte",
+    "entree": "+33",
+    "attendu": "'+33"
+  },
+  {
+    "nature": "texte",
+    "entree": "-2",
+    "attendu": "'-2"
+  },
+  {
+    "nature": "texte",
+    "entree": "@SUM(A1)",
+    "attendu": "'@SUM(A1)"
+  },
+  {
+    "nature": "texte",
+    "entree": "\tx",
+    "attendu": "'\tx"
+  },
+  {
+    "nature": "texte",
+    "entree": "\rx",
+    "attendu": "'\rx"
+  },
+  {
+    "nature": "texte",
+    "entree": "\nx",
+    "attendu": "'\nx"
+  },
+  {
+    "nature": "texte",
+    "entree": "  =cmd|' /C calc'!A0",
+    "attendu": "'  =cmd|' /C calc'!A0"
+  },
+  {
+    "nature": "texte",
+    "entree": "=HYPERLINK(\"http://x\",\"y\")",
+    "attendu": "'=HYPERLINK(\"http://x\",\"y\")"
+  },
+  {
+    "nature": "texte",
+    "entree": "",
+    "attendu": ""
+  },
+  {
+    "nature": "texte",
+    "entree": "Dupont",
+    "attendu": "Dupont"
+  },
+  {
+    "nature": "texte",
+    "entree": "FAC-2026-0001",
+    "attendu": "FAC-2026-0001"
+  },
+  {
+    "nature": "texte",
+    "entree": "A=B",
+    "attendu": "A=B"
+  },
+  {
+    "nature": "texte",
+    "entree": "1+1",
+    "attendu": "1+1"
+  },
+  {
+    "nature": "texte",
+    "entree": "Société « X »",
+    "attendu": "Société « X »"
+  },
+  {
+    "nature": "texte",
+    "entree": "USD",
+    "attendu": "USD"
+  },
+  {
+    "nature": "texte",
+    "entree": "'=SUM(1)",
+    "attendu": "'=SUM(1)"
+  },
+  {
+    "nature": "montant",
+    "entree": "-1240.00",
+    "attendu": "-1240.00"
+  },
+  {
+    "nature": "montant",
+    "entree": "-5,00",
+    "attendu": "-5,00"
+  },
+  {
+    "nature": "montant",
+    "entree": "-0.01",
+    "attendu": "-0.01"
+  },
+  {
+    "nature": "montant",
+    "entree": "-1234567.50",
+    "attendu": "-1234567.50"
+  },
+  {
+    "nature": "montant",
+    "entree": "0.10",
+    "attendu": "0.10"
+  },
+  {
+    "nature": "montant",
+    "entree": "1240,00",
+    "attendu": "1240,00"
+  },
+  {
+    "nature": "date",
+    "entree": "2026-12-18",
+    "attendu": "2026-12-18"
+  },
+  {
+    "nature": "date",
+    "entree": "2026-01-01",
+    "attendu": "2026-01-01"
+  },
+  {
+    "nature": "date",
+    "entree": "2027-02-28",
+    "attendu": "2027-02-28"
+  }
+]
