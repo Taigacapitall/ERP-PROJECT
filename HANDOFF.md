@@ -402,7 +402,7 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 <!-- E7A-BEGIN -->
 ## E7a — Noyau de données du tableau (16/12/2026, à valider par Josh)
 
-**État : livré, non commité.** Branche `feature/e7a-noyau-tableau`. Décision : `docs/adr/ADR-028.md`. Rapport : `RAPPORT_E7A.md`.
+**État : livré et commité (99f8037, poussé sur origin).** Branche `feature/e7a-noyau-tableau`. Décision : `docs/adr/ADR-028.md`. Rapport : `RAPPORT_E7A.md`.
 
 - **Découpage d'E7** (décision de Josh) : E7a noyau, E7b grille, E7c édition et collage, E7d colonnes, vues, export.
 - **Code** : `web/src/components/data-table/` (`types.ts`, `core/`), TypeScript pur, aucune dépendance. Importer depuis
@@ -412,3 +412,36 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
   décider du tri par montant quand les devises sont mêlées ; le `ne` local retient les vides, pas le serveur.
 - **Pour E7c** : `planPaste` ne modifie rien ; la règle sur les lignes invalides reste à décider.
 <!-- E7A-END -->
+
+<!-- E7A-COMPLEMENT-BEGIN -->
+## E7a, complément du 18/12/2026 (à valider par Josh)
+
+**État : livré et commité (d14087d, non poussé).** Même branche que E7a (`feature/e7a-noyau-tableau`). Décision : addendum « Complément du
+18/12/2026 » dans `docs/adr/ADR-028.md`. Rapport : `RAPPORT_E7A_COMPLEMENT.md`.
+
+- **Vecteurs partagés** : `docs/contrats/neutralisation_formules.json` (`{ nature, entree, attendu }`). Source unique
+  pour la neutralisation des formules : E7d le lit, D8 lot B y branche son test Python (jamais de copie locale).
+- **Règle unique = celle du serveur** : `neutralizeFormula` suit `neutralize_cell` (espaces de tête ignorés, `\n`
+  déclencheur, idempotente). **Limite** : un texte réel `'=x` perd son apostrophe au collage (voir A-03).
+- **Séparateur décimal en paramètre** : `amountForLanguage(canonical, language, separator?)`,
+  `cellText(column, row, language, decimalSeparator?)`, `toTsv(rows, columns, language, { headers?, decimalSeparator? })`.
+  La lecture (`parseAmount`) reste liée à la langue.
+- **Plafonds de collage** : `MAX_PASTE_CELLS`, `MAX_PASTE_BYTES` (exportés par `core/index.ts`).
+- **À décider par Josh** : 3 anciens tests encodent l'ancienne règle (`tsv-copy.test.ts`, `paste-plan.test.ts`) ;
+  mise à jour proposée dans `patch/optional`, appliquée par `--avec-tests-a-jour`.
+<!-- E7A-COMPLEMENT-END -->
+
+<!-- E7B-BEGIN -->
+## E7b — Grille du tableau (17/12/2026, à valider par Josh)
+
+**État : livré et commité (44e85c8, non poussé).** Branche `feature/e7b-grille`. Décision : addendum à `docs/adr/ADR-028.md`. Rapport : `RAPPORT_E7B.md` (API publique de `DataTable` en section 4).
+
+- **Code** : `web/src/components/data-table/` — `DataTable.tsx`, `index.ts`, `grid/` (en-tête, ligne, filtre, pied, aide, icônes, fonctions pures). Importer `DataTable` depuis `@/components/data-table`. Lecture seule ; le calcul (tri, filtre, totaux, requête) vient du noyau `core/` d'E7a, inchangé. Aucun écran ne l'utilise encore.
+- **Dépendance ajoutée** : `@tanstack/react-virtual` 3.14.32 (publiée le 03/12/2026), avec `@tanstack/virtual-core` 3.19.17 (03/12/2026). Pas de `react-table`.
+- **Modes** : `local` (la grille trie, filtre et totalise) ; `server` (rien n'est appliqué localement ; `onQueryChange` émet les paramètres D3 de `toListQuery`). En serveur, `serverFields` décide des colonnes triables et filtrables ; totaux marqués « lignes chargées » tant que `hasMore`.
+- **Pour E4** : accumuler les pages, passer `cursor`/`hasMore`/`loading`/`onLoadMore`, recharger à la page 1 sur `onQueryChange`, fournir `serverFields` conforme à D3 ; donner une hauteur au composant ; `cell` pour les rendus propres (pilules d'état).
+- **Pour E7c** : cellule active publique (`onActiveCellChange`, `data-cell="ligne:colonne"`, ligne −1 = en-tête, colonne −1 = case de sélection) ; la ligne active reste montée sous virtualisation. L'édition et le collage restent à faire.
+- **Pour E7d** : la grille ne lit que le tableau `columns` des colonnes **affichées**, calculé en amont (masquer ou figer = passer un autre tableau, la navigation clavier, l'ARIA et les totaux suivent) ; colonnes à largeur fixe ou souple seulement ; aucune vue enregistrée ni export.
+- **Points à décider** : exemption explicite de `style` dans `tests/design.test.ts` (A-05, la géométrie est posée par référence DOM) ; sens de « moins de 40 nœuds » (A-08) ; plage de filtre en mode serveur (A-14).
+- **Mesures** : Vitest 35 fichiers / 460 tests, 0 échec (base E7a : 25 / 343). Bundle JS 596,96 kB (base 589,28), sans le virtualiseur tant qu'aucun écran n'importe le composant. Navigateur réel : non prouvé.
+<!-- E7B-END -->
