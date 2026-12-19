@@ -458,3 +458,25 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - **Points à décider / prouver** : Ctrl+C / Ctrl+V dans Firefox, Edge, Safari, collage depuis Excel, vue web du bureau (P8) ; la frappe directe ne peut pas commencer par `?` (aide).
 - **Mesures** : Vitest 40 fichiers / 575 tests, 0 échec (base E7b : 35 / 461). Bundle JS 601,80 kB (base 596,96, soit les seuls textes : aucun écran n'importe encore le composant). Playwright : non exécuté.
 <!-- E7C-END -->
+
+<!-- D8A-BEGIN -->
+### D8 lot A — contrats de réponse de l'API (ADR-029)
+
+- **Fait** : 45 opérations JSON typées (modèles stricts dans `vorpal/plateforme/api/schemas/`), 3 opérations sans corps
+  et 3 fichiers (2 PDF, 1 CSV) déclarés ; au total les 57 opérations de `openapi.full.json` ont un contrat précis.
+  Codes 400, 409, 412, 428 déclarés là où D5/D6/D7 les documentent. `openapi.full.json` et `schema.d.ts` régénérés.
+- **Aucun comportement modifié** : seuls les décorateurs de `modules/ventes.py`, `routes/users.py`, `routes/company.py`
+  et `changes.py` changent. Parcours de 77 requêtes rejoué avant/après : statuts, en-têtes et corps identiques.
+- **Tests** : `tests/plateforme/test_d8_response_contracts.py` (30) et parcours `tests/plateforme/d8_flow.py`.
+  Guide : `docs/api/CONTRATS_REPONSE.md`.
+- **Résultats chez Josh (19/12/2026, `verify_d8a.log`)** : `VERIFY D8-A : TOUT EST VERT`. pytest complet avec
+  PostgreSQL 16 jetable : **2965 réussis, 8 ignorés** (mesures de performance optionnelles et tests PostgreSQL de
+  concurrence ciblés, non liés au lot A) ; ruff, mypy strict, tests d'architecture (7), Core protégé additif
+  (`--base core-v1`), `export_openapi_front.py --check`, `api:check`, typecheck, lint : verts ; Vitest **575 réussis**
+  (40 fichiers) ; build, `theme:check` et build reproductible (11 fichiers identiques) verts ; `web/src` hors
+  `schema.d.ts` inchangé.
+- **À retenir** : jamais `response_model` ; le chiffre « 5 sur 56 » (11/12) est périmé (6 sur 57 avant D8, 57 sur 57 après).
+- **Pour E4 et E7d** : le client généré est précis (`CustomerOut`, `InvoiceViewOut`, `*Page`...) ; `ETag` et `Location`
+  sont documentés ; `export.csv` et les PDF sont déclarés comme fichiers.
+- **Statut** : lot A prouvé, y compris les tests de contrat sur PostgreSQL. Reste le lot B de D8.
+<!-- D8A-END -->

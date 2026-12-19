@@ -870,6 +870,58 @@ export interface components {
             /** Invoice Id */
             invoice_id: string;
         };
+        /** AllocationOut */
+        AllocationOut: {
+            /**
+             * Allocated At
+             * Format: date
+             */
+            allocated_at: string;
+            amount: components["schemas"]["MoneyOut"];
+            /** Id */
+            id: string;
+            /** Invoice Id */
+            invoice_id: string;
+            /** Payment Id */
+            payment_id: string;
+        };
+        /** ChangeEntryOut */
+        ChangeEntryOut: {
+            /** Deleted At */
+            deleted_at: string | null;
+            /**
+             * Entity Type
+             * @enum {string}
+             */
+            entity_type: "customer" | "payment" | "invoice" | "quote" | "order";
+            /** Href */
+            href: string;
+            /** Id */
+            id: string;
+            /**
+             * Op
+             * @enum {string}
+             */
+            op: "upsert" | "delete";
+            /** Seq */
+            seq: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** ChangePage */
+        ChangePage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["ChangeEntryOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
         /** CompanyChoice */
         CompanyChoice: {
             /**
@@ -903,6 +955,35 @@ export interface components {
             /** Rccm */
             rccm?: string | null;
         };
+        /** CompanyProfileOut */
+        CompanyProfileOut: {
+            /** Adresse */
+            adresse: string | null;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Nif */
+            nif: string | null;
+            /** Nom */
+            nom: string;
+            /** Rccm */
+            rccm: string | null;
+            /** Slug */
+            slug: string;
+            /** Statut */
+            statut: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
         /** ContactIn */
         ContactIn: {
             /** Email */
@@ -914,6 +995,17 @@ export interface components {
             /** Role */
             role?: string | null;
         };
+        /** ContactOut */
+        ContactOut: {
+            /** Email */
+            email: string | null;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /** Role */
+            role: string | null;
+        };
         /** CreditNoteIn */
         CreditNoteIn: {
             /** Credit Date */
@@ -922,6 +1014,13 @@ export interface components {
             lines?: components["schemas"]["LineIn"][] | null;
             /** Reason */
             reason: string;
+        };
+        /** CurrencyTotalsOut */
+        CurrencyTotalsOut: {
+            balance: components["schemas"]["MoneyOut"];
+            credited: components["schemas"]["MoneyOut"];
+            invoiced: components["schemas"]["MoneyOut"];
+            paid: components["schemas"]["MoneyOut"];
         };
         /** CustomerCreate */
         CustomerCreate: {
@@ -943,6 +1042,79 @@ export interface components {
             preferred_currency?: string | null;
             /** Rccm */
             rccm?: string | null;
+        };
+        /**
+         * CustomerListItem
+         * @description Élément de ``GET /customers`` : le client et son estampille de version.
+         */
+        CustomerListItem: {
+            /** Contacts */
+            contacts: components["schemas"]["ContactOut"][];
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Is Active */
+            is_active: boolean;
+            partner: components["schemas"]["PartnerOut"];
+            payment_terms: components["schemas"]["PaymentTermsOut"];
+            /**
+             * Preferred Currency
+             * @enum {string}
+             */
+            preferred_currency: "USD" | "CDF";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CustomerOut
+         * @description Un client (détail, création, modification, activation) ; la version est dans l'en-tête ETag.
+         */
+        CustomerOut: {
+            /** Contacts */
+            contacts: components["schemas"]["ContactOut"][];
+            /** Is Active */
+            is_active: boolean;
+            partner: components["schemas"]["PartnerOut"];
+            payment_terms: components["schemas"]["PaymentTermsOut"];
+            /**
+             * Preferred Currency
+             * @enum {string}
+             */
+            preferred_currency: "USD" | "CDF";
+        };
+        /** CustomerPage */
+        CustomerPage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["CustomerListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * CustomerStatementOut
+         * @description ``GET /customers/{id}/statement`` ; ``totals`` est indexé par code de devise (``USD``, ``CDF``).
+         */
+        CustomerStatementOut: {
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Invoices */
+            invoices: components["schemas"]["InvoiceViewOut"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentOut"][];
+            /** Totals */
+            totals: {
+                [key: string]: components["schemas"]["CurrencyTotalsOut"];
+            };
         };
         /** CustomerUpdate */
         CustomerUpdate: {
@@ -997,6 +1169,27 @@ export interface components {
             /** Pointer */
             pointer: string;
         };
+        /**
+         * FiscalStampOut
+         * @description Cachet de certification DGI ; ``counters`` : contenu libre (valeurs texte ou entières).
+         */
+        FiscalStampOut: {
+            /** Auth Code */
+            auth_code: string;
+            /**
+             * Certified At
+             * Format: date-time
+             */
+            certified_at: string;
+            /** Counters */
+            counters: {
+                [key: string]: string | number;
+            };
+            /** Device Id */
+            device_id: string;
+            /** Qr Code */
+            qr_code: string;
+        };
         /** Health */
         Health: {
             /**
@@ -1015,6 +1208,175 @@ export interface components {
             quantities?: {
                 [key: string]: string;
             } | null;
+        };
+        /** InvoiceLineOut */
+        InvoiceLineOut: {
+            /** Designation */
+            designation: string;
+            /**
+             * Discount Percent
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            discount_percent: string;
+            /** Is Out Of Scope */
+            is_out_of_scope: boolean;
+            /** Item Code */
+            item_code: string | null;
+            /** Order Line Id */
+            order_line_id: string | null;
+            /**
+             * Quantity
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            quantity: string;
+            /** Tax Group */
+            tax_group: string;
+            unit_price_ht: components["schemas"]["MoneyOut"];
+            /**
+             * Vat Rate
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            vat_rate: string;
+        };
+        /**
+         * InvoiceListItem
+         * @description Élément de ``GET /invoices``.
+         */
+        InvoiceListItem: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            fiscal_stamp: components["schemas"]["FiscalStampOut"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /**
+             * Invoice Type
+             * @enum {string}
+             */
+            invoice_type: "vente" | "avoir";
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Number */
+            number: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Original Invoice Id */
+            original_invoice_id: string | null;
+            /** Original Invoice Number */
+            original_invoice_number: string | null;
+            paid_amount: components["schemas"]["MoneyOut"] | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "VALIDATED" | "CERTIFIED" | "REJECTED";
+            total_ht: components["schemas"]["MoneyOut"] | null;
+            total_ttc: components["schemas"]["MoneyOut"] | null;
+            total_vat: components["schemas"]["MoneyOut"] | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** InvoiceOut */
+        InvoiceOut: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            /**
+             * Due Date
+             * Format: date
+             */
+            due_date: string;
+            fiscal_stamp: components["schemas"]["FiscalStampOut"] | null;
+            /** Id */
+            id: string;
+            /**
+             * Invoice Date
+             * Format: date
+             */
+            invoice_date: string;
+            /**
+             * Invoice Type
+             * @enum {string}
+             */
+            invoice_type: "vente" | "avoir";
+            /** Lines */
+            lines: components["schemas"]["InvoiceLineOut"][];
+            /** Number */
+            number: string | null;
+            /** Order Id */
+            order_id: string | null;
+            /** Original Invoice Id */
+            original_invoice_id: string | null;
+            /** Original Invoice Number */
+            original_invoice_number: string | null;
+            paid_amount: components["schemas"]["MoneyOut"] | null;
+            /** Rejection Reason */
+            rejection_reason: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "VALIDATED" | "CERTIFIED" | "REJECTED";
+            total_ht: components["schemas"]["MoneyOut"] | null;
+            total_ttc: components["schemas"]["MoneyOut"] | null;
+            total_vat: components["schemas"]["MoneyOut"] | null;
+        };
+        /** InvoicePage */
+        InvoicePage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["InvoiceListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * InvoiceViewOut
+         * @description ``GET /invoices/{id}`` : la facture et ses montants calculés (avoirs, encaissements, solde net).
+         */
+        InvoiceViewOut: {
+            /** Cancelled */
+            cancelled: boolean;
+            credited: components["schemas"]["MoneyOut"];
+            /** Customer Name */
+            customer_name: string;
+            /** Days Overdue */
+            days_overdue: number;
+            invoice: components["schemas"]["InvoiceOut"];
+            /** Label */
+            label: string;
+            net_due: components["schemas"]["MoneyOut"];
+            paid: components["schemas"]["MoneyOut"];
         };
         /**
          * LabelsOut
@@ -1085,6 +1447,152 @@ export interface components {
             role: string | null;
             utilisateur: components["schemas"]["UserOut"];
         };
+        /**
+         * MemberCreatedOut
+         * @description ``POST /users`` : le mot de passe temporaire n'est rendu qu'une fois (``null`` lors d'un rejeu).
+         */
+        MemberCreatedOut: {
+            /** Actif */
+            actif: boolean;
+            /** Compte Actif */
+            compte_actif: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Nom */
+            nom: string;
+            role: components["schemas"]["MemberRoleOut"];
+            /** Temporary Password */
+            temporary_password: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /**
+         * MemberDetailOut
+         * @description Détail et résultat des écritures (``_full_json``) ; identique à un élément de liste.
+         */
+        MemberDetailOut: {
+            /** Actif */
+            actif: boolean;
+            /** Compte Actif */
+            compte_actif: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Nom */
+            nom: string;
+            role: components["schemas"]["MemberRoleOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** MemberPage */
+        MemberPage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["MemberDetailOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /**
+         * MemberPasswordResetOut
+         * @description ``POST /users/{id}/reset-password`` : mot de passe temporaire rendu une seule fois.
+         */
+        MemberPasswordResetOut: {
+            /** Actif */
+            actif: boolean;
+            /** Compte Actif */
+            compte_actif: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Must Change Password */
+            must_change_password: boolean;
+            /** Nom */
+            nom: string;
+            role: components["schemas"]["MemberRoleOut"];
+            /** Temporary Password */
+            temporary_password: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** MemberRoleOut */
+        MemberRoleOut: {
+            /** Code */
+            code: string;
+            /** Id */
+            id: string;
+            /** Nom */
+            nom: string;
+        };
+        /**
+         * MoneyOut
+         * @description Montant d'une devise (``vorpal.core.Money``).
+         */
+        MoneyOut: {
+            /**
+             * Amount
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            amount: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+        };
         /** NavigationItemOut */
         NavigationItemOut: {
             label: components["schemas"]["LabelsOut"];
@@ -1131,10 +1639,144 @@ export interface components {
             /** Order Date */
             order_date?: string | null;
         };
+        /** OrderLineOut */
+        OrderLineOut: {
+            /** Designation */
+            designation: string;
+            /**
+             * Discount Percent
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            discount_percent: string;
+            /**
+             * Invoiced Quantity
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            invoiced_quantity: string;
+            /** Is Out Of Scope */
+            is_out_of_scope: boolean;
+            /** Item Code */
+            item_code: string | null;
+            /** Line Id */
+            line_id: string;
+            /**
+             * Quantity
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            quantity: string;
+            /** Tax Group */
+            tax_group: string;
+            unit_price_ht: components["schemas"]["MoneyOut"];
+            /**
+             * Vat Rate
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            vat_rate: string;
+        };
         /** OrderLinesIn */
         OrderLinesIn: {
             /** Lines */
             lines: components["schemas"]["LineIn"][];
+        };
+        /**
+         * OrderListItem
+         * @description Élément de ``GET /orders``.
+         */
+        OrderListItem: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            deposit_required: components["schemas"]["MoneyOut"] | null;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Quote Id */
+            quote_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "CONFIRMED" | "PARTIALLY_INVOICED" | "INVOICED" | "CANCELLED";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            deposit_required: components["schemas"]["MoneyOut"] | null;
+            /** Id */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["OrderLineOut"][];
+            /** Number */
+            number: string;
+            /**
+             * Order Date
+             * Format: date
+             */
+            order_date: string;
+            /** Quote Id */
+            quote_id: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "CONFIRMED" | "PARTIALLY_INVOICED" | "INVOICED" | "CANCELLED";
+        };
+        /** OrderPage */
+        OrderPage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["OrderListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** PartnerOut */
+        PartnerOut: {
+            /** Address */
+            address: string | null;
+            /** Id */
+            id: string;
+            /** Name */
+            name: string;
+            /** Nif */
+            nif: string | null;
+            /**
+             * Partner Type
+             * @enum {string}
+             */
+            partner_type: "client" | "fournisseur" | "employe";
+            /** Rccm */
+            rccm: string | null;
         };
         /** PasswordChange */
         PasswordChange: {
@@ -1161,6 +1803,95 @@ export interface components {
             payment_date?: string | null;
             /** Reference */
             reference?: string | null;
+        };
+        /**
+         * PaymentListItem
+         * @description Élément de ``GET /payments``.
+         */
+        PaymentListItem: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            amount: components["schemas"]["MoneyOut"];
+            /** Customer Id */
+            customer_id: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY";
+            /** Order Id */
+            order_id: string | null;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "RECORDED" | "CANCELLED";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** PaymentOut */
+        PaymentOut: {
+            /** Allocations */
+            allocations: components["schemas"]["AllocationOut"][];
+            amount: components["schemas"]["MoneyOut"];
+            /** Customer Id */
+            customer_id: string;
+            /** Id */
+            id: string;
+            /**
+             * Method
+             * @enum {string}
+             */
+            method: "CASH" | "BANK_TRANSFER" | "MOBILE_MONEY";
+            /** Order Id */
+            order_id: string | null;
+            /**
+             * Payment Date
+             * Format: date
+             */
+            payment_date: string;
+            /** Reference */
+            reference: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "RECORDED" | "CANCELLED";
+        };
+        /** PaymentPage */
+        PaymentPage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["PaymentListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+        };
+        /** PaymentTermsOut */
+        PaymentTermsOut: {
+            /** Days */
+            days: number;
+            /** Label */
+            label: string;
         };
         /**
          * Problem
@@ -1201,6 +1932,123 @@ export interface components {
              * Format: date
              */
             valid_until: string;
+        };
+        /** QuoteLineOut */
+        QuoteLineOut: {
+            /** Designation */
+            designation: string;
+            /**
+             * Discount Percent
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            discount_percent: string;
+            /** Is Out Of Scope */
+            is_out_of_scope: boolean;
+            /** Item Code */
+            item_code: string | null;
+            /**
+             * Quantity
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            quantity: string;
+            /** Tax Group */
+            tax_group: string;
+            unit_price_ht: components["schemas"]["MoneyOut"];
+            /**
+             * Vat Rate
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            vat_rate: string;
+        };
+        /**
+         * QuoteListItem
+         * @description Élément de ``GET /quotes``.
+         */
+        QuoteListItem: {
+            /** Converted Order Id */
+            converted_order_id: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            /** Number */
+            number: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "CONVERTED";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+            /** Version */
+            version: number;
+        };
+        /** QuoteOut */
+        QuoteOut: {
+            /** Converted Order Id */
+            converted_order_id: string | null;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Customer Id */
+            customer_id: string;
+            /** Id */
+            id: string;
+            /** Lines */
+            lines: components["schemas"]["QuoteLineOut"][];
+            /** Number */
+            number: string;
+            /**
+             * Quote Date
+             * Format: date
+             */
+            quote_date: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "DRAFT" | "SENT" | "ACCEPTED" | "REJECTED" | "EXPIRED" | "CONVERTED";
+            /**
+             * Valid Until
+             * Format: date
+             */
+            valid_until: string;
+        };
+        /** QuotePage */
+        QuotePage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["QuoteListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** Readiness */
         Readiness: {
@@ -1250,6 +2098,27 @@ export interface components {
             /** Role Id */
             role_id: string;
         };
+        /**
+         * RoleList
+         * @description ``GET /roles`` : liste complète, sans curseur.
+         */
+        RoleList: {
+            /** Items */
+            items: components["schemas"]["RoleOut"][];
+        };
+        /** RoleOut */
+        RoleOut: {
+            /** Assignable */
+            assignable: boolean;
+            /** Code */
+            code: string;
+            /** Exige 2Fa */
+            exige_2fa: boolean;
+            /** Id */
+            id: string;
+            /** Nom */
+            nom: string;
+        };
         /** SessionOut */
         SessionOut: {
             /** Csrf Token */
@@ -1265,6 +2134,40 @@ export interface components {
             /** Must Enroll 2Fa */
             must_enroll_2fa: boolean;
             utilisateur: components["schemas"]["UserOut"];
+        };
+        /** UnpaidInvoiceListItem */
+        UnpaidInvoiceListItem: {
+            credited: components["schemas"]["MoneyOut"];
+            /** Customer Name */
+            customer_name: string;
+            /** Days Overdue */
+            days_overdue: number;
+            /**
+             * Etag
+             * @description Valeur de l'en-tête ETag.
+             */
+            etag: string;
+            /** Id */
+            id: string;
+            invoice: components["schemas"]["InvoiceOut"];
+            net_due: components["schemas"]["MoneyOut"];
+            paid: components["schemas"]["MoneyOut"];
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** UnpaidInvoicePage */
+        UnpaidInvoicePage: {
+            /** Has More */
+            has_more: boolean;
+            /** Items */
+            items: components["schemas"]["UnpaidInvoiceListItem"][];
+            /** Next Cursor */
+            next_cursor: string | null;
         };
         /** UserCreate */
         UserCreate: {
@@ -1738,9 +2641,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["ChangePage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -1829,10 +2739,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CompanyProfileOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -1916,10 +2828,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CompanyProfileOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -1949,8 +2872,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2002,9 +2943,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["CustomerPage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2088,10 +3036,23 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2114,6 +3075,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2173,10 +3143,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2262,10 +3234,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2295,8 +3278,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2347,10 +3348,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2380,8 +3392,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2432,10 +3462,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2465,8 +3506,26 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2522,7 +3581,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["CustomerStatementOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2605,9 +3664,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["InvoicePage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2691,10 +3757,23 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2717,6 +3796,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -2779,13 +3867,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description Factures au format CSV (UTF-8, séparateur « ; »). */
             200: {
                 headers: {
+                    /** @description attachment; filename="..." (nom assaini). */
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "text/csv": string;
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2869,10 +3959,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceViewOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -2958,6 +4050,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Authentification requise ou identifiants invalides. */
             401: {
                 headers: {
@@ -2978,6 +4079,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3044,7 +4154,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3067,6 +4186,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3130,10 +4258,21 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3156,6 +4295,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3215,10 +4363,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3241,6 +4400,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3299,13 +4467,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description Facture ou avoir émis au format PDF. */
             200: {
                 headers: {
+                    /** @description attachment; filename="..." (nom assaini). */
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/pdf": string;
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3328,6 +4498,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3471,9 +4650,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["OrderPage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3557,10 +4743,21 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3583,6 +4780,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3642,10 +4848,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3730,7 +4938,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3753,6 +4970,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3815,7 +5041,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3838,6 +5073,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3904,7 +5148,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -3927,6 +5180,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3990,10 +5252,23 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["InvoiceOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4016,6 +5291,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4082,7 +5366,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4105,6 +5398,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4165,9 +5467,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["PaymentPage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4251,10 +5560,23 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4277,6 +5599,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4336,10 +5667,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PaymentOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4425,10 +5758,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4458,8 +5802,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4510,10 +5881,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["PaymentOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4543,8 +5925,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4596,9 +6005,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["QuotePage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4682,10 +6098,21 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4708,6 +6135,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4767,10 +6203,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuoteOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4855,7 +6293,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4878,6 +6325,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4941,10 +6397,21 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -4967,6 +6434,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5023,13 +6499,15 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Successful Response */
+            /** @description Devis au format PDF. */
             200: {
                 headers: {
+                    /** @description attachment; filename="..." (nom assaini). */
+                    "Content-Disposition"?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/pdf": string;
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5114,7 +6592,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5137,6 +6624,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5199,7 +6695,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["QuoteOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5222,6 +6727,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5282,9 +6796,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["RoleList"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5367,9 +6879,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["UnpaidInvoicePage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5452,9 +6971,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
+                    "application/json": components["schemas"]["MemberPage"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5538,10 +7064,23 @@ export interface operations {
             /** @description Successful Response */
             201: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
+                    /** @description Adresse de la ressource créée. */
+                    Location?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberCreatedOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5564,6 +7103,15 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5623,10 +7171,12 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberDetailOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5708,10 +7258,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberDetailOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5741,8 +7302,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5793,10 +7381,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberDetailOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5826,8 +7425,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5878,10 +7504,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberPasswordResetOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -5904,6 +7541,24 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5967,10 +7622,21 @@ export interface operations {
             /** @description Successful Response */
             200: {
                 headers: {
+                    /** @description Version de la ressource, à renvoyer dans If-Match pour la modifier. */
+                    ETag?: string;
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MemberDetailOut"];
+                };
+            };
+            /** @description Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -6000,8 +7666,35 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Version périmée (l'en-tête ETag de la réponse donne la version courante). */
+            412: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description En-tête If-Match obligatoire. */
+            428: {
                 headers: {
                     [name: string]: unknown;
                 };

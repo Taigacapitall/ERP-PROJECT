@@ -47,6 +47,25 @@ from vorpal.plateforme.api.idempotency import (
     make_idempotency_dependency,
 )
 from vorpal.plateforme.api.pagination import CursorCodec, ListPort, paginate
+from vorpal.plateforme.api.schemas.customers import CustomerOut, CustomerPage
+from vorpal.plateforme.api.schemas.declare import (
+    CONFLICT,
+    IF_MATCH_OPTIONAL,
+    IF_MATCH_REQUIRED,
+    LISTING,
+    contract,
+    file_contract,
+)
+from vorpal.plateforme.api.schemas.invoices import (
+    CustomerStatementOut,
+    InvoiceOut,
+    InvoicePage,
+    InvoiceViewOut,
+    UnpaidInvoicePage,
+)
+from vorpal.plateforme.api.schemas.orders import OrderOut, OrderPage
+from vorpal.plateforme.api.schemas.payments import PaymentOut, PaymentPage
+from vorpal.plateforme.api.schemas.quotes import QuoteOut, QuotePage
 
 _VIEW_GUARD = require_permission("ventes.view")
 _CREATE_GUARD = require_permission("ventes.create")
@@ -425,19 +444,19 @@ ServicesDep = Annotated[ApiServices, Depends(get_services)]
 
 
 # ====================================================================== clients
-@router.get("/customers")
+@router.get("/customers", response_model=None, responses=contract(CustomerPage, errors=LISTING))
 def list_customers(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:
     return _listing(request, access, services, "customers")
 
 
-@router.get("/customers/{customer_id}")
+@router.get("/customers/{customer_id}", responses=contract(CustomerOut, etag=True))
 def get_customer(customer_id: Id, access: Annotated[Access, Depends(VIEW)]) -> Response:
     return _detail(access, "customers", customer_id)
 
 
-@router.get("/customers/{customer_id}/statement")
+@router.get("/customers/{customer_id}/statement", responses=contract(CustomerStatementOut))
 def customer_statement(
     customer_id: Id,
     access: Annotated[Access, Depends(VIEW)],
@@ -448,7 +467,11 @@ def customer_statement(
     return JSONResponse(content=_statement_json(statement))
 
 
-@router.post("/customers", status_code=201)
+@router.post(
+    "/customers",
+    status_code=201,
+    responses=contract(CustomerOut, status=201, etag=True, location=True, errors=CONFLICT),
+)
 def create_customer(
     body: CustomerCreate,
     access: Annotated[Access, Depends(CREATE)],
@@ -477,7 +500,10 @@ def create_customer(
     return _run(access, services, idem, operation)
 
 
-@router.patch("/customers/{customer_id}")
+@router.patch(
+    "/customers/{customer_id}",
+    responses=contract(CustomerOut, etag=True, errors=IF_MATCH_REQUIRED),
+)
 def update_customer(
     customer_id: Id,
     body: CustomerUpdate,
@@ -501,7 +527,10 @@ def update_customer(
     return JSONResponse(content=jsonable(customer), headers=_headers(meta.version))
 
 
-@router.post("/customers/{customer_id}/deactivate")
+@router.post(
+    "/customers/{customer_id}/deactivate",
+    responses=contract(CustomerOut, etag=True, errors=IF_MATCH_REQUIRED),
+)
 def deactivate_customer(
     customer_id: Id, request: Request, access: Annotated[Access, Depends(ADMIN)]
 ) -> Response:
@@ -512,7 +541,10 @@ def deactivate_customer(
     return JSONResponse(content=jsonable(customer), headers=_headers(meta.version))
 
 
-@router.post("/customers/{customer_id}/reactivate")
+@router.post(
+    "/customers/{customer_id}/reactivate",
+    responses=contract(CustomerOut, etag=True, errors=IF_MATCH_REQUIRED),
+)
 def reactivate_customer(
     customer_id: Id, request: Request, access: Annotated[Access, Depends(ADMIN)]
 ) -> Response:
@@ -524,25 +556,33 @@ def reactivate_customer(
 
 
 # ====================================================================== devis
-@router.get("/quotes")
+@router.get("/quotes", response_model=None, responses=contract(QuotePage, errors=LISTING))
 def list_quotes(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:
     return _listing(request, access, services, "quotes")
 
 
-@router.get("/quotes/{quote_id}")
+@router.get("/quotes/{quote_id}", responses=contract(QuoteOut, etag=True))
 def get_quote(quote_id: Id, access: Annotated[Access, Depends(VIEW)]) -> Response:
     return _detail(access, "quotes", quote_id)
 
 
-@router.get("/quotes/{quote_id}/pdf")
+@router.get(
+    "/quotes/{quote_id}/pdf",
+    response_class=Response,
+    responses=file_contract("application/pdf", description="Devis au format PDF."),
+)
 def quote_pdf(quote_id: Id, access: Annotated[Access, Depends(VIEW)]) -> Response:
     sales_api(access).get_versioned("quotes", quote_id)
     return _pdf(access, lambda api: api.quote_pdf(access.user, quote_id))
 
 
-@router.post("/quotes", status_code=201)
+@router.post(
+    "/quotes",
+    status_code=201,
+    responses=contract(QuoteOut, status=201, location=True, errors=CONFLICT),
+)
 def create_quote(
     body: QuoteCreate,
     request: Request,
@@ -590,10 +630,19 @@ def _quote_action(action: str) -> Callable[..., Response]:
 
 
 for _action in ("send", "accept", "reject"):
-    router.add_api_route(f"/quotes/{{quote_id}}/{_action}", _quote_action(_action), methods=["POST"])
+    router.add_api_route(
+        f"/quotes/{{quote_id}}/{_action}",
+        _quote_action(_action),
+        methods=["POST"],
+        responses=contract(QuoteOut, errors=CONFLICT),
+    )
 
 
-@router.post("/quotes/{quote_id}/order", status_code=201)
+@router.post(
+    "/quotes/{quote_id}/order",
+    status_code=201,
+    responses=contract(OrderOut, status=201, location=True, errors=CONFLICT),
+)
 def create_order_from_quote(
     quote_id: Id,
     body: OrderFromQuote,
@@ -616,19 +665,23 @@ def create_order_from_quote(
 
 
 # ====================================================================== commandes
-@router.get("/orders")
+@router.get("/orders", response_model=None, responses=contract(OrderPage, errors=LISTING))
 def list_orders(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:
     return _listing(request, access, services, "orders")
 
 
-@router.get("/orders/{order_id}")
+@router.get("/orders/{order_id}", responses=contract(OrderOut, etag=True))
 def get_order(order_id: Id, access: Annotated[Access, Depends(VIEW)]) -> Response:
     return _detail(access, "orders", order_id)
 
 
-@router.post("/orders", status_code=201)
+@router.post(
+    "/orders",
+    status_code=201,
+    responses=contract(OrderOut, status=201, location=True, errors=CONFLICT),
+)
 def create_order(
     body: OrderCreate,
     request: Request,
@@ -653,7 +706,7 @@ def create_order(
     return _run(access, services, idem, operation)
 
 
-@router.put("/orders/{order_id}/lines")
+@router.put("/orders/{order_id}/lines", responses=contract(OrderOut, errors=CONFLICT))
 def update_order_lines(
     order_id: Id, body: OrderLinesIn, request: Request, access: Annotated[Access, Depends(CREATE)]
 ) -> Response:
@@ -663,7 +716,7 @@ def update_order_lines(
     return JSONResponse(content=jsonable(order))
 
 
-@router.put("/orders/{order_id}/deposit")
+@router.put("/orders/{order_id}/deposit", responses=contract(OrderOut, errors=CONFLICT))
 def set_order_deposit(
     order_id: Id, body: DepositIn, request: Request, access: Annotated[Access, Depends(CREATE)]
 ) -> Response:
@@ -697,10 +750,19 @@ def _order_action(action: str) -> Callable[..., Response]:
 
 
 for _action in ("confirm", "cancel"):
-    router.add_api_route(f"/orders/{{order_id}}/{_action}", _order_action(_action), methods=["POST"])
+    router.add_api_route(
+        f"/orders/{{order_id}}/{_action}",
+        _order_action(_action),
+        methods=["POST"],
+        responses=contract(OrderOut, errors=CONFLICT),
+    )
 
 
-@router.post("/orders/{order_id}/invoice", status_code=201)
+@router.post(
+    "/orders/{order_id}/invoice",
+    status_code=201,
+    responses=contract(InvoiceOut, status=201, etag=True, location=True, errors=CONFLICT),
+)
 def invoice_order(
     order_id: Id,
     body: InvoiceFromOrder,
@@ -728,14 +790,20 @@ def invoice_order(
 
 
 # ====================================================================== factures
-@router.get("/invoices")
+@router.get("/invoices", response_model=None, responses=contract(InvoicePage, errors=LISTING))
 def list_invoices(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:
     return _listing(request, access, services, "invoices")
 
 
-@router.get("/invoices/export.csv")
+@router.get(
+    "/invoices/export.csv",
+    response_class=Response,
+    responses=file_contract(
+        "text/csv", description="Factures au format CSV (UTF-8, séparateur « ; »)."
+    ),
+)
 def export_invoices_csv(
     access: Annotated[Access, Depends(VIEW)],
     customer_id: Annotated[str | None, Query(max_length=64)] = None,
@@ -759,7 +827,7 @@ def export_invoices_csv(
     return _file(content, "text/csv; charset=utf-8", "factures.csv")
 
 
-@router.get("/invoices/{invoice_id}")
+@router.get("/invoices/{invoice_id}", responses=contract(InvoiceViewOut, etag=True))
 def get_invoice(
     invoice_id: Id,
     access: Annotated[Access, Depends(VIEW)],
@@ -771,7 +839,13 @@ def get_invoice(
     return JSONResponse(content=jsonable(view), headers=_headers(meta.version))
 
 
-@router.get("/invoices/{invoice_id}/pdf")
+@router.get(
+    "/invoices/{invoice_id}/pdf",
+    response_class=Response,
+    responses=file_contract(
+        "application/pdf", description="Facture ou avoir émis au format PDF.", errors=(409,)
+    ),
+)
 def invoice_pdf(
     invoice_id: Id,
     access: Annotated[Access, Depends(VIEW)],
@@ -780,7 +854,11 @@ def invoice_pdf(
     return _pdf(access, lambda api: api.invoice_pdf(access.user, invoice_id, as_of=as_of))
 
 
-@router.post("/invoices", status_code=201)
+@router.post(
+    "/invoices",
+    status_code=201,
+    responses=contract(InvoiceOut, status=201, etag=True, location=True, errors=CONFLICT),
+)
 def create_draft_invoice(
     body: DraftInvoiceCreate,
     request: Request,
@@ -807,7 +885,11 @@ def create_draft_invoice(
     return _run(access, services, idem, operation)
 
 
-@router.delete("/invoices/{invoice_id}", status_code=204)
+@router.delete(
+    "/invoices/{invoice_id}",
+    status_code=204,
+    responses=contract(None, status=204, errors=IF_MATCH_OPTIONAL),
+)
 def delete_draft_invoice(
     invoice_id: Id, request: Request, access: Annotated[Access, Depends(CREATE)]
 ) -> Response:
@@ -816,7 +898,10 @@ def delete_draft_invoice(
     return Response(status_code=204)
 
 
-@router.post("/invoices/{invoice_id}/issue")
+@router.post(
+    "/invoices/{invoice_id}/issue",
+    responses=contract(InvoiceOut, etag=True, errors=CONFLICT),
+)
 def issue_invoice(
     invoice_id: Id,
     request: Request,
@@ -833,7 +918,9 @@ def issue_invoice(
     return _run(access, services, idem, operation)
 
 
-@router.post("/invoices/{invoice_id}/cancel")
+@router.post(
+    "/invoices/{invoice_id}/cancel", responses=contract(InvoiceOut, errors=CONFLICT)
+)
 def cancel_invoice(
     invoice_id: Id,
     body: ReasonIn,
@@ -851,7 +938,11 @@ def cancel_invoice(
     return _run(access, services, idem, operation)
 
 
-@router.post("/invoices/{invoice_id}/credit-notes", status_code=201)
+@router.post(
+    "/invoices/{invoice_id}/credit-notes",
+    status_code=201,
+    responses=contract(InvoiceOut, status=201, location=True, errors=CONFLICT),
+)
 def credit_invoice(
     invoice_id: Id,
     body: CreditNoteIn,
@@ -876,19 +967,23 @@ def credit_invoice(
 
 
 # ====================================================================== paiements
-@router.get("/payments")
+@router.get("/payments", response_model=None, responses=contract(PaymentPage, errors=LISTING))
 def list_payments(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:
     return _listing(request, access, services, "payments")
 
 
-@router.get("/payments/{payment_id}")
+@router.get("/payments/{payment_id}", responses=contract(PaymentOut, etag=True))
 def get_payment(payment_id: Id, access: Annotated[Access, Depends(VIEW)]) -> Response:
     return _detail(access, "payments", payment_id)
 
 
-@router.post("/payments", status_code=201)
+@router.post(
+    "/payments",
+    status_code=201,
+    responses=contract(PaymentOut, status=201, etag=True, location=True, errors=CONFLICT),
+)
 def create_payment(
     body: PaymentCreate,
     access: Annotated[Access, Depends(CREATE)],
@@ -916,7 +1011,10 @@ def create_payment(
     return _run(access, services, idem, operation)
 
 
-@router.post("/payments/{payment_id}/allocations")
+@router.post(
+    "/payments/{payment_id}/allocations",
+    responses=contract(PaymentOut, etag=True, errors=(*IF_MATCH_REQUIRED, 409)),
+)
 def allocate_payment(
     payment_id: Id,
     body: AllocateIn,
@@ -941,7 +1039,10 @@ def allocate_payment(
     return _run(access, services, idem, operation)
 
 
-@router.post("/payments/{payment_id}/cancel")
+@router.post(
+    "/payments/{payment_id}/cancel",
+    responses=contract(PaymentOut, etag=True, errors=(*IF_MATCH_REQUIRED, 409)),
+)
 def cancel_payment(
     payment_id: Id,
     request: Request,
@@ -961,7 +1062,11 @@ def cancel_payment(
 
 
 # ====================================================================== impayes
-@router.get("/unpaid-invoices")
+@router.get(
+    "/unpaid-invoices",
+    response_model=None,
+    responses=contract(UnpaidInvoicePage, errors=LISTING),
+)
 def list_unpaid_invoices(
     request: Request, access: Annotated[Access, Depends(VIEW)], services: ServicesDep
 ) -> dict[str, Any]:

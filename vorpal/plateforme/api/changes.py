@@ -25,7 +25,7 @@ from fastapi import APIRouter, Depends, Query
 
 from vorpal.plateforme.api.deps import Access, ApiServices, get_services, require_company
 from vorpal.plateforme.api.encoding import iso_utc
-from vorpal.plateforme.api.errors import ApiError, Problem
+from vorpal.plateforme.api.errors import ApiError
 from vorpal.plateforme.api.pagination import (
     DEFAULT_PAGE_SIZE,
     KIND_ID,
@@ -33,6 +33,8 @@ from vorpal.plateforme.api.pagination import (
     CursorCodec,
     invalid_cursor,
 )
+from vorpal.plateforme.api.schemas.changes import ChangePage
+from vorpal.plateforme.api.schemas.declare import contract
 from vorpal.plateforme.audit.changes import (
     ChangesError,
     TrackedEntity,
@@ -105,9 +107,8 @@ def _decode(since: str, codec: CursorCodec, access: Access, scope: str) -> tuple
 @router.get(
     "/changes",
     summary="Flux des changements (pointeurs) depuis un curseur",
-    responses={
-        410: {"model": Problem, "description": "Curseur expiré : repartir d'une synchronisation complète."}
-    },
+    response_model=None,
+    responses=contract(ChangePage, errors=(400, 410)),
 )
 def list_changes(
     access: Annotated[Access, Depends(COMPANY)],
