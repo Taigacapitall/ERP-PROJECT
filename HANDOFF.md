@@ -478,5 +478,32 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - **À retenir** : jamais `response_model` ; le chiffre « 5 sur 56 » (11/12) est périmé (6 sur 57 avant D8, 57 sur 57 après).
 - **Pour E4 et E7d** : le client généré est précis (`CustomerOut`, `InvoiceViewOut`, `*Page`...) ; `ETag` et `Location`
   sont documentés ; `export.csv` et les PDF sont déclarés comme fichiers.
-- **Statut** : lot A prouvé, y compris les tests de contrat sur PostgreSQL. Reste le lot B de D8.
+- **Statut** : lot A prouvé, y compris les tests de contrat sur PostgreSQL. Lot B livré : voir le bloc D8B ci-dessous.
 <!-- D8A-END -->
+
+<!-- D8B-BEGIN -->
+### D8 lot B — export `.xlsx` des factures (ADR-030)
+
+- **Fait** : `GET /api/v1/invoices/export.xlsx` (58 opérations dans `openapi.full.json`). Mêmes droits, paramètres et
+  14 colonnes que `export.csv`. Fabricant sans règle métier : `vorpal/plateforme/exports/xlsx.py` ; colonnes et relecture
+  du CSV de la façade Ventes : `exports/invoices.py`. Aucun fichier de `vorpal/core` ni de `vorpal/modules` modifié.
+  Guide : `docs/api/D8_EXPORT_XLSX.md`.
+- **Règles** : texte au type FORCÉ (jamais de formule, prouvé sur le XML) ; neutralisation du CSV appliquée UNE fois, côté
+  module ; montants en nombres si exacts (15 chiffres significatifs), sinon texte exact ; dates typées ; CR -> LF et
+  caractères de contrôle retirés ; écriture seule. Erreurs : 503 `xlsx_unavailable` (extra absent), 422 `xlsx_too_large`.
+- **Plafond effectif = celui de Ventes** (`EXPORT_MAX_ROWS` = **5000**, partagé avec `export.csv`) ; le fabricant garde
+  son propre plafond de 50 000. Monter le plafond demande de toucher un module : décision de Josh.
+- **Dépendances** (règle spec 00) : `openpyxl` **3.1.5** (MIT, bornes `>=3.1.5,<3.2`) avec `et-xmlfile` 2.0.0 (MIT) ;
+  `types-openpyxl` 3.1.5.20261216 en `dev` (non épinglé, comme `types-reportlab`). Extra `xlsx`, repris dans `plateforme` et
+  `dev`. Importée à la demande : l'API démarre sans elle.
+- **Tests** : `tests/plateforme/test_d8b_export_xlsx.py` (49 exécutés + 15 variantes PostgreSQL) ; l'opération est ajoutée à
+  `FILES` du test de contrat et au parcours `d8_flow.py`. Vecteurs partagés : `docs/contrats/neutralisation_formules.json`.
+- **Pas d'audit** : `export.csv` n'audite rien, `export.xlsx` non plus (à traiter avec l'audit de tous les exports).
+- **Non vérifié** : l'ouverture dans Excel (aucun Excel disponible côté Claude).
+- **Résultats chez Josh (`verify_d8b.log`)** : `VERIFY D8-B : TOUT EST VERT`.
+  pytest complet : 3029 passed, 8 skipped in 2028.12s (0:33:48).
+  Vitest : 575 réussis.
+  Mesure du fabricant : lignes : 5000 ; durée (sans tracemalloc) : 2.02 s ; taille du fichier : 0.33 Mio ; lignes : 50000 ; durée (sans tracemalloc) : 19.28 s ; taille du fichier : 3.21 Mio.
+- **Pour E7d** : le bouton « Exporter .xlsx » peut appeler cette route ; le client généré porte `export_invoices_xlsx_*`.
+- **Statut** : lot B livré, non commité. D8 est complet après validation de Josh.
+<!-- D8B-END -->
