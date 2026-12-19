@@ -1,6 +1,7 @@
 // API publique de la grille (E7b). Le noyau d'E7a (`../core`) fait tout le calcul ; la grille l'affiche.
 import type { ReactNode } from "react";
 
+import type { EditProps } from "../edit/types";
 import type {
   CellValue,
   ColumnDef,
@@ -27,6 +28,11 @@ export interface GridColumn<Row> extends ColumnDef<Row> {
   readonly cell?: (context: CellContext<Row>) => ReactNode;
   /** Faux : la colonne n'a ni entonnoir ni panneau de filtre. Vrai par défaut. */
   readonly filterable?: boolean;
+  /**
+   * E7c : vrai = Suppr / Retour arrière / texte vide peuvent EFFACER la cellule. Faux par défaut : l'API clients
+   * ne sait pas effacer un champ, l'effacement est refusé avec `not_clearable`.
+   */
+  readonly clearable?: boolean;
 }
 
 /** `local` : la grille trie et filtre. `server` : elle ne fait que demander (`onQueryChange`). */
@@ -48,7 +54,7 @@ export interface GridPosition {
   readonly column: number;
 }
 
-export interface DataTableProps<Row> {
+export interface DataTableProps<Row> extends EditProps<Row> {
   /** Nom accessible de la grille. */
   readonly label: string;
   readonly columns: readonly GridColumn<Row>[];

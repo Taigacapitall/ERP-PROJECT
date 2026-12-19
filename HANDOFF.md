@@ -445,3 +445,16 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - **Points à décider** : exemption explicite de `style` dans `tests/design.test.ts` (A-05, la géométrie est posée par référence DOM) ; sens de « moins de 40 nœuds » (A-08) ; plage de filtre en mode serveur (A-14).
 - **Mesures** : Vitest 35 fichiers / 460 tests, 0 échec (base E7a : 25 / 343). Bundle JS 596,96 kB (base 589,28), sans le virtualiseur tant qu'aucun écran n'importe le composant. Navigateur réel : non prouvé.
 <!-- E7B-END -->
+
+<!-- E7C-BEGIN -->
+## E7c — Édition, plage, copier-coller (19/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_e7c_delivery.zip`, non commité.** Branche `feature/e7c-edition-collage`. Décision : addendum `docs/adr/ADR-028-ADDENDUM-E7C.md`. Rapport : `RAPPORT_E7C.md` (API publique, arbitrages A-01…A-23). À fusionner AVANT E7d.
+
+- **Code** : `web/src/components/data-table/edit/` (logique pure : `value`, `range`, `paste`, `commit`, `clipboard` ; état : `use-edit-grid.ts` ; vues : `CellEditor`, `EditStatus`, `PasteConfirm`). Fichiers existants touchés : `DataTable.tsx` (branchement, 10 zones), `grid/GridRow.tsx`, `grid/types.ts`, `grid/ShortcutsDialog.tsx`, `index.ts`, `i18n/locales/fr.ts` et `en.ts`. Noyau d'E7a, `src/api`, `src/app`, `openapi`, dépendances et tests existants : inchangés.
+- **API publique ajoutée** : props de `DataTable` `onCommit(changes, signal)`, `editingDisabled`, `getRowVersion`, `confirmPasteAbove` (20 par défaut), `cellSelection` (par défaut : vrai si `onCommit`), `decimalSeparator` ; colonne `clearable` ; types `RowChange`, `RowOutcome`, `CommitOutcome`, `CommitHandler`, `EditCode`.
+- **Pour E4 (liste des clients)** : passer `onCommit` qui fait UN PATCH par ligne (`If-Match` depuis `RowChange.version`, via `getRowVersion`), répond `ok` / `stale` (412) / `rejected` (422, message traduit par l'écran) / `network`, et met `rows` à jour AVANT de résoudre. Déclarer `editable: true` par colonne ; `clearable` reste faux (l'API ne sait pas effacer). Brancher `editingDisabled` sur l'état hors ligne. Premier test navigateur à faire ici (Ctrl+C / Ctrl+V).
+- **Pour E7d** : colonnes masquées ou figées = un autre tableau `columns` ; la plage, la copie et le collage lisent ce tableau. Le CSV client réutilise `decimalSeparator`. `DataTable.tsx` : les ajouts d'E7c sont groupés (`useEditGrid`, `EditStatus`, `PasteConfirm`, 5 gestionnaires sur la grille, 4 props de `GridRow`) ; rebaser E7d dessus.
+- **Points à décider / prouver** : Ctrl+C / Ctrl+V dans Firefox, Edge, Safari, collage depuis Excel, vue web du bureau (P8) ; la frappe directe ne peut pas commencer par `?` (aide).
+- **Mesures** : Vitest 40 fichiers / 575 tests, 0 échec (base E7b : 35 / 461). Bundle JS 601,80 kB (base 596,96, soit les seuls textes : aucun écran n'importe encore le composant). Playwright : non exécuté.
+<!-- E7C-END -->

@@ -16,6 +16,11 @@ const SHORTCUTS = [
   "select",
   "selectRange",
   "selectAll",
+  "edit",
+  "extend",
+  "copy",
+  "paste",
+  "clear",
   "help",
 ] as const;
 

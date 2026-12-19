@@ -30,4 +30,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [024](ADR-024.md) | Session côté navigateur : état en mémoire, garde de route, expiration globale | fiche E2 §5, §6 | proposé |
 | [025](ADR-025.md) | Coquille applicative : navigation pilotée par le catalogue, changement d'entreprise sans fuite d'état | fiche E3 | proposé |
 | [027](ADR-027.md) | File de tâches PostgreSQL sans Redis : bail, relance, planificateur, worker sans runtime | §3.2, §5.10, fiche G2 | proposé |
-| [028](ADR-028.md) | Tableau de données : noyau TypeScript pur, découpage d'E7 ; grille (addendum E7b) | briques E7a, E7b | proposé |
+| [028](ADR-028.md) | Tableau de données : noyau TypeScript pur, découpage d'E7 ; grille (addendums E7b, E7c) | briques E7a, E7b, E7c | proposé |
