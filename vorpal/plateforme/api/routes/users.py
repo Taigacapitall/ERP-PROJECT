@@ -61,6 +61,20 @@ from vorpal.plateforme.api.routes.d6_support import (
     mirror_audit,
     now_of,
 )
+from vorpal.plateforme.api.schemas.declare import (
+    CONFLICT,
+    IF_MATCH_OPTIONAL,
+    IF_MATCH_REQUIRED,
+    LISTING,
+    contract,
+)
+from vorpal.plateforme.api.schemas.members import (
+    MemberCreatedOut,
+    MemberDetailOut,
+    MemberPage,
+    MemberPasswordResetOut,
+    RoleList,
+)
 from vorpal.plateforme.control import team
 from vorpal.plateforme.control.team import Member, MemberResult
 from vorpal.plateforme.security import ratelimit
@@ -252,7 +266,12 @@ def _finish(db: Session, access: Access, result: MemberResult, action: str) -> N
 
 
 # -- routes --------------------------------------------------------------------------------------
-@router.get("/users", summary="Membres de l'entreprise (curseur)")
+@router.get(
+    "/users",
+    summary="Membres de l'entreprise (curseur)",
+    response_model=None,
+    responses=contract(MemberPage, errors=LISTING),
+)
 def list_users(
     request: Request, access: AccessDep, services: ServicesDep, db: DbDep
 ) -> dict[str, Any]:
@@ -265,7 +284,12 @@ def list_users(
     )
 
 
-@router.get("/roles", summary="Rôles de l'entreprise et attribuables par l'appelant")
+@router.get(
+    "/roles",
+    summary="Rôles de l'entreprise et attribuables par l'appelant",
+    response_model=None,
+    responses=contract(RoleList),
+)
 def list_roles(access: AccessDep, services: ServicesDep, db: DbDep) -> dict[str, Any]:
     actor = actor_of(access, services)
     items = [
@@ -281,7 +305,11 @@ def list_roles(access: AccessDep, services: ServicesDep, db: DbDep) -> dict[str,
     return {"items": items}
 
 
-@router.get("/users/{user_id}", summary="Un membre de l'entreprise")
+@router.get(
+    "/users/{user_id}",
+    summary="Un membre de l'entreprise",
+    responses=contract(MemberDetailOut, etag=True),
+)
 def get_user(user_id: str, access: AccessDep, db: DbDep) -> JSONResponse:
     member = team.get_member(db, access.tenant.entreprise_id, user_id)
     return JSONResponse(_full_json(member), headers=etag_headers(member.version))
@@ -291,6 +319,9 @@ def get_user(user_id: str, access: AccessDep, db: DbDep) -> JSONResponse:
     "/users",
     status_code=201,
     summary="Créer un utilisateur (mot de passe temporaire rendu une fois)",
+    responses=contract(
+        MemberCreatedOut, status=201, etag=True, location=True, errors=CONFLICT
+    ),
 )
 def create_user(
     body: UserCreate,
@@ -342,7 +373,11 @@ def create_user(
     )
 
 
-@router.put("/users/{user_id}/role", summary="Changer le rôle d'un membre (If-Match)")
+@router.put(
+    "/users/{user_id}/role",
+    summary="Changer le rôle d'un membre (If-Match)",
+    responses=contract(MemberDetailOut, etag=True, errors=(*IF_MATCH_REQUIRED, 409)),
+)
 def change_role(
     user_id: str,
     body: RoleChange,
@@ -363,6 +398,7 @@ def change_role(
 @router.post(
     "/users/{user_id}/deactivate",
     summary="Désactiver un membre (If-Match) : sessions révoquées dans cette entreprise",
+    responses=contract(MemberDetailOut, etag=True, errors=(*IF_MATCH_REQUIRED, 409)),
 )
 def deactivate_user(
     user_id: str, request: Request, access: AccessDep, services: ServicesDep, db: DbDep
@@ -376,7 +412,11 @@ def deactivate_user(
     return _respond(result)
 
 
-@router.post("/users/{user_id}/reactivate", summary="Réactiver un membre (If-Match)")
+@router.post(
+    "/users/{user_id}/reactivate",
+    summary="Réactiver un membre (If-Match)",
+    responses=contract(MemberDetailOut, etag=True, errors=(*IF_MATCH_REQUIRED, 409)),
+)
 def reactivate_user(
     user_id: str, request: Request, access: AccessDep, services: ServicesDep, db: DbDep
 ) -> JSONResponse:
@@ -392,6 +432,9 @@ def reactivate_user(
 @router.post(
     "/users/{user_id}/reset-password",
     summary="Réinitialiser le mot de passe (temporaire, rendu une seule fois)",
+    responses=contract(
+        MemberPasswordResetOut, etag=True, errors=(*IF_MATCH_OPTIONAL, 409)
+    ),
 )
 def reset_user_password(
     user_id: str, request: Request, access: AccessDep, services: ServicesDep, db: DbDep

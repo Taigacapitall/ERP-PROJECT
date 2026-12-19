@@ -55,6 +55,146 @@
         "title": "AllocationIn",
         "type": "object"
       },
+      "AllocationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allocated_at": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Allocated At",
+            "type": "string"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_id": {
+            "title": "Invoice Id",
+            "type": "string"
+          },
+          "payment_id": {
+            "title": "Payment Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "payment_id",
+          "invoice_id",
+          "amount",
+          "allocated_at"
+        ],
+        "title": "AllocationOut",
+        "type": "object"
+      },
+      "ChangeEntryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "entity_type": {
+            "enum": [
+              "customer",
+              "payment",
+              "invoice",
+              "quote",
+              "order"
+            ],
+            "title": "Entity Type",
+            "type": "string"
+          },
+          "href": {
+            "title": "Href",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "enum": [
+              "upsert",
+              "delete"
+            ],
+            "title": "Op",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "entity_type",
+          "id",
+          "op",
+          "version",
+          "updated_at",
+          "deleted_at",
+          "href"
+        ],
+        "title": "ChangeEntryOut",
+        "type": "object"
+      },
+      "ChangePage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeEntryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "ChangePage",
+        "type": "object"
+      },
       "CompanyChoice": {
         "additionalProperties": false,
         "properties": {
@@ -155,6 +295,90 @@
         "title": "CompanyPatch",
         "type": "object"
       },
+      "CompanyProfileOut": {
+        "additionalProperties": false,
+        "properties": {
+          "adresse": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adresse"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nif"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "rccm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rccm"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "statut": {
+            "title": "Statut",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "nom",
+          "statut",
+          "nif",
+          "rccm",
+          "adresse",
+          "version",
+          "etag",
+          "updated_at"
+        ],
+        "title": "CompanyProfileOut",
+        "type": "object"
+      },
       "ContactIn": {
         "additionalProperties": false,
         "properties": {
@@ -207,6 +431,56 @@
         "title": "ContactIn",
         "type": "object"
       },
+      "ContactOut": {
+        "additionalProperties": false,
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "name",
+          "email",
+          "phone",
+          "role"
+        ],
+        "title": "ContactOut",
+        "type": "object"
+      },
       "CreditNoteIn": {
         "additionalProperties": false,
         "properties": {
@@ -249,6 +523,31 @@
           "reason"
         ],
         "title": "CreditNoteIn",
+        "type": "object"
+      },
+      "CurrencyTotalsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "balance": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "credited": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "invoiced": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyOut"
+          }
+        },
+        "required": [
+          "invoiced",
+          "credited",
+          "paid",
+          "balance"
+        ],
+        "title": "CurrencyTotalsOut",
         "type": "object"
       },
       "CustomerCreate": {
@@ -357,6 +656,190 @@
           "name"
         ],
         "title": "CustomerCreate",
+        "type": "object"
+      },
+      "CustomerListItem": {
+        "additionalProperties": false,
+        "description": "Élément de ``GET /customers`` : le client et son estampille de version.",
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactOut"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PartnerOut"
+          },
+          "payment_terms": {
+            "$ref": "#/components/schemas/PaymentTermsOut"
+          },
+          "preferred_currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Preferred Currency",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "partner",
+          "contacts",
+          "payment_terms",
+          "preferred_currency",
+          "is_active"
+        ],
+        "title": "CustomerListItem",
+        "type": "object"
+      },
+      "CustomerOut": {
+        "additionalProperties": false,
+        "description": "Un client (détail, création, modification, activation) ; la version est dans l'en-tête ETag.",
+        "properties": {
+          "contacts": {
+            "items": {
+              "$ref": "#/components/schemas/ContactOut"
+            },
+            "title": "Contacts",
+            "type": "array"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "partner": {
+            "$ref": "#/components/schemas/PartnerOut"
+          },
+          "payment_terms": {
+            "$ref": "#/components/schemas/PaymentTermsOut"
+          },
+          "preferred_currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Preferred Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "partner",
+          "contacts",
+          "payment_terms",
+          "preferred_currency",
+          "is_active"
+        ],
+        "title": "CustomerOut",
+        "type": "object"
+      },
+      "CustomerPage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CustomerListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "CustomerPage",
+        "type": "object"
+      },
+      "CustomerStatementOut": {
+        "additionalProperties": false,
+        "description": "``GET /customers/{id}/statement`` ; ``totals`` est indexé par code de devise (``USD``, ``CDF``).",
+        "properties": {
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "invoices": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceViewOut"
+            },
+            "title": "Invoices",
+            "type": "array"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentOut"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "totals": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/CurrencyTotalsOut"
+            },
+            "propertyNames": {
+              "enum": [
+                "USD",
+                "CDF"
+              ]
+            },
+            "title": "Totals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "customer_id",
+          "customer_name",
+          "invoices",
+          "payments",
+          "totals"
+        ],
+        "title": "CustomerStatementOut",
         "type": "object"
       },
       "CustomerUpdate": {
@@ -586,6 +1069,53 @@
         "title": "FieldError",
         "type": "object"
       },
+      "FiscalStampOut": {
+        "additionalProperties": false,
+        "description": "Cachet de certification DGI ; ``counters`` : contenu libre (valeurs texte ou entières).",
+        "properties": {
+          "auth_code": {
+            "title": "Auth Code",
+            "type": "string"
+          },
+          "certified_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Certified At",
+            "type": "string"
+          },
+          "counters": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Counters",
+            "type": "object"
+          },
+          "device_id": {
+            "title": "Device Id",
+            "type": "string"
+          },
+          "qr_code": {
+            "title": "Qr Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "device_id",
+          "auth_code",
+          "qr_code",
+          "certified_at",
+          "counters"
+        ],
+        "title": "FiscalStampOut",
+        "type": "object"
+      },
       "Health": {
         "properties": {
           "status": {
@@ -644,6 +1174,550 @@
           }
         },
         "title": "InvoiceFromOrder",
+        "type": "object"
+      },
+      "InvoiceLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "discount_percent": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Discount Percent",
+            "type": "string"
+          },
+          "is_out_of_scope": {
+            "title": "Is Out Of Scope",
+            "type": "boolean"
+          },
+          "item_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Code"
+          },
+          "order_line_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Line Id"
+          },
+          "quantity": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "tax_group": {
+            "title": "Tax Group",
+            "type": "string"
+          },
+          "unit_price_ht": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "vat_rate": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Vat Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_code",
+          "designation",
+          "quantity",
+          "unit_price_ht",
+          "discount_percent",
+          "tax_group",
+          "vat_rate",
+          "is_out_of_scope",
+          "order_line_id"
+        ],
+        "title": "InvoiceLineOut",
+        "type": "object"
+      },
+      "InvoiceListItem": {
+        "additionalProperties": false,
+        "description": "Élément de ``GET /invoices``.",
+        "properties": {
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "fiscal_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiscalStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Invoice Date",
+            "type": "string"
+          },
+          "invoice_type": {
+            "enum": [
+              "vente",
+              "avoir"
+            ],
+            "title": "Invoice Type",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "original_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Id"
+          },
+          "original_invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Number"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "VALIDATED",
+              "CERTIFIED",
+              "REJECTED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_ht": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_ttc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_vat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "customer_id",
+          "invoice_date",
+          "due_date",
+          "currency",
+          "lines",
+          "invoice_type",
+          "number",
+          "status",
+          "order_id",
+          "original_invoice_id",
+          "original_invoice_number",
+          "total_ht",
+          "total_vat",
+          "total_ttc",
+          "paid_amount",
+          "fiscal_stamp",
+          "rejection_reason"
+        ],
+        "title": "InvoiceListItem",
+        "type": "object"
+      },
+      "InvoiceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "due_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Due Date",
+            "type": "string"
+          },
+          "fiscal_stamp": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiscalStampOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Invoice Date",
+            "type": "string"
+          },
+          "invoice_type": {
+            "enum": [
+              "vente",
+              "avoir"
+            ],
+            "title": "Invoice Type",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Number"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "original_invoice_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Id"
+          },
+          "original_invoice_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Original Invoice Number"
+          },
+          "paid_amount": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rejection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rejection Reason"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "VALIDATED",
+              "CERTIFIED",
+              "REJECTED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "total_ht": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_ttc": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "total_vat": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "customer_id",
+          "invoice_date",
+          "due_date",
+          "currency",
+          "lines",
+          "invoice_type",
+          "number",
+          "status",
+          "order_id",
+          "original_invoice_id",
+          "original_invoice_number",
+          "total_ht",
+          "total_vat",
+          "total_ttc",
+          "paid_amount",
+          "fiscal_stamp",
+          "rejection_reason"
+        ],
+        "title": "InvoiceOut",
+        "type": "object"
+      },
+      "InvoicePage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "InvoicePage",
+        "type": "object"
+      },
+      "InvoiceViewOut": {
+        "additionalProperties": false,
+        "description": "``GET /invoices/{id}`` : la facture et ses montants calculés (avoirs, encaissements, solde net).",
+        "properties": {
+          "cancelled": {
+            "title": "Cancelled",
+            "type": "boolean"
+          },
+          "credited": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/InvoiceOut"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "net_due": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyOut"
+          }
+        },
+        "required": [
+          "invoice",
+          "customer_name",
+          "credited",
+          "paid",
+          "net_due",
+          "days_overdue",
+          "label",
+          "cancelled"
+        ],
+        "title": "InvoiceViewOut",
         "type": "object"
       },
       "LabelsOut": {
@@ -860,6 +1934,320 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MemberCreatedOut": {
+        "additionalProperties": false,
+        "description": "``POST /users`` : le mot de passe temporaire n'est rendu qu'une fois (``null`` lors d'un rejeu).",
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "compte_actif": {
+            "title": "Compte Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "must_change_password": {
+            "title": "Must Change Password",
+            "type": "boolean"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRoleOut"
+          },
+          "temporary_password": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Temporary Password"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "email",
+          "nom",
+          "role",
+          "actif",
+          "compte_actif",
+          "must_change_password",
+          "created_at",
+          "temporary_password"
+        ],
+        "title": "MemberCreatedOut",
+        "type": "object"
+      },
+      "MemberDetailOut": {
+        "additionalProperties": false,
+        "description": "Détail et résultat des écritures (``_full_json``) ; identique à un élément de liste.",
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "compte_actif": {
+            "title": "Compte Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "must_change_password": {
+            "title": "Must Change Password",
+            "type": "boolean"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRoleOut"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "email",
+          "nom",
+          "role",
+          "actif",
+          "compte_actif",
+          "must_change_password",
+          "created_at"
+        ],
+        "title": "MemberDetailOut",
+        "type": "object"
+      },
+      "MemberPage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/MemberDetailOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "MemberPage",
+        "type": "object"
+      },
+      "MemberPasswordResetOut": {
+        "additionalProperties": false,
+        "description": "``POST /users/{id}/reset-password`` : mot de passe temporaire rendu une seule fois.",
+        "properties": {
+          "actif": {
+            "title": "Actif",
+            "type": "boolean"
+          },
+          "compte_actif": {
+            "title": "Compte Actif",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "must_change_password": {
+            "title": "Must Change Password",
+            "type": "boolean"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/MemberRoleOut"
+          },
+          "temporary_password": {
+            "title": "Temporary Password",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "email",
+          "nom",
+          "role",
+          "actif",
+          "compte_actif",
+          "must_change_password",
+          "created_at",
+          "temporary_password"
+        ],
+        "title": "MemberPasswordResetOut",
+        "type": "object"
+      },
+      "MemberRoleOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "nom"
+        ],
+        "title": "MemberRoleOut",
+        "type": "object"
+      },
+      "MoneyOut": {
+        "additionalProperties": false,
+        "description": "Montant d'une devise (``vorpal.core.Money``).",
+        "properties": {
+          "amount": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Amount",
+            "type": "string"
+          },
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "amount",
+          "currency"
+        ],
+        "title": "MoneyOut",
+        "type": "object"
+      },
       "NavigationItemOut": {
         "properties": {
           "label": {
@@ -1025,6 +2413,79 @@
         "title": "OrderFromQuote",
         "type": "object"
       },
+      "OrderLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "discount_percent": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Discount Percent",
+            "type": "string"
+          },
+          "invoiced_quantity": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Invoiced Quantity",
+            "type": "string"
+          },
+          "is_out_of_scope": {
+            "title": "Is Out Of Scope",
+            "type": "boolean"
+          },
+          "item_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Code"
+          },
+          "line_id": {
+            "title": "Line Id",
+            "type": "string"
+          },
+          "quantity": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "tax_group": {
+            "title": "Tax Group",
+            "type": "string"
+          },
+          "unit_price_ht": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "vat_rate": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Vat Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_code",
+          "designation",
+          "quantity",
+          "unit_price_ht",
+          "discount_percent",
+          "tax_group",
+          "vat_rate",
+          "is_out_of_scope",
+          "line_id",
+          "invoiced_quantity"
+        ],
+        "title": "OrderLineOut",
+        "type": "object"
+      },
       "OrderLinesIn": {
         "additionalProperties": false,
         "properties": {
@@ -1042,6 +2503,292 @@
           "lines"
         ],
         "title": "OrderLinesIn",
+        "type": "object"
+      },
+      "OrderListItem": {
+        "additionalProperties": false,
+        "description": "Élément de ``GET /orders``.",
+        "properties": {
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "deposit_required": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "order_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Order Date",
+            "type": "string"
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Id"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "CONFIRMED",
+              "PARTIALLY_INVOICED",
+              "INVOICED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "number",
+          "customer_id",
+          "order_date",
+          "currency",
+          "lines",
+          "status",
+          "quote_id",
+          "deposit_required"
+        ],
+        "title": "OrderListItem",
+        "type": "object"
+      },
+      "OrderOut": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "deposit_required": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MoneyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/OrderLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "order_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Order Date",
+            "type": "string"
+          },
+          "quote_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Id"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "CONFIRMED",
+              "PARTIALLY_INVOICED",
+              "INVOICED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "customer_id",
+          "order_date",
+          "currency",
+          "lines",
+          "status",
+          "quote_id",
+          "deposit_required"
+        ],
+        "title": "OrderOut",
+        "type": "object"
+      },
+      "OrderPage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "OrderPage",
+        "type": "object"
+      },
+      "PartnerOut": {
+        "additionalProperties": false,
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nif": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nif"
+          },
+          "partner_type": {
+            "enum": [
+              "client",
+              "fournisseur",
+              "employe"
+            ],
+            "title": "Partner Type",
+            "type": "string"
+          },
+          "rccm": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rccm"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "partner_type",
+          "nif",
+          "rccm",
+          "address"
+        ],
+        "title": "PartnerOut",
         "type": "object"
       },
       "PasswordChange": {
@@ -1142,6 +2889,242 @@
           "method"
         ],
         "title": "PaymentCreate",
+        "type": "object"
+      },
+      "PaymentListItem": {
+        "additionalProperties": false,
+        "description": "Élément de ``GET /payments``.",
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "CASH",
+              "BANK_TRANSFER",
+              "MOBILE_MONEY"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "payment_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Payment Date",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "status": {
+            "enum": [
+              "RECORDED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "customer_id",
+          "amount",
+          "payment_date",
+          "method",
+          "reference",
+          "order_id",
+          "status",
+          "allocations"
+        ],
+        "title": "PaymentListItem",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "additionalProperties": false,
+        "properties": {
+          "allocations": {
+            "items": {
+              "$ref": "#/components/schemas/AllocationOut"
+            },
+            "title": "Allocations",
+            "type": "array"
+          },
+          "amount": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "method": {
+            "enum": [
+              "CASH",
+              "BANK_TRANSFER",
+              "MOBILE_MONEY"
+            ],
+            "title": "Method",
+            "type": "string"
+          },
+          "order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Id"
+          },
+          "payment_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Payment Date",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          },
+          "status": {
+            "enum": [
+              "RECORDED",
+              "CANCELLED"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "customer_id",
+          "amount",
+          "payment_date",
+          "method",
+          "reference",
+          "order_id",
+          "status",
+          "allocations"
+        ],
+        "title": "PaymentOut",
+        "type": "object"
+      },
+      "PaymentPage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "PaymentPage",
+        "type": "object"
+      },
+      "PaymentTermsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "days": {
+            "title": "Days",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days",
+          "label"
+        ],
+        "title": "PaymentTermsOut",
         "type": "object"
       },
       "Problem": {
@@ -1269,6 +3252,282 @@
         "title": "QuoteCreate",
         "type": "object"
       },
+      "QuoteLineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "designation": {
+            "title": "Designation",
+            "type": "string"
+          },
+          "discount_percent": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Discount Percent",
+            "type": "string"
+          },
+          "is_out_of_scope": {
+            "title": "Is Out Of Scope",
+            "type": "boolean"
+          },
+          "item_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Code"
+          },
+          "quantity": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Quantity",
+            "type": "string"
+          },
+          "tax_group": {
+            "title": "Tax Group",
+            "type": "string"
+          },
+          "unit_price_ht": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "vat_rate": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Vat Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_code",
+          "designation",
+          "quantity",
+          "unit_price_ht",
+          "discount_percent",
+          "tax_group",
+          "vat_rate",
+          "is_out_of_scope"
+        ],
+        "title": "QuoteLineOut",
+        "type": "object"
+      },
+      "QuoteListItem": {
+        "additionalProperties": false,
+        "description": "Élément de ``GET /quotes``.",
+        "properties": {
+          "converted_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Order Id"
+          },
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "quote_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Quote Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "SENT",
+              "ACCEPTED",
+              "REJECTED",
+              "EXPIRED",
+              "CONVERTED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Valid Until",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "number",
+          "customer_id",
+          "quote_date",
+          "valid_until",
+          "currency",
+          "lines",
+          "status",
+          "converted_order_id"
+        ],
+        "title": "QuoteListItem",
+        "type": "object"
+      },
+      "QuoteOut": {
+        "additionalProperties": false,
+        "properties": {
+          "converted_order_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Converted Order Id"
+          },
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "number": {
+            "title": "Number",
+            "type": "string"
+          },
+          "quote_date": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Quote Date",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "DRAFT",
+              "SENT",
+              "ACCEPTED",
+              "REJECTED",
+              "EXPIRED",
+              "CONVERTED"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "valid_until": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Valid Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "customer_id",
+          "quote_date",
+          "valid_until",
+          "currency",
+          "lines",
+          "status",
+          "converted_order_id"
+        ],
+        "title": "QuoteOut",
+        "type": "object"
+      },
+      "QuotePage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuoteListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "QuotePage",
+        "type": "object"
+      },
       "Readiness": {
         "properties": {
           "checks": {
@@ -1389,6 +3648,58 @@
         "title": "RoleChange",
         "type": "object"
       },
+      "RoleList": {
+        "additionalProperties": false,
+        "description": "``GET /roles`` : liste complète, sans curseur.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RoleOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "RoleList",
+        "type": "object"
+      },
+      "RoleOut": {
+        "additionalProperties": false,
+        "properties": {
+          "assignable": {
+            "title": "Assignable",
+            "type": "boolean"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "exige_2fa": {
+            "title": "Exige 2Fa",
+            "type": "boolean"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "nom": {
+            "title": "Nom",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "nom",
+          "exige_2fa",
+          "assignable"
+        ],
+        "title": "RoleOut",
+        "type": "object"
+      },
       "SessionOut": {
         "properties": {
           "csrf_token": {
@@ -1431,6 +3742,100 @@
           "entreprise"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "UnpaidInvoiceListItem": {
+        "additionalProperties": false,
+        "properties": {
+          "credited": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "etag": {
+            "description": "Valeur de l'en-tête ETag.",
+            "pattern": "^\"v\\d+\"$",
+            "title": "Etag",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "invoice": {
+            "$ref": "#/components/schemas/InvoiceOut"
+          },
+          "net_due": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "minimum": 1.0,
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version",
+          "etag",
+          "updated_at",
+          "id",
+          "invoice",
+          "customer_name",
+          "credited",
+          "paid",
+          "net_due",
+          "days_overdue"
+        ],
+        "title": "UnpaidInvoiceListItem",
+        "type": "object"
+      },
+      "UnpaidInvoicePage": {
+        "additionalProperties": false,
+        "properties": {
+          "has_more": {
+            "title": "Has More",
+            "type": "boolean"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/UnpaidInvoiceListItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor",
+          "has_more"
+        ],
+        "title": "UnpaidInvoicePage",
         "type": "object"
       },
       "UserCreate": {
@@ -2011,13 +4416,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Changes Api V1 Changes Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/ChangePage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2113,10 +4526,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -2211,10 +4634,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CompanyProfileOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2246,6 +4689,16 @@
             },
             "description": "Ressource introuvable."
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2255,6 +4708,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -2301,13 +4764,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Customers Api V1 Customers Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/CustomerPage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2401,10 +4872,36 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2435,6 +4932,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -2503,10 +5010,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -2613,10 +5130,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2648,6 +5185,16 @@
             },
             "description": "Ressource introuvable."
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2657,6 +5204,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -2715,10 +5272,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2750,6 +5327,16 @@
             },
             "description": "Ressource introuvable."
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2759,6 +5346,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -2817,10 +5414,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -2852,6 +5469,16 @@
             },
             "description": "Ressource introuvable."
           },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -2861,6 +5488,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -2936,7 +5573,9 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/CustomerStatementOut"
+                }
               }
             },
             "description": "Successful Response"
@@ -3026,13 +5665,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Invoices Api V1 Invoices Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/InvoicePage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -3126,10 +5773,36 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -3160,6 +5833,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -3328,11 +6011,22 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
+              "text/csv": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Factures au format CSV (UTF-8, séparateur « ; »).",
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"...\" (nom assaini).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -3431,6 +6125,16 @@
           "204": {
             "description": "Successful Response"
           },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
+          },
           "401": {
             "content": {
               "application/problem+json": {
@@ -3460,6 +6164,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
           },
           "422": {
             "content": {
@@ -3543,10 +6257,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceViewOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -3655,10 +6379,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -3689,6 +6425,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -3767,10 +6513,30 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -3801,6 +6567,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -3869,10 +6645,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -3903,6 +6699,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -3987,11 +6793,22 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Facture ou avoir émis au format PDF.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"...\" (nom assaini).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -4022,6 +6839,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4170,13 +6997,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Orders Api V1 Orders Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/OrderPage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4270,10 +7105,30 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4304,6 +7159,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4372,10 +7237,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -4474,10 +7349,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4508,6 +7395,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4576,10 +7473,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4610,6 +7519,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4688,10 +7607,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4722,6 +7653,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4800,10 +7741,36 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4834,6 +7801,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -4912,10 +7889,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -4946,6 +7935,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -5002,13 +8001,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Payments Api V1 Payments Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/PaymentPage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5102,10 +8109,36 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5136,6 +8169,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -5204,10 +8247,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -5316,10 +8369,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5351,6 +8424,26 @@
             },
             "description": "Ressource introuvable."
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -5360,6 +8453,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -5418,10 +8521,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5453,6 +8576,26 @@
             },
             "description": "Ressource introuvable."
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -5462,6 +8605,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -5508,13 +8661,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Quotes Api V1 Quotes Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/QuotePage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5608,10 +8769,30 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5642,6 +8823,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -5710,10 +8901,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -5812,10 +9013,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5846,6 +9059,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -5924,10 +9147,30 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -5958,6 +9201,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -6025,11 +9278,22 @@
         "responses": {
           "200": {
             "content": {
-              "application/json": {
-                "schema": {}
+              "application/pdf": {
+                "schema": {
+                  "format": "binary",
+                  "type": "string"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Devis au format PDF.",
+            "headers": {
+              "Content-Disposition": {
+                "description": "attachment; filename=\"...\" (nom assaini).",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -6128,10 +9392,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6162,6 +9438,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -6230,10 +9516,22 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/QuoteOut"
+                }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6264,6 +9562,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -6320,9 +9628,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Roles Api V1 Roles Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/RoleList"
                 }
               }
             },
@@ -6413,13 +9719,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Unpaid Invoices Api V1 Unpaid Invoices Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/UnpaidInvoicePage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6506,13 +9820,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "additionalProperties": true,
-                  "title": "Response List Users Api V1 Users Get",
-                  "type": "object"
+                  "$ref": "#/components/schemas/MemberPage"
                 }
               }
             },
             "description": "Successful Response"
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6606,10 +9928,36 @@
           "201": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberCreatedOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Location": {
+                "description": "Adresse de la ressource créée.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6640,6 +9988,16 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
           },
           "422": {
             "content": {
@@ -6706,10 +10064,20 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDetailOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
           },
           "401": {
             "content": {
@@ -6806,10 +10174,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDetailOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6841,6 +10229,26 @@
             },
             "description": "Ressource introuvable."
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -6850,6 +10258,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -6906,10 +10324,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDetailOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -6941,6 +10379,26 @@
             },
             "description": "Ressource introuvable."
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -6950,6 +10408,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {
@@ -7006,10 +10474,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberPasswordResetOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -7040,6 +10528,26 @@
               }
             },
             "description": "Ressource introuvable."
+          },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
           },
           "422": {
             "content": {
@@ -7116,10 +10624,30 @@
           "200": {
             "content": {
               "application/json": {
-                "schema": {}
+                "schema": {
+                  "$ref": "#/components/schemas/MemberDetailOut"
+                }
               }
             },
-            "description": "Successful Response"
+            "description": "Successful Response",
+            "headers": {
+              "ETag": {
+                "description": "Version de la ressource, à renvoyer dans If-Match pour la modifier.",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide."
           },
           "401": {
             "content": {
@@ -7151,6 +10679,26 @@
             },
             "description": "Ressource introuvable."
           },
+          "409": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours)."
+          },
+          "412": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Version périmée (l'en-tête ETag de la réponse donne la version courante)."
+          },
           "422": {
             "content": {
               "application/problem+json": {
@@ -7160,6 +10708,16 @@
               }
             },
             "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "428": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "En-tête If-Match obligatoire."
           },
           "429": {
             "content": {

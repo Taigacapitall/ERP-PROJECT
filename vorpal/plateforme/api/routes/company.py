@@ -28,6 +28,8 @@ from vorpal.plateforme.api.routes.d6_support import (
     mirror_audit,
     now_of,
 )
+from vorpal.plateforme.api.schemas.company import CompanyProfileOut
+from vorpal.plateforme.api.schemas.declare import IF_MATCH_REQUIRED, contract
 from vorpal.plateforme.control import team
 from vorpal.plateforme.security.clock import as_utc
 
@@ -63,7 +65,11 @@ def _json(profile: team.CompanyProfile) -> dict[str, Any]:
     }
 
 
-@router.get("", summary="Profil de l'entreprise de la session")
+@router.get(
+    "",
+    summary="Profil de l'entreprise de la session",
+    responses=contract(CompanyProfileOut, etag=True),
+)
 def get_company(access: Annotated[Access, Depends(COMPANY)], db: DbDep) -> JSONResponse:
     profile = team.get_company(db, access.tenant.entreprise_id)
     return JSONResponse(_json(profile), headers=etag_headers(profile.version))
@@ -76,6 +82,7 @@ def get_company(access: Annotated[Access, Depends(COMPANY)], db: DbDep) -> JSONR
         "`If-Match` obligatoire. Codes : `invalid_company_field` (422), `precondition_required` "
         "(428), `version_conflict` (412, en-tête `ETag` de la version courante)."
     ),
+    responses=contract(CompanyProfileOut, etag=True, errors=IF_MATCH_REQUIRED),
 )
 def patch_company(
     body: CompanyPatch,
