@@ -66,6 +66,8 @@ from vorpal.plateforme.api.schemas.invoices import (
 from vorpal.plateforme.api.schemas.orders import OrderOut, OrderPage
 from vorpal.plateforme.api.schemas.payments import PaymentOut, PaymentPage
 from vorpal.plateforme.api.schemas.quotes import QuoteOut, QuotePage
+from vorpal.plateforme.exports import xlsx as xlsx_export
+from vorpal.plateforme.exports.invoices import invoices_workbook
 
 _VIEW_GUARD = require_permission("ventes.view")
 _CREATE_GUARD = require_permission("ventes.create")
@@ -825,6 +827,46 @@ def export_invoices_csv(
         as_of=as_of,
     )
     return _file(content, "text/csv; charset=utf-8", "factures.csv")
+
+
+@router.get(
+    "/invoices/export.xlsx",
+    response_class=Response,
+    responses=file_contract(
+        xlsx_export.XLSX_MEDIA_TYPE,
+        description="Factures au format Excel (.xlsx) : mêmes colonnes et mêmes filtres que export.csv, "
+        "montants numériques, dates typées, texte jamais interprété comme formule.",
+    ),
+)
+def export_invoices_xlsx(
+    access: Annotated[Access, Depends(VIEW)],
+    customer_id: Annotated[str | None, Query(max_length=64)] = None,
+    status: Annotated[str | None, Query(max_length=32)] = None,
+    invoice_type: Annotated[str | None, Query(max_length=16)] = None,
+    unpaid_only: Annotated[bool, Query()] = False,
+    date_from: Annotated[date | None, Query()] = None,
+    date_to: Annotated[date | None, Query()] = None,
+    as_of: Annotated[date | None, Query()] = None,
+) -> Response:
+    if not xlsx_export.is_available():
+        raise ApiError(503, "xlsx_unavailable", "L'export Excel n'est pas disponible sur ce serveur.")
+    csv_text = sales_api(access).invoices_csv(
+        access.user,
+        customer_id=customer_id,
+        status=status,
+        invoice_type=invoice_type,
+        unpaid_only=unpaid_only,
+        date_from=date_from,
+        date_to=date_to,
+        as_of=as_of,
+    )
+    try:
+        content = invoices_workbook(csv_text)
+    except xlsx_export.XlsxUnavailableError as exc:
+        raise ApiError(503, "xlsx_unavailable", "L'export Excel n'est pas disponible sur ce serveur.") from exc
+    except xlsx_export.XlsxTooLargeError as exc:
+        raise ApiError(422, "xlsx_too_large", str(exc)) from exc
+    return _file(content, xlsx_export.XLSX_MEDIA_TYPE, "factures.xlsx")
 
 
 @router.get("/invoices/{invoice_id}", responses=contract(InvoiceViewOut, etag=True))

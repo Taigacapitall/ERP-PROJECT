@@ -213,6 +213,7 @@ def drive_ventes(admin: Recorder) -> None:
     )
     admin.post(f"/invoices/{fixed_id(32)}/cancel", {"reason": "Erreur de saisie"}, expect=200)
     admin.get("/invoices/export.csv", expect=200)
+    admin.get("/invoices/export.xlsx", expect=200)
 
     # -- paiements -----------------------------------------------------------------------------
     open_invoice = draft(33, "150.00")
