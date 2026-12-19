@@ -6,6 +6,9 @@ import { DEFAULT_LANGUAGE, isLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
 
 import { filterRows, toListQuery, type ErrorCode, type FilterSpec, type ServerField } from "./core";
+import { PasteConfirm } from "./edit/PasteConfirm";
+import { EditStatus } from "./edit/EditStatus";
+import { useEditGrid } from "./edit/use-edit-grid";
 import { Announcer, type Change } from "./grid/Announcer";
 import { capabilities } from "./grid/capabilities";
 import { FilterPanel } from "./grid/FilterPanel";
@@ -97,11 +100,6 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     scrollRef.current?.querySelector<HTMLElement>(`[data-cell="${id}"]`)?.focus();
   });
   useLayoutEffect(() => {
-    if (!focusPending.current) return;
-    focusPending.current = false;
-    focusActive();
-  }, [activeRow, activeColumn, focusActive]);
-  useLayoutEffect(() => {
     if (panel !== null || !restorePending.current) return;
     restorePending.current = false;
     const target = restoreTarget.current;
@@ -118,6 +116,8 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     if (top < element.scrollTop) element.scrollTop = top;
     else if (top + ROW_HEIGHT > element.scrollTop + visible) element.scrollTop = top + ROW_HEIGHT - visible;
   };
+  const pageSizeNow = () =>
+    Math.max(1, Math.floor(((scrollRef.current?.clientHeight ?? DEFAULT_VIEWPORT.height) - HEADER_HEIGHT) / ROW_HEIGHT));
   const moveTo = useStableCallback((next: GridPosition) => {
     if (next.row === activeRow && next.column === activeColumn) return;
     scrollToRow(next.row);
@@ -130,6 +130,29 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     setActive({ row, column });
     onActiveCellChange?.({ row, column });
   });
+
+  // --- édition, plage, copier-coller (E7c) ---------------------------------------------------------
+  const edit = useEditGrid({
+    props,
+    columns,
+    rows: displayed,
+    ids,
+    getRowId,
+    language,
+    active: { row: activeRow, column: activeColumn },
+    getLimits: () => ({ rowCount, minColumn, maxColumn, pageSize: pageSizeNow() }),
+    moveTo,
+    requestFocus: () => {
+      focusPending.current = true;
+    },
+    scrollToRow,
+  });
+  const editRow = edit.editingRow;
+  useLayoutEffect(() => {
+    if (!focusPending.current) return;
+    focusPending.current = false;
+    focusActive();
+  }, [activeRow, activeColumn, focusActive, editRow]);
 
   const openPanel = useStableCallback((next: Panel) => {
     restoreTarget.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -210,6 +233,12 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       openPanel({ kind: "help" });
       return;
     }
+    // E7c : sur une cellule de données, Ctrl+A, les flèches avec Maj, F2, Entrée, Suppr et la frappe sont à `edit`.
+    // Ailleurs (en-tête, case) et pour les lignes cochées, rien ne change (E7b).
+    if (edit.onKeyDown(event, position, selectable)) {
+      consume();
+      return;
+    }
     if (selectable && ctrl && key.toLowerCase() === "a") {
       consume();
       toggleEvery();
@@ -232,8 +261,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       toggleOne(position.row, shiftKey);
       return;
     }
-    const pageSize = Math.max(1, Math.floor(((scrollRef.current?.clientHeight ?? DEFAULT_VIEWPORT.height) - HEADER_HEIGHT) / ROW_HEIGHT));
-    const next = navigate(position, key, ctrl, { rowCount, minColumn, maxColumn, pageSize });
+    const next = navigate(position, key, ctrl, { rowCount, minColumn, maxColumn, pageSize: pageSizeNow() });
     if (next !== null) {
       consume();
       moveTo(next);
@@ -275,7 +303,12 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
           aria-multiselectable={selectable ? true : undefined}
           aria-busy={loading}
           onKeyDown={onKeyDown}
-          className="h-full overflow-auto rounded-champ border border-filet bg-surface"
+          onCopy={edit.onCopy}
+          onPaste={edit.onPaste}
+          onMouseDown={edit.onMouseDown}
+          onMouseOver={edit.onMouseOver}
+          onDoubleClick={edit.onDoubleClick}
+          className={cn("h-full overflow-auto rounded-champ border border-filet bg-surface", edit.cellSelection && "select-none")}
         >
           <GridHeader
             columns={columns}
@@ -317,6 +350,11 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                   minWidth={grid.minWidth}
                   onFocusCell={onFocusCell}
                   onToggle={toggleOne}
+                  editing={index === edit.editingRow ? edit.editing : null}
+                  editor={edit.handlers}
+                  rangeFrom={edit.rowSpan(index)?.[0] ?? -1}
+                  rangeTo={edit.rowSpan(index)?.[1] ?? -2}
+                  cellSelection={edit.cellSelection}
                 />
               );
             })}
@@ -341,6 +379,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         totals={view.totals}
         onLoadMore={loadMore.request}
       />
+      <EditStatus notice={edit.notice} problem={edit.editing?.problem ?? null} messageId={edit.messageId} columns={columns} />
       <Announcer change={change} count={new Intl.NumberFormat(language).format(rowCount)} />
       {filterColumn !== undefined && (
         <FilterPanel
@@ -361,6 +400,15 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
         />
       )}
       {panel?.kind === "help" && <ShortcutsDialog onClose={closePanel} />}
+      {edit.confirm !== null && (
+        <PasteConfirm
+          kind={edit.confirm.kind}
+          cells={edit.confirm.plan.cellCount}
+          rows={edit.confirm.plan.changes.length}
+          onConfirm={edit.confirmPending}
+          onCancel={edit.cancelPending}
+        />
+      )}
     </div>
   );
 }

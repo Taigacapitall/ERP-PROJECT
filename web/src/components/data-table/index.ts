@@ -9,3 +9,6 @@ export type {
   QueryChange,
   QueryState,
 } from "./grid/types";
+// Édition, plage, copie et collage (E7c).
+export { DEFAULT_PASTE_CONFIRM_ABOVE } from "./edit/types";
+export type { CommitHandler, CommitOutcome, EditCode, EditProps, RowChange, RowOutcome } from "./edit/types";
