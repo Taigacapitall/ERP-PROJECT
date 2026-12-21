@@ -63,6 +63,7 @@ from vorpal.plateforme.security.rbac import (
 )
 from vorpal.plateforme.security.secrets import SecretBox
 from vorpal.plateforme.tenancy.strategy import TenantStrategy
+from vorpal.plateforme.tenancy.subscription_apply import ensure_subscription
 
 LOCK_TTL = timedelta(minutes=15)
 DATABASE_PREFIX = "vorpal_"
@@ -427,6 +428,7 @@ class TenantProvisioner:
             company.etat_provisionnement = "termine"
             company.derniere_erreur = None
             company.modifie_le = self._clock()
+            ensure_subscription(session, company.id, now=company.modifie_le)  # C7 : essai, dans la même transaction
             if self._hook is not None:
                 self._hook("finalisation:commit")  # tout ou rien : rien n'est encore validé
             session.commit()

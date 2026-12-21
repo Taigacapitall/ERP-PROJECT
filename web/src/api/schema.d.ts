@@ -707,6 +707,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/subscription": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Abonnement de l'entreprise de la session
+         * @description Statut effectif (aujourd'hui, jour UTC), échéance, fin de la grâce et rappel (15 puis 7 jours). En lecture seule (`grace`), toute écriture est refusée (403 `subscription_read_only`) ; suspendu ou résilié : 403 `company_suspended`.
+         */
+        get: operations["get_subscription_api_v1_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/unpaid-invoices": {
         parameters: {
             query?: never;
@@ -1449,6 +1469,7 @@ export interface components {
         };
         /** MeOut */
         MeOut: {
+            abonnement?: components["schemas"]["SubscriptionNotice"] | null;
             /** Csrf Token */
             csrf_token: string;
             entreprise: components["schemas"]["CompanyOut"] | null;
@@ -2151,6 +2172,50 @@ export interface components {
             /** Must Enroll 2Fa */
             must_enroll_2fa: boolean;
             utilisateur: components["schemas"]["UserOut"];
+        };
+        /**
+         * SubscriptionNotice
+         * @description Ce que tout membre voit de l'abonnement (bandeau) : pas de dates, pas de montants.
+         */
+        SubscriptionNotice: {
+            /** Lecture Seule */
+            lecture_seule: boolean;
+            /** Rappel */
+            rappel: (15 | 7) | null;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "essai" | "actif" | "grace" | "suspendu" | "resilie";
+        };
+        /** SubscriptionOut */
+        SubscriptionOut: {
+            /** Acces */
+            acces: boolean;
+            /** Delai Grace Jours */
+            delai_grace_jours: number;
+            /** Echeance Le */
+            echeance_le: string | null;
+            /** Grace Fin Le */
+            grace_fin_le: string | null;
+            /** Jours Restants */
+            jours_restants: number | null;
+            /** Lecture Seule */
+            lecture_seule: boolean;
+            /** Rappel */
+            rappel: (15 | 7) | null;
+            /**
+             * Statut
+             * @enum {string}
+             */
+            statut: "essai" | "actif" | "grace" | "suspendu" | "resilie";
+            /**
+             * Statut Stocke
+             * @enum {string}
+             */
+            statut_stocke: "essai" | "actif" | "grace" | "suspendu" | "resilie";
+            /** Suivi Enregistre */
+            suivi_enregistre: boolean;
         };
         /** UnpaidInvoiceListItem */
         UnpaidInvoiceListItem: {
@@ -6907,6 +6972,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RoleList"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_subscription_api_v1_subscription_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SubscriptionOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */

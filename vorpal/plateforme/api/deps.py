@@ -35,6 +35,7 @@ from vorpal.core.security import AuthorizationService, User
 from vorpal.plateforme.api.errors import ApiError
 from vorpal.plateforme.api.guards import GuardSpec, mark_guard
 from vorpal.plateforme.api.pagination import random_cursor_key
+from vorpal.plateforme.api.subscription_guard import SubscriptionGate
 from vorpal.plateforme.catalog import CatalogEntry
 from vorpal.plateforme.control.models import Utilisateur
 from vorpal.plateforme.security.csrf import CSRF_HEADER, csrf_token_for, requires_csrf, verify_csrf
@@ -79,6 +80,20 @@ class ApiServices:
     cursor_key: bytes = field(default_factory=random_cursor_key, repr=False)
     # E3 : entrées du catalogue (route de navigation). Vide = aucune navigation (échec fermé).
     entries: tuple[CatalogEntry, ...] = field(default=(), repr=False)
+    # C7 : contrôle de l'abonnement à chaque requête d'entreprise. Toujours actif : s'il n'est pas fourni,
+    # il est construit à partir de l'horloge des sessions (jamais de garde absente par oubli).
+    subscriptions: SubscriptionGate | None = None
+
+    def __post_init__(self) -> None:
+        if self.subscriptions is None:
+            object.__setattr__(self, "subscriptions", SubscriptionGate(clock=self.sessions.clock))
+
+    @property
+    def subscription_gate(self) -> SubscriptionGate:
+        gate = self.subscriptions
+        if gate is None:  # impossible : posé par __post_init__
+            raise ApiError(503, "service_unavailable", "Contrôle d'abonnement indisponible.")
+        return gate
 
     @classmethod
     def create(
@@ -222,6 +237,7 @@ def require_session(*, allow_temporary_password: bool = False) -> Callable[..., 
 # -- entreprise et droits -----------------------------------------------------------------------------
 def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
     def dependency(
+        request: Request,
         principal: Annotated[Principal, Depends(_principal)],
         db: Annotated[Session, Depends(control_db)],
         services: Annotated[ApiServices, Depends(get_services)],
@@ -232,6 +248,8 @@ def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
         user = core_user(db, principal.utilisateur_id, entreprise_id, services.known)
         if not user.is_active:
             raise ApiError(403, "company_forbidden", "Accès à cette entreprise refusé.")
+        # C7 : abonnement (suspendu = refusé ; grâce = lecture seule). Après l'appartenance, avant la permission.
+        services.subscription_gate.enforce(db, entreprise_id, request.method)
         if permission is not None and not is_allowed(services.authz, user, permission):
             raise ApiError(
                 403,

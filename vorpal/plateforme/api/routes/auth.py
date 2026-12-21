@@ -29,6 +29,8 @@ from vorpal.plateforme.api.deps import (
     require_session,
 )
 from vorpal.plateforme.api.errors import ApiError
+from vorpal.plateforme.api.schemas.subscription import SubscriptionNotice
+from vorpal.plateforme.api.subscription_view import notice
 from vorpal.plateforme.control.models import Appartenance, Entreprise, Utilisateur
 from vorpal.plateforme.control.users import authenticate, change_password, normalize_email
 from vorpal.plateforme.security import ratelimit
@@ -109,6 +111,8 @@ class MeOut(BaseModel):
     csrf_token: str
     must_change_password: bool
     must_enroll_2fa: bool
+    # C7 : avis d'abonnement de l'entreprise de la session (null sans entreprise). Champ ajouté.
+    abonnement: SubscriptionNotice | None = None
 
 
 # -- aides -----------------------------------------------------------------------------------------
@@ -258,6 +262,11 @@ def me_route(
         csrf_token=principal.csrf_token,
         must_change_password=principal.must_change_password,
         must_enroll_2fa=must_enroll,
+        abonnement=(
+            SubscriptionNotice(**notice(services.subscription_gate.effective(db, current.id)))
+            if current is not None
+            else None
+        ),
     )
 
 
