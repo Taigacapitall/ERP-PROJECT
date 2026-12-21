@@ -280,3 +280,19 @@ def set_company_trusted_devices(db: Session, entreprise_id: str, allowed: bool, 
             .values(revoque_le=now)
         )
     db.flush()
+
+
+def revoke_company_sessions(db: Session, entreprise_id: str, *, now: datetime) -> int:
+    """Révoque TOUTES les sessions vivantes de l'entreprise (C7 : suspension ou résiliation).
+
+    Le critère est la colonne ``entreprise_id`` de la session (posée par le serveur à la connexion, R5) :
+    un utilisateur membre de deux entreprises garde sa session de l'autre entreprise. Ne valide pas la
+    transaction (``flush`` seulement) ; renvoie le nombre de sessions révoquées.
+    """
+    result = db.execute(
+        update(SessionModel)
+        .where(SessionModel.entreprise_id == entreprise_id, SessionModel.revoque_le.is_(None))
+        .values(revoque_le=now)
+    )
+    db.flush()
+    return _rowcount(result)
