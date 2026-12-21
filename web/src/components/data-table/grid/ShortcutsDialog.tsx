@@ -21,6 +21,7 @@ const SHORTCUTS = [
   "copy",
   "paste",
   "clear",
+  "resize",
   "help",
 ] as const;
 

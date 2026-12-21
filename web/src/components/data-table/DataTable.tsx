@@ -1,10 +1,12 @@
 import { defaultRangeExtractor, useVirtualizer, type Range } from "@tanstack/react-virtual";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { useTranslation } from "react-i18next";
 
 import { DEFAULT_LANGUAGE, isLanguage } from "@/i18n";
 import { cn } from "@/lib/utils";
 
+import { remapColumnIndex, sameIds } from "./columns/remap";
+import { RESIZE_STEP } from "./columns/state";
 import { filterRows, toListQuery, type ErrorCode, type FilterSpec, type ServerField } from "./core";
 import { PasteConfirm } from "./edit/PasteConfirm";
 import { EditStatus } from "./edit/EditStatus";
@@ -16,7 +18,7 @@ import { Footer } from "./grid/Footer";
 import { GridHeader } from "./grid/GridHeader";
 import { GridRow } from "./grid/GridRow";
 import { px, setBox } from "./grid/geometry";
-import { DEFAULT_VIEWPORT, HEADER_HEIGHT, layout, OVERSCAN, ROW_HEIGHT } from "./grid/metrics";
+import { DEFAULT_VIEWPORT, HEADER_HEIGHT, layout, MIN_COLUMN_WIDTH, OVERSCAN, ROW_HEIGHT } from "./grid/metrics";
 import { buildQuery, buildView, hasMixedCurrencies } from "./grid/model";
 import { cellId, navigate, parseCellId } from "./grid/navigation";
 import { selectionState, selectRange, toggleAll, toggleRow } from "./grid/selection";
@@ -31,6 +33,7 @@ import { useStableCallback } from "./grid/use-stable-callback";
 const NO_FIELDS: readonly ServerField[] = [];
 const NO_SORT: QueryState["sort"] = [];
 const NO_FILTERS: readonly FilterSpec[] = [];
+const NO_OFFSETS: readonly number[] = [];
 
 type Panel = { readonly kind: "filter"; readonly columnId: string } | { readonly kind: "help" };
 
@@ -42,7 +45,8 @@ type Panel = { readonly kind: "filter"; readonly columnId: string } | { readonly
 export function DataTable<Row>(props: DataTableProps<Row>) {
   const { label, columns, rows, getRowId, mode = "local", serverFields = NO_FIELDS, className } = props;
   const { selectable = false, loading = false, hasMore = false, totalCount, cursor, onLoadMore } = props;
-  const { onQueryChange, onActiveCellChange, initialViewport } = props;
+  const { onQueryChange, onActiveCellChange, initialViewport, hiddenColumns, onColumnResize } = props;
+  const frozenOffsets = props.frozenOffsets ?? NO_OFFSETS;
   const { t, i18n } = useTranslation();
   const language = isLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE;
 
@@ -55,11 +59,21 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
 
   const scrollRef = useRef<HTMLDivElement>(null);
   const focusPending = useRef(false);
+  const hadFocus = useRef(false);
   const restoreTarget = useRef<HTMLElement | null>(null);
   const restorePending = useRef(false);
   const anchorId = useRef<string | null>(null);
 
-  const view = useMemo(() => buildView(rows, columns, query, mode, language), [rows, columns, query, mode, language]);
+  // E7d : le tri et les filtres des colonnes MASQUÉES restent appliqués ; les totaux ne portent que sur les colonnes affichées.
+  const queryColumns = useMemo(
+    () => (hiddenColumns === undefined || hiddenColumns.length === 0 ? columns : [...columns, ...hiddenColumns]),
+    [columns, hiddenColumns],
+  );
+  const computed = useMemo(() => buildView(rows, queryColumns, query, mode, language), [rows, queryColumns, query, mode, language]);
+  const view = useMemo(
+    () => (queryColumns === columns ? computed : { ...computed, totals: computed.totals.filter((total) => columns.some((column) => column.id === total.columnId)) }),
+    [computed, queryColumns, columns],
+  );
   const displayed = view.rows;
   const rowCount = displayed.length;
   const caps = useMemo(() => capabilities(columns, mode, serverFields), [columns, mode, serverFields]);
@@ -70,6 +84,21 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   const maxColumn = columns.length - 1;
   const activeRow = Math.min(active.row, rowCount - 1);
   const activeColumn = Math.min(Math.max(active.column, minColumn), maxColumn);
+
+  // E7d : quand l'ensemble des colonnes affichées change (masquer, figer), la cellule active SUIT sa colonne par
+  // identifiant ; si elle a disparu, la plus proche prend le relais. Dérivé pendant le rendu (aucun état périmé).
+  const columnIds = useMemo(() => columns.map((column) => column.id), [columns]);
+  const columnKey = columnIds.join("\u0000");
+  const [seenIds, setSeenIds] = useState(columnIds);
+  const [remapped, setRemapped] = useState<GridPosition | null>(null);
+  if (seenIds !== columnIds && !sameIds(seenIds, columnIds)) {
+    setSeenIds(columnIds);
+    const nextColumn = remapColumnIndex(seenIds, columnIds, active.column);
+    if (nextColumn !== active.column) {
+      setActive({ row: active.row, column: nextColumn });
+      setRemapped({ row: Math.min(active.row, rowCount - 1), column: nextColumn });
+    }
+  }
 
   const rangeExtractor = useCallback(
     (range: Range) => {
@@ -108,6 +137,19 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     else focusActive();
   }, [panel, focusActive]);
 
+  // E7d : si le focus était dans la grille et que sa cellule a disparu avec la colonne, il passe à la cellule active.
+  useLayoutEffect(() => {
+    const grid = scrollRef.current;
+    if (!hadFocus.current || grid === null || grid.contains(document.activeElement)) return;
+    focusActive();
+  }, [columnKey, focusActive]);
+  const notifyActive = useStableCallback((position: GridPosition) => {
+    onActiveCellChange?.(position);
+  });
+  useEffect(() => {
+    if (remapped !== null) notifyActive(remapped);
+  }, [remapped, notifyActive]);
+
   const scrollToRow = (row: number) => {
     const element = scrollRef.current;
     if (element === null || row < 0) return;
@@ -124,6 +166,18 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
     focusPending.current = true;
     setActive(next);
     onActiveCellChange?.(next);
+  });
+  const headerWidth = (index: number) => {
+    const measured = scrollRef.current?.querySelector<HTMLElement>(`[data-cell="-1:${String(index)}"]`)?.getBoundingClientRect().width ?? 0;
+    return measured > 0 ? Math.round(measured) : (columns[index]?.width ?? MIN_COLUMN_WIDTH);
+  };
+  const resizeColumn = useStableCallback((index: number, width: number, phase: "move" | "end") => {
+    const column = columns[index];
+    if (column !== undefined) onColumnResize?.({ columnId: column.id, width, phase });
+  });
+  const resetColumnWidth = useStableCallback((index: number) => {
+    const column = columns[index];
+    if (column !== undefined) onColumnResize?.({ columnId: column.id, width: null, phase: "reset" });
   });
   const onFocusCell = useStableCallback((row: number, column: number) => {
     if (row === activeRow && column === activeColumn) return;
@@ -244,6 +298,13 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
       toggleEvery();
       return;
     }
+    // E7d : Ctrl + Maj + flèche gauche ou droite sur un en-tête = redimensionner la colonne d'un pas.
+    if (onColumnResize !== undefined && position.row === -1 && position.column >= 0 && ctrl && shiftKey && (key === "ArrowLeft" || key === "ArrowRight")) {
+      consume();
+      const column = columns[position.column];
+      if (column !== undefined) onColumnResize({ columnId: column.id, width: headerWidth(position.column) + (key === "ArrowRight" ? RESIZE_STEP : -RESIZE_STEP), phase: "key" });
+      return;
+    }
     if (position.row === -1) {
       if (altKey && key === "ArrowDown" && position.column >= 0) {
         consume();
@@ -277,7 +338,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
   return (
     <div className={cn("flex h-128 min-h-0 flex-col gap-2", className)}>
       <Toolbar
-        columns={columns}
+        columns={queryColumns}
         filters={query.filters}
         language={language}
         onRemove={(index) => {
@@ -303,6 +364,14 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
           aria-multiselectable={selectable ? true : undefined}
           aria-busy={loading}
           onKeyDown={onKeyDown}
+          onFocus={() => {
+            hadFocus.current = true;
+          }}
+          onBlur={(event) => {
+            // Un élément retiré du DOM (colonne masquée) ne compte pas comme une perte de focus voulue.
+            const inside = event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget);
+            if (event.target instanceof Node && event.target.isConnected && !inside) hadFocus.current = false;
+          }}
           onCopy={edit.onCopy}
           onPaste={edit.onPaste}
           onMouseDown={edit.onMouseDown}
@@ -324,6 +393,8 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
             onOpenFilter={openFilter}
             onToggleAll={toggleEvery}
             onFocusCell={onFocusCell}
+            frozen={frozenOffsets}
+            {...(onColumnResize === undefined ? {} : { onResize: resizeColumn, onResetWidth: resetColumnWidth })}
           />
           <div
             role="rowgroup"
@@ -355,6 +426,7 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
                   rangeFrom={edit.rowSpan(index)?.[0] ?? -1}
                   rangeTo={edit.rowSpan(index)?.[1] ?? -2}
                   cellSelection={edit.cellSelection}
+                  frozen={frozenOffsets}
                 />
               );
             })}
