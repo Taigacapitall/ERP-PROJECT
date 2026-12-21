@@ -200,6 +200,21 @@ describe("connexion", () => {
     expect(await screen.findByText(fr.shell.connection.online)).toBeDefined();
   });
 
+  it("reprend l'état hors ligne de navigator dès son montage", async () => {
+    const descriptor = Object.getOwnPropertyDescriptor(window.navigator, "onLine");
+    Object.defineProperty(window.navigator, "onLine", { configurable: true, value: false });
+    try {
+      renderApp(server.api, "/", "fr", testRoutes());
+      expect(await screen.findByText(fr.shell.connection.offline)).toBeDefined();
+    } finally {
+      if (descriptor) {
+        Object.defineProperty(window.navigator, "onLine", descriptor);
+      } else {
+        Object.defineProperty(window.navigator, "onLine", { configurable: true, value: true });
+      }
+    }
+  });
+
   it("une réponse du serveur, même en erreur, vaut « joignable »", async () => {
     server.api.on("GET", NAVIGATION, problem(409, "version_conflict"));
     const services = renderApp(server.api, "/", "fr", testRoutes());

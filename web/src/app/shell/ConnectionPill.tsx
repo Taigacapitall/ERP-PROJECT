@@ -4,6 +4,22 @@ import { useTranslation } from "react-i18next";
 import { useApi } from "@/app/api-context";
 import { cn } from "@/lib/utils";
 
+function subscribeToBrowserConnection(listener: () => void) {
+  if (typeof window === "undefined") {
+    return () => undefined;
+  }
+  window.addEventListener("online", listener);
+  window.addEventListener("offline", listener);
+  return () => {
+    window.removeEventListener("online", listener);
+    window.removeEventListener("offline", listener);
+  };
+}
+
+function getBrowserConnection() {
+  return typeof navigator === "undefined" || navigator.onLine;
+}
+
 /**
  * État de la connexion : « En ligne » ou « Connexion perdue ». Style ET libellé (jamais la couleur seule) : la
  * perte est en pointillé. Elle vient des réponses réelles du serveur et des événements du navigateur, pas d'un sondage.
@@ -11,8 +27,11 @@ import { cn } from "@/lib/utils";
 export function ConnectionPill() {
   const { t } = useTranslation();
   const { connection } = useApi();
-  const reachable = useSyncExternalStore(connection.subscribe, connection.get, () => true);
+  const apiReachable = useSyncExternalStore(connection.subscribe, connection.get, () => true);
+  const browserReachable = useSyncExternalStore(subscribeToBrowserConnection, getBrowserConnection, () => true);
+  const reachable = apiReachable && browserReachable;
   useEffect(() => {
+    connection.set(getBrowserConnection());
     const online = () => {
       connection.set(true);
     };
