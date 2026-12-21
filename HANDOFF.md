@@ -459,6 +459,19 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - **Mesures** : Vitest 40 fichiers / 575 tests, 0 échec (base E7b : 35 / 461). Bundle JS 601,80 kB (base 596,96, soit les seuls textes : aucun écran n'importe encore le composant). Playwright : non exécuté.
 <!-- E7C-END -->
 
+<!-- E7D-BEGIN -->
+## E7d — Colonnes, vues enregistrées, export (20/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_e7d_delivery.zip`, non commité.** Branche `feature/e7d-colonnes-vues-export`. Décision : addendum `docs/adr/ADR-028-ADDENDUM-E7D.md`. Rapport : `RAPPORT_E7D.md` (arbitrages A-01…, API publique, ce qui reste à prouver). Clôt E7 (E7a à E7d).
+
+- **Code** : `web/src/components/data-table/columns/` (`state.ts` pur : largeurs, masquage, figement, plan des colonnes affichées ; `remap.ts`, `hidden.ts`, `use-resize.ts`, `ColumnsMenu.tsx`), `views/` (`model.ts` et `validate.ts` purs ; `boot.ts`, `local-store.ts`, `ViewsMenu.tsx`), `export/` (`csv.ts`, `filename.ts` purs ; `download.ts`, `use-export.ts`, `ExportMenu.tsx`), `ManagedDataTable.tsx`. Fichiers existants touchés : `DataTable.tsx` (+77 −5), `grid/GridHeader.tsx`, `grid/GridRow.tsx`, `grid/types.ts`, `grid/ShortcutsDialog.tsx`, `grid/icons.tsx`, `index.ts`, `i18n/locales/fr.ts` et `en.ts` (clés ajoutées seulement).
+- **API publique ajoutée** : composant `ManagedDataTable` (props de `DataTable` sauf `defaultSort`/`defaultFilters`/`onQueryChange` redéfinies, plus `columns` (déclarées, tableau STABLE, `hideable: false` pour une colonne non masquable), `tableId`, `scope: { entreprise, utilisateur } | null`, `store`, `onExport`, `exportFormats`, `exportName`, `maxViews`) ; types `ViewStore`, `SavedView`, `ViewsDocument`, `Retention`, `ExportRequest`, `ExportHandler`, `ExportOutcome` ; constantes `MAX_FROZEN_COLUMNS` (3), `MIN_RESIZE_WIDTH` (60), `MAX_RESIZE_WIDTH` (600), `MAX_VIEWS_PER_TABLE` (20) ; `createLocalViewStore`, `sessionViewStore`. `DataTable` : props facultatives `hiddenColumns`, `frozenOffsets`, `onColumnResize`.
+- **Pour E4 (liste des clients)** : (1) **attendre le premier `onQueryChange`** avant la première requête (il porte la vue par défaut) ; (2) passer `scope` depuis la session (jamais depuis une saisie) ; (3) fournir `onExport(demande, signal)` qui traduit `colonnes`, `tri`, `filtres` en paramètres de l'endpoint (`GET /invoices/export.csv` n'accepte ni D3 ni tri) et renvoie `{ ok: true, file }` ou `{ ok: false, code }` ; `.xlsx` seulement quand D8 lot B existera ; (4) **à la déconnexion et à l'expiration de session**, appeler `sessionViewStore.clear({ entreprise, utilisateur })` (point ouvert, hors du composant) ; (5) déclarer `columns` en constante ou `useMemo`.
+- **Pour D8 lot B** : l'endpoint `.xlsx` reçoit la même demande ; le composant n'a aucune URL.
+- **Points à décider / prouver** : ouverture du CSV client dans Excel ; mesure 10 000 lignes et redimensionnement en navigateur réel (Playwright **non exécuté** : aucun écran d'E4 fusionné) ; focus quand le navigateur retire la cellule active ; Ctrl + Maj + flèches dans Firefox, Edge, Safari ; test d'un `sessionStorage` désactivé par stratégie d'entreprise.
+- **Mesures** : Vitest 51 fichiers / 781 tests, 0 échec (base E7c : 40 / 575). Bundle JS 608,95 kB (base 601,80 : les seuls textes FR/EN, aucun écran n'importe encore le composant). `tsc`, `eslint --max-warnings 0`, `theme:check`, `api:check`, build reproductible OK. Aucune dépendance ajoutée.
+<!-- E7D-END -->
+
 <!-- D8A-BEGIN -->
 ### D8 lot A — contrats de réponse de l'API (ADR-029)
 

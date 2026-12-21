@@ -54,6 +54,14 @@ export interface GridPosition {
   readonly column: number;
 }
 
+/** E7d : demande de largeur pour une colonne. `width: null` = retour à la largeur déclarée (double clic sur la poignée). */
+export interface ColumnResize {
+  readonly columnId: string;
+  readonly width: number | null;
+  /** `move` : en cours de glissement ; `end` : fin du glissement ; `key` : un pas au clavier ; `reset` : retour au défaut. */
+  readonly phase: "move" | "end" | "key" | "reset";
+}
+
 export interface DataTableProps<Row> extends EditProps<Row> {
   /** Nom accessible de la grille. */
   readonly label: string;
@@ -75,6 +83,15 @@ export interface DataTableProps<Row> extends EditProps<Row> {
   /** Curseur de la page suivante, utilisé seulement pour ne demander qu'une fois par curseur. */
   readonly cursor?: string | null;
   readonly onLoadMore?: () => void;
+  /**
+   * E7d : colonnes retirées de l'affichage dont le tri et les filtres RESTENT actifs (le tableau `columns` ne contient
+   * que les colonnes AFFICHÉES). Elles ne servent qu'au calcul local et à l'affichage des filtres actifs.
+   */
+  readonly hiddenColumns?: readonly GridColumn<Row>[];
+  /** E7d : décalage gauche (px) des premières colonnes de `columns`, figées ; la case de sélection n'est pas comptée. */
+  readonly frozenOffsets?: readonly number[];
+  /** E7d : sa présence active les poignées de redimensionnement et Ctrl + Maj + flèches sur un en-tête. */
+  readonly onColumnResize?: (change: ColumnResize) => void;
   readonly selectable?: boolean;
   readonly selection?: ReadonlySet<string>;
   readonly onSelectionChange?: (selection: ReadonlySet<string>) => void;

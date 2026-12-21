@@ -10,7 +10,7 @@ import type { EditorHandlers, EditView } from "../edit/notice";
 import { displayCell } from "./display";
 import { setBox, px } from "./geometry";
 import { WarningIcon } from "./icons";
-import { ROW_HEIGHT } from "./metrics";
+import { ROW_HEIGHT, SELECT_WIDTH } from "./metrics";
 import type { GridColumn } from "./types";
 
 interface Props<Row> {
@@ -34,15 +34,18 @@ interface Props<Row> {
   readonly rangeFrom: number;
   readonly rangeTo: number;
   readonly cellSelection: boolean;
+  /** E7d : décalages des colonnes figées (les premières colonnes). */
+  readonly frozen: readonly number[];
 }
 
 const CELL = cn("flex min-w-0 items-center px-3 text-t-tableau");
 
 function GridRowView<Row>(props: Props<Row>) {
   const { row, rowIndex, selected, selectable, activeColumn, columns, language, template, minWidth } = props;
-  const { onFocusCell, onToggle, editing, editor, rangeFrom, rangeTo, cellSelection } = props;
+  const { onFocusCell, onToggle, editing, editor, rangeFrom, rangeTo, cellSelection, frozen } = props;
   const { t } = useTranslation();
   const offset = selectable ? 2 : 1;
+  const base = selectable ? SELECT_WIDTH : 0;
   return (
     <div
       role="row"
@@ -66,7 +69,8 @@ function GridRowView<Row>(props: Props<Row>) {
           onFocus={() => {
             onFocusCell(rowIndex, -1);
           }}
-          className={cn(CELL, "justify-center")}
+          ref={frozen.length > 0 ? (node) => { setBox(node, { left: px(0) }); } : undefined}
+          className={cn(CELL, "justify-center", frozen.length > 0 && "sticky", frozen.length > 0 && (selected ? "bg-selection-fond" : "bg-surface"))}
         >
           <input
             type="checkbox"
@@ -85,6 +89,7 @@ function GridRowView<Row>(props: Props<Row>) {
         const content = column.cell?.({ row, rowIndex, column, value: display.value, text: display.text, language }) ?? display.text;
         const editorHere = editing?.column === index ? editing : null;
         const inRange = index >= rangeFrom && index <= rangeTo;
+        const stuck = index < frozen.length;
         return (
           <div
             key={column.id}
@@ -94,11 +99,20 @@ function GridRowView<Row>(props: Props<Row>) {
             aria-selected={cellSelection ? inRange : undefined}
             data-edit={editorHere === null ? undefined : editorHere.sending ? "sending" : editorHere.problem === null ? "editing" : "problem"}
             data-cell={`${String(rowIndex)}:${String(index)}`}
+            ref={stuck ? (node) => { setBox(node, { left: px(base + (frozen[index] ?? 0)) }); } : undefined}
             tabIndex={activeColumn === index ? 0 : -1}
             onFocus={() => {
               onFocusCell(rowIndex, index);
             }}
-            className={cn(CELL, "gap-1 truncate", display.numeric && "justify-end tabular-nums", inRange && "bg-selection-fond underline decoration-dotted")}
+            className={cn(
+              CELL,
+              "gap-1 truncate",
+              display.numeric && "justify-end tabular-nums",
+              stuck && "sticky",
+              stuck && (selected ? "bg-selection-fond" : "bg-surface"),
+              index === frozen.length - 1 && "border-r border-filet",
+              inRange && "bg-selection-fond underline decoration-dotted",
+            )}
           >
             {editorHere === null ? content : <CellEditor column={column} rowIndex={rowIndex} view={editorHere} handlers={editor} />}
             {editorHere === null && display.invalid && (

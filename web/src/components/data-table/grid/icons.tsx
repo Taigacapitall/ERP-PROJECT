@@ -57,3 +57,11 @@ export const WarningIcon = (props: IconProps) => (
     <path d="M8 6.5v3m0 1.8v.1" />
   </Frame>
 );
+
+export function CheckIcon(props: IconProps) {
+  return (
+    <Frame {...props}>
+      <path d="M3 8.5l3.2 3L13 4.5" />
+    </Frame>
+  );
+}
