@@ -33,3 +33,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [028](ADR-028.md) | Tableau de données : noyau TypeScript pur, découpage d'E7 ; grille (addendums E7b, E7c, E7d) | briques E7a, E7b, E7c, E7d | proposé |
 | [029](ADR-029.md) | Contrats de réponse de l'API : modèles stricts déclarés par `responses=`, prouvés par des tests de contrat | « Avant E4 », fiche D8 (lot A) | proposé |
 | [030](ADR-030.md) | Export `.xlsx` des factures : classeur typé fabriqué à partir du CSV de Ventes, texte jamais interprété | fiche D8 (lot B), D8_EXPORT_XLSX | proposé |
+| [031](ADR-031.md) | Écrans Ventes : routes de lecture additives et couche de données front | brique E4 (lot a) | proposé |

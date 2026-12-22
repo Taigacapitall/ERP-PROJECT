@@ -60,7 +60,9 @@ from vorpal.plateforme.api.schemas.invoices import (
     CustomerStatementOut,
     InvoiceOut,
     InvoicePage,
+    InvoiceSummaryList,
     InvoiceViewOut,
+    TaxGroupList,
     UnpaidInvoicePage,
 )
 from vorpal.plateforme.api.schemas.orders import OrderOut, OrderPage
@@ -192,6 +194,10 @@ class SalesApiPort(Protocol):
     def invoice_pdf(self, actor: Any, invoice_id: str, *, as_of: date | None) -> Any: ...
 
     def quote_pdf(self, actor: Any, quote_id: str) -> Any: ...
+
+    def invoice_summaries(self, actor: Any, ids: Any, *, as_of: date | None) -> list[Any]: ...
+
+    def tax_groups(self, actor: Any) -> list[Any]: ...
 
     def invoices_csv(self, actor: Any, *, customer_id: str | None, status: str | None,
                      invoice_type: str | None, unpaid_only: bool, date_from: date | None,
@@ -1101,6 +1107,29 @@ def cancel_payment(
         return StoredResponse(200, jsonable(payment), _headers(meta.version))
 
     return _run(access, services, idem, operation)
+
+
+# ====================================================================== résumés et taxes (E4a)
+MAX_SUMMARY_IDS = 50
+
+
+@router.get("/invoice-summaries", responses=contract(InvoiceSummaryList))
+def invoice_summaries(
+    access: Annotated[Access, Depends(VIEW)],
+    ids: Annotated[list[str] | None, Query(alias="id")] = None,
+    as_of: Annotated[date | None, Query()] = None,
+) -> Response:
+    unique = list(dict.fromkeys(ids or []))
+    if not 1 <= len(unique) <= MAX_SUMMARY_IDS or any(not 1 <= len(i) <= 64 for i in unique):
+        raise ApiError(422, "invalid_query", "Indiquez de 1 à 50 identifiants de 64 caractères au plus.")
+    items = sales_api(access).invoice_summaries(access.user, unique, as_of=as_of)
+    return JSONResponse(content={"items": [jsonable(item) for item in items]})
+
+
+@router.get("/tax-groups", responses=contract(TaxGroupList))
+def tax_groups(access: Annotated[Access, Depends(VIEW)]) -> Response:
+    items = sales_api(access).tax_groups(access.user)
+    return JSONResponse(content={"items": [jsonable(item) for item in items]})
 
 
 # ====================================================================== impayes

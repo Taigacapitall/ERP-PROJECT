@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
@@ -69,6 +70,19 @@ class InvoiceQueryService(ApplicationService):
             if invoice is None:
                 raise SalesValidationError(f"Facture '{invoice_id}' introuvable.")
             return self._view(uow, invoice, as_of or self._today())
+
+    def ensure_can_view(self, actor: User) -> None:
+        self._require(actor, PERM_VIEW)
+
+    def get_invoices(
+        self, actor: User, invoice_ids: Sequence[str], *, as_of: date | None = None
+    ) -> list[InvoiceView]:
+        """Vues d'un lot borné (E4a), une seule unité de travail ; les identifiants inconnus sont ignorés."""
+        self._require(actor, PERM_VIEW)
+        day = as_of or self._today()
+        with self._deps.uow_factory() as uow:
+            found = (uow.invoices.get(invoice_id) for invoice_id in invoice_ids)
+            return [self._view(uow, invoice, day) for invoice in found if invoice is not None]
 
     def list_invoices(
         self,

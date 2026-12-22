@@ -11,6 +11,7 @@ from typing import Literal
 
 from vorpal.plateforme.api.schemas.base import (
     CurrencyCode,
+    DecimalStr,
     IsoDate,
     IsoDateTimeUtc,
     MoneyOut,
@@ -120,17 +121,53 @@ class CustomerStatementOut(ResponseModel):
     totals: dict[CurrencyCode, CurrencyTotalsOut]
 
 
+#: ``display_state`` décidé par la façade Ventes (E4a).
+DisplayStateCode = Literal["draft", "issued", "paid", "overdue", "cancelled", "credit_note", "rejected"]
+
+
+class InvoiceSummaryOut(ResponseModel):
+    id: str
+    customer_id: str
+    customer_name: str
+    display_state: DisplayStateCode
+    label: str
+    credited: MoneyOut
+    paid: MoneyOut
+    net_due: MoneyOut
+    days_overdue: int
+
+
+class InvoiceSummaryList(ResponseModel):
+    items: list[InvoiceSummaryOut]
+
+
+class TaxGroupOut(ResponseModel):
+    code: str
+    label: str
+    vat_rate: DecimalStr
+    is_out_of_scope: bool
+
+
+class TaxGroupList(ResponseModel):
+    items: list[TaxGroupOut]
+
+
 __all__ = [
     "CurrencyTotalsOut",
     "CustomerStatementOut",
+    "DisplayStateCode",
     "FiscalStampOut",
     "InvoiceLineOut",
     "InvoiceListItem",
     "InvoiceOut",
     "InvoicePage",
     "InvoiceStatusCode",
+    "InvoiceSummaryList",
+    "InvoiceSummaryOut",
     "InvoiceTypeCode",
     "InvoiceViewOut",
+    "TaxGroupList",
+    "TaxGroupOut",
     "UnpaidInvoiceListItem",
     "UnpaidInvoiceOut",
     "UnpaidInvoicePage",

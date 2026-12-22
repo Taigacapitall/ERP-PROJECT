@@ -1674,6 +1674,83 @@
         "title": "InvoicePage",
         "type": "object"
       },
+      "InvoiceSummaryList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InvoiceSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "InvoiceSummaryList",
+        "type": "object"
+      },
+      "InvoiceSummaryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "credited": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "customer_id": {
+            "title": "Customer Id",
+            "type": "string"
+          },
+          "customer_name": {
+            "title": "Customer Name",
+            "type": "string"
+          },
+          "days_overdue": {
+            "title": "Days Overdue",
+            "type": "integer"
+          },
+          "display_state": {
+            "enum": [
+              "draft",
+              "issued",
+              "paid",
+              "overdue",
+              "cancelled",
+              "credit_note",
+              "rejected"
+            ],
+            "title": "Display State",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "net_due": {
+            "$ref": "#/components/schemas/MoneyOut"
+          },
+          "paid": {
+            "$ref": "#/components/schemas/MoneyOut"
+          }
+        },
+        "required": [
+          "id",
+          "customer_id",
+          "customer_name",
+          "display_state",
+          "label",
+          "credited",
+          "paid",
+          "net_due",
+          "days_overdue"
+        ],
+        "title": "InvoiceSummaryOut",
+        "type": "object"
+      },
       "InvoiceViewOut": {
         "additionalProperties": false,
         "description": "``GET /invoices/{id}`` : la facture et ses montants calculés (avoirs, encaissements, solde net).",
@@ -3906,6 +3983,54 @@
         "title": "SubscriptionOut",
         "type": "object"
       },
+      "TaxGroupList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TaxGroupOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "TaxGroupList",
+        "type": "object"
+      },
+      "TaxGroupOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "is_out_of_scope": {
+            "title": "Is Out Of Scope",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "vat_rate": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Vat Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "vat_rate",
+          "is_out_of_scope"
+        ],
+        "title": "TaxGroupOut",
+        "type": "object"
+      },
       "UnpaidInvoiceListItem": {
         "additionalProperties": false,
         "properties": {
@@ -5814,6 +5939,135 @@
           }
         },
         "summary": "Customer Statement",
+        "tags": [
+          "Ventes"
+        ]
+      }
+    },
+    "/api/v1/invoice-summaries": {
+      "get": {
+        "operationId": "invoice_summaries_api_v1_invoice_summaries_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "as_of",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "As Of"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InvoiceSummaryList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Authentification requise ou identifiants invalides."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Accès refusé (permission manquante, entreprise suspendue...)."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Ressource introuvable."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Trop de requêtes ou de tentatives (voir l'en-tête Retry-After)."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Erreur interne (le détail est dans les journaux, retrouvable par request_id)."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service temporairement indisponible."
+          }
+        },
+        "summary": "Invoice Summaries",
         "tags": [
           "Ventes"
         ]
@@ -10176,6 +10430,97 @@
         "summary": "Abonnement de l'entreprise de la session",
         "tags": [
           "Abonnement"
+        ]
+      }
+    },
+    "/api/v1/tax-groups": {
+      "get": {
+        "operationId": "tax_groups_api_v1_tax_groups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxGroupList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Authentification requise ou identifiants invalides."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Accès refusé (permission manquante, entreprise suspendue...)."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Ressource introuvable."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Trop de requêtes ou de tentatives (voir l'en-tête Retry-After)."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Erreur interne (le détail est dans les journaux, retrouvable par request_id)."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service temporairement indisponible."
+          }
+        },
+        "summary": "Tax Groups",
+        "tags": [
+          "Ventes"
         ]
       }
     },

@@ -234,6 +234,8 @@ def drive_ventes(admin: Recorder) -> None:
     )
     admin.post(f"/payments/{fixed_id(40)}/cancel", headers=_if_match(allocated), expect=200)
     admin.get("/unpaid-invoices", expect=200)
+    admin.get("/invoice-summaries", params={"id": [open_invoice]}, expect=200)
+    admin.get("/tax-groups", expect=200)
     admin.get(f"/customers/{cid}/statement", expect=200)
 
 
