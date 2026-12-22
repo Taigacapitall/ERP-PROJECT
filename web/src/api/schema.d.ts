@@ -223,6 +223,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/invoice-summaries": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Invoice Summaries */
+        get: operations["invoice_summaries_api_v1_invoice_summaries_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoices": {
         parameters: {
             query?: never;
@@ -719,6 +736,23 @@ export interface paths {
          * @description Statut effectif (aujourd'hui, jour UTC), échéance, fin de la grâce et rappel (15 puis 7 jours). En lecture seule (`grace`), toute écriture est refusée (403 `subscription_read_only`) ; suspendu ou résilié : 403 `company_suspended`.
          */
         get: operations["get_subscription_api_v1_subscription_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/tax-groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Tax Groups */
+        get: operations["tax_groups_api_v1_tax_groups_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1396,6 +1430,32 @@ export interface components {
             items: components["schemas"]["InvoiceListItem"][];
             /** Next Cursor */
             next_cursor: string | null;
+        };
+        /** InvoiceSummaryList */
+        InvoiceSummaryList: {
+            /** Items */
+            items: components["schemas"]["InvoiceSummaryOut"][];
+        };
+        /** InvoiceSummaryOut */
+        InvoiceSummaryOut: {
+            credited: components["schemas"]["MoneyOut"];
+            /** Customer Id */
+            customer_id: string;
+            /** Customer Name */
+            customer_name: string;
+            /** Days Overdue */
+            days_overdue: number;
+            /**
+             * Display State
+             * @enum {string}
+             */
+            display_state: "draft" | "issued" | "paid" | "overdue" | "cancelled" | "credit_note" | "rejected";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            net_due: components["schemas"]["MoneyOut"];
+            paid: components["schemas"]["MoneyOut"];
         };
         /**
          * InvoiceViewOut
@@ -2216,6 +2276,25 @@ export interface components {
             statut_stocke: "essai" | "actif" | "grace" | "suspendu" | "resilie";
             /** Suivi Enregistre */
             suivi_enregistre: boolean;
+        };
+        /** TaxGroupList */
+        TaxGroupList: {
+            /** Items */
+            items: components["schemas"]["TaxGroupOut"][];
+        };
+        /** TaxGroupOut */
+        TaxGroupOut: {
+            /** Code */
+            code: string;
+            /** Is Out Of Scope */
+            is_out_of_scope: boolean;
+            /** Label */
+            label: string;
+            /**
+             * Vat Rate
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            vat_rate: string;
         };
         /** UnpaidInvoiceListItem */
         UnpaidInvoiceListItem: {
@@ -3664,6 +3743,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerStatementOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    invoice_summaries_api_v1_invoice_summaries_get: {
+        parameters: {
+            query?: {
+                id?: string[] | null;
+                as_of?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceSummaryList"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */
@@ -7055,6 +7220,89 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SubscriptionOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    tax_groups_api_v1_tax_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaxGroupList"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */

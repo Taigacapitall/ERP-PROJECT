@@ -82,3 +82,15 @@ entreprise suspendue ; 503 PDF indisponible. Codes de domaine stables : `sales_n
   avec les réglages par défaut, sans routeur (ni authentification D2, ni Ventes). Le fichier reste donc
   inchangé par D5 (`python scripts/export_openapi.py --check` doit réussir). Publier le contrat Ventes dans
   l'instantané suppose de composer les routeurs dans ce script (brique P6/E1).
+
+## Résumés de factures et groupes de taxe (E4a)
+
+`GET /api/v1/invoice-summaries?id=…&id=…&as_of=` (`ventes.view`) : 1 à 50 identifiants distincts
+(sinon 422 `invalid_query`), 64 caractères au plus. Les identifiants inconnus, supprimés ou d'une autre
+entreprise sont absents. Réponse `{items:[{id, customer_id, customer_name, display_state, label, credited,
+paid, net_due, days_overdue}]}`.
+
+`display_state`, première condition vraie : `draft`, `rejected`, `credit_note`, `cancelled`,
+`paid` (solde net <= 0), `overdue` (jours de retard > 0), `issued`.
+
+`GET /api/v1/tax-groups` (`ventes.view`) : `{items:[{code, label, vat_rate, is_out_of_scope}]}`.

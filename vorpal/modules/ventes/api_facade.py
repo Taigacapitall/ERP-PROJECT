@@ -29,6 +29,7 @@ from typing import Any
 
 from vorpal.core import Currency, Money, User
 from vorpal.core.errors import ExternalServiceError
+from vorpal.modules.ventes.api_summaries import InvoiceSummary, TaxGroupInfo, summarize
 from vorpal.modules.ventes.domain.customers import ContactPerson, Customer
 from vorpal.modules.ventes.domain.errors import (
     SalesConflictError,
@@ -473,6 +474,23 @@ class SalesApi:
     def invoice_view(self, actor: User, invoice_id: str, *, as_of: date | None) -> InvoiceView:
         self.get_versioned("invoices", invoice_id)
         return self._invoice_queries.get_invoice(actor, invoice_id, as_of=as_of)
+
+    # ------------------------------------------------------------------ résumés et taxes (E4a)
+    def invoice_summaries(
+        self, actor: User, ids: Sequence[str], *, as_of: date | None
+    ) -> list[InvoiceSummary]:
+        """Résumés des factures vivantes du lot ; les identifiants inconnus sont absents."""
+        self._invoice_queries.ensure_can_view(actor)
+        port = self._ports["invoices"]
+        alive = [invoice_id for invoice_id in ids if port.get_versioned(invoice_id) is not None]
+        views = self._invoice_queries.get_invoices(actor, alive, as_of=as_of)
+        return [summarize(view) for view in views]
+
+    def tax_groups(self, actor: User) -> list[TaxGroupInfo]:
+        self._invoice_queries.ensure_can_view(actor)
+        return [
+            TaxGroupInfo(g.code, g.label, g.vat_rate, g.is_out_of_scope) for g in self._settings.tax_groups
+        ]
 
     # ------------------------------------------------------------------ paiements
     def record_payment(

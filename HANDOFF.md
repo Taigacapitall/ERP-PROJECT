@@ -520,3 +520,12 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - **Pour E7d** : le bouton « Exporter .xlsx » peut appeler cette route ; le client généré porte `export_invoices_xlsx_*`.
 - **Statut** : lot B livré, non commité. D8 est complet après validation de Josh.
 <!-- D8B-END -->
+
+<!-- E4A-BEGIN -->
+## E4a — routes additives et couche de données front (ADR-031)
+
+- État : livré et validé (verify_e4a.sh vert, PostgreSQL compris). Aucun écran ; `SCREENS` inchangé.
+- Chiffres : pytest 3256 réussis et 8 ignorés ; mypy 278 fichiers ; Vitest 806 tests dans 55 fichiers.
+- Pour le lot suivant : `web/src/features/ventes/index.ts` ; contrat en section h de `RAPPORT_E4a.md`.
+  À faire en E4b : `testTimeout` 15 000 ms ; `sessionViewStore.clear` à la déconnexion (C-12).
+<!-- E4A-END -->

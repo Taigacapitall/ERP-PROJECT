@@ -1,3 +1,4 @@
+import { enVentes, enVentesErrors } from "./ventes.en";
 import type { Translation } from "./fr";
 
 export const en: Translation = {
@@ -173,6 +174,7 @@ export const en: Translation = {
     unknown: "An unexpected error occurred.",
     reference: "Reference for support: {{requestId}}",
     codes: {
+      ...enVentesErrors,
       cache_closed: "The server is restarting. Try again shortly.",
       cache_saturated: "The server is very busy. Try again shortly.",
       company_not_provisionable: "This company cannot be opened right now.",
@@ -260,6 +262,7 @@ export const en: Translation = {
       version_conflict: "Someone changed this item. Reload it before continuing.",
     },
   },
+  ventes: enVentes,
   dataTable: {
     empty: "No rows to show.",
     emptyFiltered: "No row matches the filters.",

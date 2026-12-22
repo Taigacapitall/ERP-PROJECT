@@ -1,3 +1,5 @@
+import { frVentes, frVentesErrors } from "./ventes.fr";
+
 export const fr = {
   app: {
     title: "Vorpal Business Management",
@@ -171,6 +173,7 @@ export const fr = {
     unknown: "Une erreur inattendue est survenue.",
     reference: "Référence à communiquer au support : {{requestId}}",
     codes: {
+      ...frVentesErrors,
       cache_closed: "Le serveur redémarre. Réessayez dans un instant.",
       cache_saturated: "Le serveur est très sollicité. Réessayez dans un instant.",
       company_not_provisionable: "Cette entreprise ne peut pas être ouverte pour le moment.",
@@ -258,6 +261,7 @@ export const fr = {
       version_conflict: "Quelqu’un a modifié cet élément. Rechargez-le avant de continuer.",
     },
   },
+  ventes: frVentes,
   dataTable: {
     empty: "Aucune ligne à afficher.",
     emptyFiltered: "Aucune ligne ne correspond aux filtres.",
