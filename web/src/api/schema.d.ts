@@ -223,6 +223,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Analyser un fichier à importer
+         * @description Lit un fichier .xlsx, .xlsm ou .csv (10 Mo et 50 000 lignes au plus) et rend ses feuilles, en-têtes, 20 premières lignes, nombres de lignes et avertissements. Rien n'est écrit ni conservé.
+         */
+        post: operations["inspect_route_api_v1_imports_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoice-summaries": {
         parameters: {
             query?: never;
@@ -1268,6 +1288,39 @@ export interface components {
              * @constant
              */
             status: "ok";
+        };
+        /** ImportInspectionOut */
+        ImportInspectionOut: {
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "xlsx" | "xlsm" | "csv";
+            /** Sheets */
+            sheets: components["schemas"]["ImportSheetOut"][];
+            /** Warnings */
+            warnings: components["schemas"]["ImportWarningOut"][];
+        };
+        /** ImportSheetOut */
+        ImportSheetOut: {
+            /** Headers */
+            headers: string[];
+            /** Name */
+            name: string;
+            /** Preview Rows */
+            preview_rows: string[][];
+            /** Row Count */
+            row_count: number;
+        };
+        /** ImportWarningOut */
+        ImportWarningOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "macros_ignored" | "formulas_without_value" | "formula_errors" | "precision_risk";
+            /** Message */
+            message: string;
         };
         /** InvoiceFromOrder */
         InvoiceFromOrder: {
@@ -3765,6 +3818,123 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    inspect_route_api_v1_imports_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportInspectionOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Envoi du fichier trop lent. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fichier trop volumineux (10 Mo au plus). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Type de fichier refusé. */
+            415: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -31,7 +31,7 @@ from tests.plateforme.api_world import (
 from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
-from vorpal.plateforme.api.routes import company, navigation, users
+from vorpal.plateforme.api.routes import company, imports, navigation, users
 from vorpal.plateforme.audit.changes import install_change_tracking
 
 BASE = "/api/v1"
@@ -48,7 +48,7 @@ def prepare_world(world: World) -> None:
 def full_app(world: World) -> FastAPI:
     """L'application protégée avec TOUS les routeurs de l'API (comme ``export_openapi_front.py``)."""
     return build_app(
-        world, ventes_router, users.router, company.router, navigation.router
+        world, ventes_router, users.router, company.router, navigation.router, imports.router
     )
 
 
@@ -270,6 +270,17 @@ def drive_platform(owner: Recorder, roles: dict[str, str]) -> None:
     on = owner.post(f"/users/{uid}/reactivate", headers=_if_match(off), expect=200)
     owner.post(f"/users/{uid}/reset-password", headers=_if_match(on), expect=200)
     owner.get("/changes", expect=200)
+    drive_imports(owner)
+
+
+def drive_imports(owner: Recorder) -> None:
+    """Analyse d'un fichier (H1) : corps multipart, rien n'est écrit."""
+    path = f"{BASE}/imports/inspect"
+    response = owner.client.post(
+        path, files={"file": ("essai.csv", b"a;b\n1;2\n")}, headers=csrf_headers(owner.csrf)
+    )
+    owner._sink.append(Exchange("POST", path, response))
+    assert response.status_code == 200, response.text
 
 
 def drive_session(app: FastAPI, sink: list[Exchange]) -> None:
