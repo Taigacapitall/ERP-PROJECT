@@ -530,6 +530,17 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
   À faire en E4b : `testTimeout` 15 000 ms ; `sessionViewStore.clear` à la déconnexion (C-12).
 <!-- E4A-END -->
 
+<!-- H1-BEGIN -->
+## H1 — lecture sécurisée .xlsx, .xlsm, .csv (ADR-036)
+
+- **Fait** : `vorpal/plateforme/imports/` (bibliothèque pure) et `POST /api/v1/imports/inspect`. Aucune écriture,
+  aucune migration, aucun fichier de `vorpal/core` ni de `vorpal/modules` touché.
+- **Dépendances** : `defusedxml==0.7.1`, `python-multipart==0.0.36` (écart à la règle des 14 jours : voir ADR-036).
+- **Pour H2** : `read_file(data, filename, keep_rows=None)` ; contrat dans `RAPPORT_H1.md`.
+- **Reste** : écran d'import (H2 et suivants) ; limitation de débit ; essai avec de vrais fichiers Excel.
+- **Statut** : à valider par `verify_h1.sh`, non commité.
+<!-- H1-END -->
+
 <!-- E4B-BEGIN -->
 ## E4b : écrans Clients et Paiements
 

@@ -37,6 +37,7 @@ from tests.plateforme.api_world import (
 )
 from tests.plateforme.test_runtime import set_company
 from vorpal.plateforme.api.guards import RouteInfo, tenant_routes
+from vorpal.plateforme.api.routes import imports
 
 # Fixtures de api_world (rattachées par nom : pytest les trouve dans ce module).
 box = aw.box
@@ -48,6 +49,10 @@ PARAMS: dict[str, tuple[str, str]] = {"note_id": (NOTE_A, NOTE_B)}
 # Corps des requêtes non sûres, par (méthode, chemin).
 BODIES: dict[tuple[str, str], dict[str, Any]] = {("POST", "/api/v1/notes"): {"texte": "essai"}}
 FORBIDDEN_TEXTS = (TEXT_A, TEXT_B)
+# Corps multipart (H1) : l'analyse d'un fichier.
+FILES: dict[tuple[str, str], tuple[str, bytes]] = {
+    ("POST", "/api/v1/imports/inspect"): ("essai.csv", b"a;b\n1;2\n")
+}
 
 
 def fill(row: RouteInfo, side: int) -> str:
@@ -60,7 +65,9 @@ def fill(row: RouteInfo, side: int) -> str:
 
 def send(client: TestClient, row: RouteInfo, path: str, csrf: str | None = None) -> Any:
     kwargs: dict[str, Any] = {}
-    if row.method not in ("GET", "DELETE"):
+    if row.key in FILES:
+        kwargs["files"] = {"file": FILES[row.key]}
+    elif row.method not in ("GET", "DELETE"):
         assert row.key in BODIES, f"{row.label} : corps absent de BODIES (matrice d'isolation)"
         kwargs["json"] = BODIES[row.key]
     if csrf is not None:
@@ -74,21 +81,21 @@ def logged_in(app: FastAPI, email: str) -> tuple[TestClient, str]:
 
 
 def test_the_matrix_is_not_empty_and_covers_every_kind_of_guard(world: World) -> None:
-    rows = tenant_routes(build_app(world))
+    rows = tenant_routes(build_app(world, imports.router))
     assert len(rows) >= 3
     assert any(r.permissions for r in rows) and any(not r.permissions for r in rows)
     assert any(r.method == "POST" for r in rows) and any(r.path_params for r in rows)
 
 
 def test_every_tenant_route_refuses_anonymous_callers(world: World) -> None:
-    app = build_app(world)
+    app = build_app(world, imports.router)
     anonymous = new_client(app)
     for row in tenant_routes(app):
         assert_problem(send(anonymous, row, fill(row, 0)), 401, "session_required")
 
 
 def test_every_tenant_route_answers_the_owner_company_only(world: World) -> None:
-    app = build_app(world)
+    app = build_app(world, imports.router)
     for email, own, foreign in ((ADMIN_A, 0, 1), (ADMIN_B, 1, 0)):
         client, csrf = logged_in(app, email)
         for row in tenant_routes(app):
@@ -103,7 +110,7 @@ def test_every_tenant_route_answers_the_owner_company_only(world: World) -> None
 
 
 def test_every_permission_guarded_route_refuses_a_role_without_the_permission(world: World) -> None:
-    app = build_app(world)
+    app = build_app(world, imports.router)
     client, csrf = logged_in(app, NOBODY_A)
     checked = 0
     for row in tenant_routes(app):
@@ -117,7 +124,7 @@ def test_every_permission_guarded_route_refuses_a_role_without_the_permission(wo
 
 
 def test_every_tenant_route_refuses_a_suspended_company_and_spares_the_other(world: World) -> None:
-    app = build_app(world)
+    app = build_app(world, imports.router)
     a, csrf_a = logged_in(app, ADMIN_A)
     b, csrf_b = logged_in(app, ADMIN_B)
     set_company(world.control, world.company_b, statut="suspendue")

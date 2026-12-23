@@ -37,8 +37,11 @@ IF_MATCH_OPTIONAL: tuple[int, ...] = (400, 412)
 
 _DESCRIPTIONS: dict[int, str] = {
     400: "Requête mal formée : curseur ou en-tête (If-Match, Idempotency-Key) invalide.",
+    408: "Envoi du fichier trop lent.",
     409: "Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours).",
     410: "Curseur expiré : repartir d'une synchronisation complète.",
+    413: "Fichier trop volumineux (10 Mo au plus).",
+    415: "Type de fichier refusé.",
     412: "Version périmée (l'en-tête ETag de la réponse donne la version courante).",
     428: "En-tête If-Match obligatoire.",
 }
