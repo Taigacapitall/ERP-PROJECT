@@ -102,6 +102,10 @@ class Entreprise(ControlBase):
     rccm: Mapped[str | None] = mapped_column(String(64), nullable=True)
     adresse: Mapped[str | None] = mapped_column(String(500), nullable=True)
     version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    # C4 (migration 0007) : l'API répond 503 à l'entreprise pendant la mise à jour de sa base.
+    maintenance: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     cree_le: Mapped[datetime] = _created()
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
@@ -356,6 +360,36 @@ class Sauvegarde(ControlBase):
     )
     cree_le: Mapped[datetime] = _created()
     verifiee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class MigrationEntreprise(ControlBase):
+    """C4 : une étape de mise à jour de la base d'une entreprise (module par module)."""
+
+    __tablename__ = "tenant_migrations"
+    __table_args__ = (
+        CheckConstraint(
+            _in("statut", ("en_cours", "reussie", "inchangee", "echouee", "ignoree")),
+            name="ck_tenant_migrations_statut_valide",
+        ),
+        Index("ix_tenant_migrations_entreprise_id_debut_le", "entreprise_id", "debut_le"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    execution_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    entreprise_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("entreprises.id", name="fk_tenant_migrations_entreprise_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    module: Mapped[str] = mapped_column(String(128), nullable=False)
+    version_avant: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    version_apres: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    statut: Mapped[str] = mapped_column(String(20), nullable=False)
+    erreur: Mapped[str | None] = mapped_column(Text, nullable=True)
+    debut_le: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    fin_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class JournalControle(ControlBase):

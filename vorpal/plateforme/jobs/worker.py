@@ -19,6 +19,7 @@ import uuid
 from datetime import timedelta
 
 from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
 from vorpal.plateforme.jobs.context import (
     HandlerRegistry,
@@ -31,8 +32,11 @@ from vorpal.plateforme.jobs.queue import FailOutcome, Task, TaskQueue
 from vorpal.plateforme.jobs.scheduler import Scheduler
 from vorpal.plateforme.security.clock import Clock, utc_now
 from vorpal.plateforme.settings import ChangesSettings, JobsSettings
+from vorpal.plateforme.tenancy.maintenance import in_maintenance
 
 log = logging.getLogger("vorpal.jobs")
+
+MAINTENANCE_DELAY = timedelta(seconds=60)  # C4 : report d'une tâche d'entreprise en maintenance
 
 
 class Heartbeat:
@@ -111,10 +115,22 @@ class Worker:
 
     def run_once(self) -> bool:
         """Réserve et exécute UNE tâche. ``False`` : rien à faire, arrêt demandé, ou tâche rendue à la file."""
-        if self._stop.is_set():
+        while not self._stop.is_set():
+            task = self._queue.claim(self.worker_id, lease=self._settings.lease)
+            if task is None:
+                break
+            if not self._in_maintenance(task):
+                return self._execute(task)
+            # C4 : reportée (la suivante est prise tout de suite, les autres entreprises n'attendent pas).
+            self._queue.postpone(task.id, self.worker_id, delay=MAINTENANCE_DELAY)
+            log.info("tâche %s (%s) reportée : entreprise en maintenance", task.id, task.type)
+        return False
+
+    def _in_maintenance(self, task: Task) -> bool:
+        if task.entreprise_id is None:
             return False
-        task = self._queue.claim(self.worker_id, lease=self._settings.lease)
-        return False if task is None else self._execute(task)
+        with Session(self._control) as db:
+            return in_maintenance(db, task.entreprise_id)
 
     def _execute(self, task: Task) -> bool:
         handler = self._registry.get(task.type)

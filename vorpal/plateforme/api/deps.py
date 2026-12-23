@@ -34,6 +34,7 @@ from sqlalchemy.orm import Session
 from vorpal.core.security import AuthorizationService, User
 from vorpal.plateforme.api.errors import ApiError
 from vorpal.plateforme.api.guards import GuardSpec, mark_guard
+from vorpal.plateforme.api.maintenance_guard import enforce_maintenance
 from vorpal.plateforme.api.pagination import random_cursor_key
 from vorpal.plateforme.api.subscription_guard import SubscriptionGate
 from vorpal.plateforme.catalog import CatalogEntry
@@ -250,6 +251,8 @@ def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
         user = core_user(db, principal.utilisateur_id, entreprise_id, services.known)
         if not user.is_active:
             raise ApiError(403, "company_forbidden", "Accès à cette entreprise refusé.")
+        # C4 : mise à jour en cours = 503 pour cette entreprise (la session reste valide).
+        enforce_maintenance(db, entreprise_id, services.runtime)
         # C7 : abonnement (suspendu = refusé ; grâce = lecture seule). Après l'appartenance, avant la permission.
         services.subscription_gate.enforce(db, entreprise_id, request.method)
         if permission is not None and not is_allowed(services.authz, user, permission):
