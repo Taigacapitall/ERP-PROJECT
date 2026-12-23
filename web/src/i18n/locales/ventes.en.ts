@@ -1,4 +1,6 @@
 import type { frVentes, frVentesErrors } from "./ventes.fr";
+import { enVentesCustomers } from "./ventes.customers.en";
+import { enVentesPayments } from "./ventes.payments.en";
 
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
 
@@ -31,6 +33,8 @@ export const enVentes: Widen<typeof frVentes> = {
     cancel: "Cancel",
     confirm: "Confirm",
   },
+  customers: enVentesCustomers,
+  payments: enVentesPayments,
 };
 
 export const enVentesErrors: Widen<typeof frVentesErrors> = {

@@ -529,3 +529,18 @@ complète : 2697 réussis, 8 ignorés, le 10/12/2026, après D7 ; les tests E2/E
 - Pour le lot suivant : `web/src/features/ventes/index.ts` ; contrat en section h de `RAPPORT_E4a.md`.
   À faire en E4b : `testTimeout` 15 000 ms ; `sessionViewStore.clear` à la déconnexion (C-12).
 <!-- E4A-END -->
+
+<!-- E4B-BEGIN -->
+## E4b : écrans Clients et Paiements
+
+État : livré, à valider par `verify_e4b.sh`. Routes `/ventes/clients` et `/ventes/paiements` ajoutées à `SCREENS`. Aucun changement côté serveur.
+
+Chiffres mesurés (copie reconstituée à partir d'extraits, tableau remplacé par un substitut) : 22 tests E4b réussis dans 3 fichiers ; `tests/ventes` et `i18n.test.ts` : 52 réussis dans 8 fichiers. Suite complète, build et Python : non mesurés.
+
+### Pour le lot suivant (E4c, E4d)
+- `features/ventes/paths.ts` : `VENTES_PATHS` (factures et impayés déjà définis).
+- `components/CustomerCombobox`, `components/FormDialog`, `components/fields` (`TextField`, `SelectField`), `hooks/useIntent`, `hooks/useDebounced`.
+- Modèle d'`onCommit` : `customers/commit.ts` (cache à jour avant la résolution).
+- Toute nouvelle branche `ventes.<écran>` doit être ajoutée à l'`Exclude` de `VentesTextKey` (`components/ListStates.tsx`).
+- ADR : `docs/adr/ADR-031-ADDENDUM-E4b.md`.
+<!-- E4B-END -->

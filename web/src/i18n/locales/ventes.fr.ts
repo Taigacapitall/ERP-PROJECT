@@ -1,3 +1,6 @@
+import { frVentesCustomers } from "./ventes.customers.fr";
+import { frVentesPayments } from "./ventes.payments.fr";
+
 export const frVentes = {
   state: {
     draft: "Brouillon",
@@ -27,6 +30,8 @@ export const frVentes = {
     cancel: "Annuler",
     confirm: "Confirmer",
   },
+  customers: frVentesCustomers,
+  payments: frVentesPayments,
 } as const;
 
 export const frVentesErrors = {
