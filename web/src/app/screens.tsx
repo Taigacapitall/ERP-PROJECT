@@ -2,6 +2,9 @@ import type { ParseKeys } from "i18next";
 import type { ReactElement } from "react";
 
 import { PATHS } from "@/features/auth/session/state";
+import { CustomersScreen } from "@/features/ventes/customers/CustomersScreen";
+import { VENTES_PATHS } from "@/features/ventes/paths";
+import { PaymentsScreen } from "@/features/ventes/payments/PaymentsScreen";
 
 import { HomeScreen } from "./screens/HomeScreen";
 
@@ -22,6 +25,8 @@ export interface ScreenDef {
  */
 export const SCREENS: readonly ScreenDef[] = [
   { path: PATHS.home, titleKey: "shell.home.title", element: <HomeScreen /> },
+  { path: VENTES_PATHS.customers, titleKey: "ventes.customers.title", element: <CustomersScreen /> },
+  { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: <PaymentsScreen /> },
 ];
 
 export const IMPLEMENTED_PATHS: ReadonlySet<string> = new Set(SCREENS.map((screen) => screen.path));

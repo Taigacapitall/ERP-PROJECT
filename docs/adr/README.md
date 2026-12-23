@@ -34,3 +34,5 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [029](ADR-029.md) | Contrats de réponse de l'API : modèles stricts déclarés par `responses=`, prouvés par des tests de contrat | « Avant E4 », fiche D8 (lot A) | proposé |
 | [030](ADR-030.md) | Export `.xlsx` des factures : classeur typé fabriqué à partir du CSV de Ventes, texte jamais interprété | fiche D8 (lot B), D8_EXPORT_XLSX | proposé |
 | [031](ADR-031.md) | Écrans Ventes : routes de lecture additives et couche de données front | brique E4 (lot a) | proposé |
+
+- [ADR-031, addendum E4b](ADR-031-ADDENDUM-E4b.md) : écrans Clients et Paiements (statut : proposé).

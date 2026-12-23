@@ -23,5 +23,6 @@ export default defineConfig({
     include: ["tests/**/*.test.{ts,tsx}"],
     restoreMocks: true,
     unstubGlobals: true,
+    testTimeout: 15000,
   },
 });

@@ -10,7 +10,7 @@ import { installMatchMedia } from "../dom-shims";
 import { json, me, problem, renderApp } from "../auth/fake-api";
 
 import { openMenu, profileButton } from "./helpers";
-import { createServer, nav, NAVIGATION, testRoutes, VENTES, type Server } from "./world";
+import { createServer, nav, NAVIGATION, TEST_SCREENS, testRoutes, VENTES, type Server } from "./world";
 
 let server: Server;
 const TITLE_SUFFIX = `Acme Logistique · ${fr.app.title}`;
@@ -24,7 +24,7 @@ afterEach(cleanup);
 
 describe("navigation pilotée par le catalogue", () => {
   it("ne montre que Accueil tant qu'aucun écran de module n'existe, même si le serveur propose Ventes", async () => {
-    renderApp(server.api, "/");
+    renderApp(server.api, "/", "fr", testRoutes(TEST_SCREENS.slice(0, 1)));
     await screen.findByRole("heading", { level: 1, name: fr.shell.home.title });
     const sidebar = screen.getByRole("navigation", { name: fr.shell.nav.label });
     await waitFor(() => {

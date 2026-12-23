@@ -2,6 +2,7 @@ import type { QueryClient } from "@tanstack/react-query";
 
 import type { ApiClient } from "@/api/client";
 import { ApiProblem } from "@/api/problem";
+import { sessionViewStore } from "@/components/data-table/views/local-store";
 
 import { SESSION_KEY, type AnonymousReason, type Me, type SessionState } from "./state";
 
@@ -40,6 +41,13 @@ export function clearSessionScope(queryClient: QueryClient, api: ApiClient): voi
   queryClient.removeQueries({ predicate: notSession });
 }
 
+/** C-12 : les vues enregistrées (elles peuvent contenir des noms de clients) ne survivent pas à la session. */
+function forgetViews(me: Me): void {
+  for (const company of me.entreprises) {
+    void sessionViewStore.clear({ entreprise: company.id, utilisateur: me.utilisateur.id });
+  }
+}
+
 /** Passe à l'état déconnecté. Sans effet s'il l'est déjà : plusieurs 401 simultanés ne font qu'UNE redirection. */
 export function signOutLocally(
   queryClient: QueryClient,
@@ -53,6 +61,9 @@ export function signOutLocally(
   }
   // L'état « déconnecté » est posé AVANT le nettoyage : les écrans de la session se démontent sans que leurs
   // requêtes, vidées du cache, soient relancées sans session (sinon une entrée de cache renaît après la déconnexion).
+  if (current?.status === "authenticated") {
+    forgetViews(current.me);
+  }
   const next: SessionState = { status: "anonymous", reason };
   queryClient.setQueryData<SessionState>(SESSION_KEY, next);
   clearSessionScope(queryClient, api);
@@ -165,6 +176,9 @@ export async function revalidateSession(queryClient: QueryClient, api: ApiClient
     next.me.utilisateur.id !== before.utilisateur.id ||
     next.me.entreprise?.id !== before.entreprise?.id
   ) {
+    if (next.me.utilisateur.id !== before.utilisateur.id) {
+      forgetViews(before);
+    }
     clearSessionScope(queryClient, api);
     api.csrf.set(next.me.csrf_token);
     queryClient.setQueryData<SessionState>(SESSION_KEY, next);
