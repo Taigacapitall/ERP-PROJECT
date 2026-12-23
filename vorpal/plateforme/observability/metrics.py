@@ -1,0 +1,131 @@
+"""Métriques Prometheus (G5) et route ``GET /metrics``.
+
+Aucune étiquette par entreprise ni par utilisateur : la cardinalité reste bornée et la liste des
+clients n'apparaît nulle part. Les compteurs sont propres à UN processus.
+"""
+
+from __future__ import annotations
+
+import hmac
+import logging
+import shutil
+from collections.abc import Iterator
+
+from fastapi import APIRouter, Request, Response
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    CollectorRegistry,
+    Counter,
+    Histogram,
+    ProcessCollector,
+    generate_latest,
+)
+from prometheus_client.core import GaugeMetricFamily, Metric
+from prometheus_client.registry import Collector
+from starlette.datastructures import State
+
+from vorpal.plateforme.api.errors import problem_response
+from vorpal.plateforme.control.models import TACHE_STATUTS
+from vorpal.plateforme.jobs.queue import TaskQueue
+
+_log = logging.getLogger("vorpal.observability")
+
+HTTP_METHODS = frozenset({"GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OPTIONS"})
+
+
+class _StateCollector(Collector):
+    """Valeurs lues au moment de la collecte ; une source en panne n'empêche pas les autres."""
+
+    def __init__(self, state: State, disk_path: str) -> None:
+        self._state = state
+        self._disk_path = disk_path
+
+    def describe(self) -> list[Metric]:
+        return []
+
+    def collect(self) -> Iterator[Metric]:
+        errors = GaugeMetricFamily("vorpal_scrape_errors", "Sources illisibles à cette collecte", labels=["source"])
+        for source, read in (("tenants", self._tenants), ("jobs", self._jobs), ("disk", self._disk)):
+            try:
+                metrics = list(read())
+            except Exception as exc:
+                _log.warning("Métriques : source %s illisible (%s).", source, type(exc).__name__)
+                errors.add_metric([source], 1)
+                continue
+            errors.add_metric([source], 0)
+            yield from metrics
+        yield errors
+
+    def _tenants(self) -> Iterator[Metric]:
+        services = getattr(self._state, "services", None)
+        if services is None:
+            return
+        stats = services.runtime.stats()
+        family = GaugeMetricFamily("vorpal_tenant_contexts", "Contextes d'entreprise", labels=["state"])
+        family.add_metric(["live"], stats.live)
+        family.add_metric(["in_use"], stats.in_use)
+        family.add_metric(["loading"], stats.loading)
+        yield family
+
+    def _jobs(self) -> Iterator[Metric]:
+        services = getattr(self._state, "services", None)
+        if services is None:
+            return
+        stats = TaskQueue(services.control_engine).stats()
+        family = GaugeMetricFamily("vorpal_jobs", "Tâches par statut", labels=["status"])
+        for status in TACHE_STATUTS:
+            family.add_metric([status], stats.by_status.get(status, 0))
+        yield family
+        yield GaugeMetricFamily(
+            "vorpal_jobs_oldest_pending_seconds",
+            "Âge de la plus ancienne tâche échue en attente",
+            value=stats.oldest_pending_seconds or 0,
+        )
+
+    def _disk(self) -> Iterator[Metric]:
+        usage = shutil.disk_usage(self._disk_path)
+        yield GaugeMetricFamily("vorpal_disk_free_bytes", "Espace disque libre", value=usage.free)
+        yield GaugeMetricFamily("vorpal_disk_total_bytes", "Taille du disque", value=usage.total)
+
+
+class Metrics:
+    """Un registre par application : aucun état global, les tests restent indépendants."""
+
+    def __init__(self, state: State, disk_path: str) -> None:
+        self.registry = CollectorRegistry()
+        self.requests = Counter(
+            "vorpal_http_requests_total",
+            "Requêtes HTTP",
+            ["method", "route", "status_class"],
+            registry=self.registry,
+        )
+        self.duration = Histogram(
+            "vorpal_http_request_duration_seconds",
+            "Durée des requêtes HTTP",
+            ["method", "route"],
+            registry=self.registry,
+        )
+        ProcessCollector(registry=self.registry)
+        self.registry.register(_StateCollector(state, disk_path))
+
+    def observe(self, method: str, route: str, status: int, seconds: float) -> None:
+        self.requests.labels(method, route, f"{status // 100}xx").inc()
+        self.duration.labels(method, route).observe(seconds)
+
+
+router = APIRouter()
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics_endpoint(request: Request) -> Response:
+    token: str = request.app.state.settings.metrics_token
+    if not token:
+        return problem_response(404, "not_found", "Ressource introuvable.")
+    scheme, _, given = request.headers.get("authorization", "").partition(" ")
+    if scheme.lower() != "bearer" or not hmac.compare_digest(given.encode(), token.encode()):
+        return problem_response(
+            401, "metrics_token_invalid", "Jeton de métriques absent ou invalide.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )  # fmt: skip
+    metrics: Metrics = request.app.state.metrics
+    return Response(generate_latest(metrics.registry), media_type=CONTENT_TYPE_LATEST)

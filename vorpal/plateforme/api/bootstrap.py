@@ -40,6 +40,7 @@ from vorpal.plateforme.api.composition import create_secured_app
 from vorpal.plateforme.api.deps import ApiServices
 from vorpal.plateforme.api.pagination import derive_cursor_key
 from vorpal.plateforme.catalog import load_catalog
+from vorpal.plateforme.observability.logging import configure_logging
 from vorpal.plateforme.security.passwords import PasswordService
 from vorpal.plateforme.security.secrets import KeyRing, SecretBox, SecretError
 from vorpal.plateforme.security.totp import TotpService
@@ -129,6 +130,7 @@ def build_services(env: Mapping[str, str]) -> ApiServices:
 def create_app_from_environ(env: Mapping[str, str] | None = None) -> FastAPI:
     """Application protégée complète, configurée par l'environnement (``os.environ`` par défaut)."""
     source: Mapping[str, str] = os.environ if env is None else env
+    configure_logging(source)
     services = build_services(source)
     app = create_secured_app(
         services, ApiSettings.from_environ(source), routers=discover_routers()

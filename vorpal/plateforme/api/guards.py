@@ -33,6 +33,7 @@ PUBLIC_ROUTES: frozenset[tuple[str, str]] = frozenset(
     {
         ("GET", "/healthz"),
         ("GET", "/readyz"),
+        ("GET", "/metrics"),  # G5 : protégé par son propre jeton, 404 sans configuration
         ("GET", "/api/v1/openapi.json"),
         ("POST", "/api/v1/auth/login"),
     }
@@ -123,8 +124,9 @@ def register_router(app: FastAPI, router: Any, prefix: str) -> None:
 def _registry(app: FastAPI) -> list[tuple[Any, str]]:
     # Les routeurs de l'API d'exploitation (sondes) sont connus de D1 : publics par construction.
     from vorpal.plateforme.api import health
+    from vorpal.plateforme.observability import metrics
 
-    return [(health.router, ""), *(getattr(app.state, REGISTRY_ATTR, None) or [])]
+    return [(health.router, ""), (metrics.router, ""), *(getattr(app.state, REGISTRY_ATTR, None) or [])]
 
 
 def _rows_of_route(route: Any, prefix: str) -> list[RouteInfo]:
