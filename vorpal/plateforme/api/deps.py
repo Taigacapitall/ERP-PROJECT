@@ -200,6 +200,8 @@ def authenticate_request(
             "password_change_required",
             "Vous devez d'abord remplacer votre mot de passe temporaire.",
         )
+    request.state.utilisateur_id = user.id  # G5 : identifiants internes pour la ligne d'accès
+    request.state.entreprise_id = info.entreprise_id
     return Principal(
         session=info,
         token=token,

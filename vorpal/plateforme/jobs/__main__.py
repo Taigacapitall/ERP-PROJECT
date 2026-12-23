@@ -12,7 +12,6 @@ Aucun secret n'est affiché. Code de sortie : 0 succès, 1 refus ou échec, 2 co
 from __future__ import annotations
 
 import argparse
-import logging
 import os
 import signal
 import sys
@@ -27,6 +26,7 @@ from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.jobs.compose import JobsServices, build_services
 from vorpal.plateforme.jobs.handlers import default_schedules
 from vorpal.plateforme.jobs.worker import Worker
+from vorpal.plateforme.observability.logging import configure_logging
 from vorpal.plateforme.tenancy.changes_ops import scrub
 
 
@@ -96,7 +96,8 @@ def _retry(services: JobsServices, args: argparse.Namespace) -> int:
 
 def main(argv: Sequence[str] | None = None, env: dict[str, str] | None = None) -> int:
     args = _parser().parse_args(argv)
-    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+    # G5 : journaux JSON ; les commandes ponctuelles gardent stdout pour leur résultat.
+    configure_logging(env, stream=sys.stdout if args.command == "run" else sys.stderr)
     try:
         services = build_services(dict(os.environ) if env is None else env)
     except VorpalError as exc:

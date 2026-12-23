@@ -37,6 +37,8 @@ from vorpal.plateforme.api.middleware import (
     SecurityHeadersMiddleware,
     UnhandledErrorMiddleware,
 )
+from vorpal.plateforme.observability import metrics as observability_metrics
+from vorpal.plateforme.observability.middleware import ObservabilityMiddleware
 from vorpal.plateforme.settings import ApiSettings
 
 _log = logging.getLogger("vorpal.plateforme.api")
@@ -112,7 +114,9 @@ def create_app(
     app.state.probe = ReadinessProbe(readiness, cfg.readiness_timeout)
 
     install_error_handlers(app)
+    app.state.metrics = observability_metrics.Metrics(app.state, cfg.disk_path)
     app.include_router(health.router)
+    app.include_router(observability_metrics.router)
     for router in routers:
         app.include_router(router, prefix=API_PREFIX, responses=PROBLEM_RESPONSES)
 
@@ -129,5 +133,6 @@ def create_app(
             max_age=CORS_MAX_AGE,
         )
     app.add_middleware(SecurityHeadersMiddleware, hsts_max_age=cfg.hsts_max_age)
+    app.add_middleware(ObservabilityMiddleware, metrics=app.state.metrics)
     app.add_middleware(RequestIdMiddleware)
     return app

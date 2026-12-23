@@ -16,7 +16,7 @@ import math
 import os
 import re
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import time, timedelta
 
 from vorpal.core.errors import ValidationError
@@ -49,11 +49,18 @@ class ApiSettings:
     cors_origins: tuple[str, ...] = ()
     hsts_max_age: int = DEFAULT_HSTS_MAX_AGE
     readiness_timeout: float = 2.0
+    # G5 : vide = /metrics désactivé (404) ; chemin dont l'espace libre est mesuré.
+    metrics_token: str = field(default="", repr=False)
+    disk_path: str = "."
 
     def __post_init__(self) -> None:
         # Même validation qu'à la lecture de l'environnement : un ApiSettings(...) construit à la
         # main ne contourne pas la liste blanche.
         object.__setattr__(self, "cors_origins", parse_origins(",".join(self.cors_origins)))
+        if self.metrics_token and len(self.metrics_token) < 16:
+            raise ValidationError(
+                "VORPAL_METRICS_TOKEN doit compter au moins 16 caractères.", code="invalid_setting"
+            )
         if self.hsts_max_age < 0:
             raise ValidationError("hsts_max_age ne peut pas être négatif.", code="invalid_setting")
         if not math.isfinite(self.readiness_timeout) or self.readiness_timeout <= 0:
@@ -79,6 +86,8 @@ class ApiSettings:
 
         return cls(
             cors_origins=parse_origins(source.get("VORPAL_CORS_ORIGINS", "")),
+            metrics_token=source.get("VORPAL_METRICS_TOKEN", "").strip(),
+            disk_path=source.get("VORPAL_DISK_PATH", "").strip() or defaults.disk_path,
             hsts_max_age=int(number("VORPAL_HSTS_MAX_AGE", defaults.hsts_max_age, int)),
             readiness_timeout=float(
                 number("VORPAL_READINESS_TIMEOUT", defaults.readiness_timeout, float)

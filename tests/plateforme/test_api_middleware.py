@@ -137,9 +137,12 @@ def test_a_route_can_set_its_own_cache_control_without_losing_the_other_headers(
 
 
 def test_middleware_stack_order() -> None:
+    from vorpal.plateforme.observability.middleware import ObservabilityMiddleware
+
     app = create_app(ApiSettings(cors_origins=(ORIGIN,)))
     assert [m.cls for m in app.user_middleware] == [
         RequestIdMiddleware,
+        ObservabilityMiddleware,  # G5
         SecurityHeadersMiddleware,
         ProblemCORSMiddleware,
         UnhandledErrorMiddleware,

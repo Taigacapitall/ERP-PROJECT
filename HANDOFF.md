@@ -555,3 +555,8 @@ Chiffres mesurés (copie reconstituée à partir d'extraits, tableau remplacé p
 - Toute nouvelle branche `ventes.<écran>` doit être ajoutée à l'`Exclude` de `VentesTextKey` (`components/ListStates.tsx`).
 - ADR : `docs/adr/ADR-031-ADDENDUM-E4b.md`.
 <!-- E4B-END -->
+
+<!-- G5-BEGIN -->
+## G5 — Observabilité (à valider par Josh)
+Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`. Dépendance : `prometheus-client==0.22.1`. Voir `docs/OBSERVABILITE.md`, ADR-035.
+<!-- G5-END -->
