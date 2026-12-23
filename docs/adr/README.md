@@ -29,6 +29,7 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [023](ADR-023.md) | Composition exécutable de l'API protégée et données de développement | fiche E2 §7 | proposé |
 | [024](ADR-024.md) | Session côté navigateur : état en mémoire, garde de route, expiration globale | fiche E2 §5, §6 | proposé |
 | [025](ADR-025.md) | Coquille applicative : navigation pilotée par le catalogue, changement d'entreprise sans fuite d'état | fiche E3 | proposé |
+| [026](ADR-026.md) | Migrations multi-entreprises : verrou par entreprise, maintenance, suivi et reprise | brique C4 | proposé |
 | [027](ADR-027.md) | File de tâches PostgreSQL sans Redis : bail, relance, planificateur, worker sans runtime | §3.2, §5.10, fiche G2 | proposé |
 | [028](ADR-028.md) | Tableau de données : noyau TypeScript pur, découpage d'E7 ; grille (addendums E7b, E7c, E7d) | briques E7a, E7b, E7c, E7d | proposé |
 | [029](ADR-029.md) | Contrats de réponse de l'API : modèles stricts déclarés par `responses=`, prouvés par des tests de contrat | « Avant E4 », fiche D8 (lot A) | proposé |

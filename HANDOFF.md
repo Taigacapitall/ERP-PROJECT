@@ -560,3 +560,14 @@ Chiffres mesurés (copie reconstituée à partir d'extraits, tableau remplacé p
 ## G5 — Observabilité (à valider par Josh)
 Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`. Dépendance : `prometheus-client==0.22.1`. Voir `docs/OBSERVABILITE.md`, ADR-035.
 <!-- G5-END -->
+
+<!-- C4-BEGIN -->
+## C4 — Migrations multi-entreprises (23/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_c4_delivery.zip`, non commité.** Branche `feature/c4-migrations`. Décision : `docs/adr/ADR-026.md`. Rapport : `RAPPORT_C4.md`.
+
+- Commandes : `python -m vorpal.plateforme.tenancy.migrator status | migrate-tenants --sauvegarde-confirmee | maintenance off --tenant SLUG`.
+- Migration de contrôle **0007** (`tenant_migrations`, `entreprises.maintenance`) : à appliquer AVANT de redémarrer l'API.
+- Ordre de déploiement : arrêter API et worker, mettre à jour la base de contrôle, `migrate-tenants`, redémarrer.
+- Reste : sauvegarde obligatoire avant migration (G3) ; traduction front du code d'erreur `maintenance`.
+<!-- C4-END -->

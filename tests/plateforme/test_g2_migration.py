@@ -21,7 +21,7 @@ def _indexes(engine: Engine, table: str) -> set[str]:
 
 def test_head_is_0006_with_the_new_columns_table_and_index(engine: Engine) -> None:
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0006"
+    assert migrate.current_revision(engine) == "0007"
     assert NEW_COLUMNS <= _columns(engine, "taches")
     assert {"nom", "type_tache", "portee", "prochaine_echeance", "derniere_execution", "actif"} <= _columns(
         engine, "planifications"
@@ -54,7 +54,7 @@ def test_upgrade_keeps_existing_tasks_and_downgrade_removes_exactly_what_it_adde
         assert conn.execute(text("SELECT count(*) FROM taches")).scalar_one() == 1
 
     migrate.upgrade(engine)  # remonte sans erreur
-    assert migrate.current_revision(engine) == "0006"
+    assert migrate.current_revision(engine) == "0007"
 
 
 def test_the_status_constraint_is_untouched(migrated: Engine) -> None:

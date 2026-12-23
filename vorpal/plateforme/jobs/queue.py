@@ -358,6 +358,23 @@ class TaskQueue:
             db.commit()
             return _rowcount(done) == 1
 
+    def postpone(self, task_id: str, worker_id: str, *, delay: timedelta) -> bool:
+        """Rend la tâche SANS compter l'essai, reprenable après ``delay`` (C4 : maintenance)."""
+        now = self._now()
+        with Session(self._control) as db:
+            done = db.execute(
+                update(Tache)
+                .where(self._owned(task_id, worker_id))
+                .values(
+                    statut="en_attente", verrou_par=None, verrou_jusqu_a=None, modifie_le=now,
+                    planifiee_le=now + delay,
+                    tentatives=case((Tache.tentatives > 0, Tache.tentatives - 1), else_=0),
+                ),
+                execution_options={"synchronize_session": False},
+            )  # fmt: skip
+            db.commit()
+            return _rowcount(done) == 1
+
     def retry(self, task_id: str) -> bool:
         """Relance à la main une tâche ``echouee`` (essais remis à zéro). ``False`` si elle n'est pas relançable."""
         now = self._now()
