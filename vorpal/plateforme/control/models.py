@@ -110,7 +110,7 @@ class Entreprise(ControlBase):
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    # C5 (migration 0008) : interrupteur global de l'accès de support, appliqué par le serveur.
+    # C5 (migration 0009) : interrupteur global de l'accès de support, appliqué par le serveur.
     support_autorise: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=True, server_default=true()
     )
@@ -136,7 +136,7 @@ class Utilisateur(ControlBase):
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
-    # C5 (migration 0008) : opérateur Vorpal, posé par ``scripts/c5_support.py`` seulement.
+    # C5 (migration 0009) : opérateur Vorpal, posé par ``scripts/c5_support.py`` seulement.
     operateur_vorpal: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
@@ -271,7 +271,7 @@ class OctroiSupport(ControlBase):
     debut_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     fin_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoque_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
-    # C5 (migration 0008) : l'écriture est un octroi distinct ; lecture seule par défaut.
+    # C5 (migration 0009) : l'écriture est un octroi distinct ; lecture seule par défaut.
     ecriture: Mapped[bool] = mapped_column(
         Boolean, nullable=False, default=False, server_default=false()
     )
@@ -402,6 +402,75 @@ class MigrationEntreprise(ControlBase):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     fin_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class PolitiqueApprobation(ControlBase):
+    """B7 : réglage de séparation des tâches d'une entreprise pour une opération."""
+
+    __tablename__ = "politiques_approbation"
+    __table_args__ = (
+        CheckConstraint(
+            "(seuil_montant IS NULL) = (seuil_devise IS NULL)",
+            name="ck_politiques_approbation_seuil_complet",
+        ),
+    )
+
+    entreprise_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("entreprises.id", name="fk_politiques_approbation_entreprise_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    operation: Mapped[str] = mapped_column(String(40), primary_key=True)
+    createur_distinct: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
+    seuil_montant: Mapped[str | None] = mapped_column(String(40), nullable=True)  # décimal en texte
+    seuil_devise: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    modifie_le: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+
+class DemandeApprobation(ControlBase):
+    """B7 : demande d'approbation, à usage unique."""
+
+    __tablename__ = "demandes_approbation"
+    __table_args__ = (
+        CheckConstraint(
+            _in("statut", ("en_attente", "approuvee", "rejetee", "annulee", "consommee")),
+            name="ck_demandes_approbation_statut_valide",
+        ),
+        Index("ix_demandes_approbation_entreprise_id_cree_le", "entreprise_id", "cree_le"),
+    )
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=_uuid)
+    entreprise_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("entreprises.id", name="fk_demandes_approbation_entreprise_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    operation: Mapped[str] = mapped_column(String(40), nullable=False)
+    cible_id: Mapped[str] = mapped_column(String(64), nullable=False)
+    cible_version: Mapped[int] = mapped_column(Integer, nullable=False)
+    empreinte: Mapped[str] = mapped_column(String(64), nullable=False)
+    demandeur_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("utilisateurs.id", name="fk_demandes_approbation_demandeur_id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    createur: Mapped[str | None] = mapped_column(String(254), nullable=True)
+    montant: Mapped[str | None] = mapped_column(String(40), nullable=True)
+    devise: Mapped[str | None] = mapped_column(String(3), nullable=True)
+    statut: Mapped[str] = mapped_column(String(20), nullable=False)
+    valideur_id: Mapped[str | None] = mapped_column(
+        String(36),
+        ForeignKey("utilisateurs.id", name="fk_demandes_approbation_valideur_id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    cree_le: Mapped[datetime] = _created()
+    expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    decide_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    consommee_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class JournalControle(ControlBase):

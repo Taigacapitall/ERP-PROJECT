@@ -474,7 +474,7 @@ def test_control_migration_up_and_down_keeps_data(engine: Engine) -> None:
     with engine.connect() as conn:
         assert conn.execute(text("SELECT slug FROM entreprises")).scalar_one() == "ancienne"
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0008"
+    assert migrate.current_revision(engine) == "0009"
 
 
 def test_cli_requires_a_confirmed_backup(

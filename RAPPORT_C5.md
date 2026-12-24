@@ -16,13 +16,6 @@ Playwright non exécuté. Les contrôles front et le contrôle ciblé sont lanc�
 Révision attendue `0007` → `0008` (`test_control_models.py`, `test_d6_company.py`, `test_g2_migration.py`, où un
 test est renommé), et `test_c4_migrator.py`. `d8_flow.py` parcourt les quatre nouvelles routes.
 
-## Avec C4
-Migration `0008` après la `0007` de C4. Le chemin de support applique le mode maintenance (test dédié).
-
-## Code d'erreur ajouté hors fiche
-422 `invalid_operator` : le bénéficiaire n'est pas un opérateur actif.
-
-## À confirmer
-1. L'octroi initial est en lecture seule : il ne permet pas l'import prévu par le cahier.
-2. En grâce, le propriétaire ne peut pas révoquer par l'API (règle C7 conservée).
-3. « Administrateur » du cahier : seul le propriétaire a `plateforme.support`.
+## Fusion avec B7
+Migration `0009`. Politiques d’approbation fermées au support (test dédié). À confirmer : avec un octroi d’écriture,
+le support peut valider une opération dont le créateur est un membre quand seule la règle « créateur distinct » est active.

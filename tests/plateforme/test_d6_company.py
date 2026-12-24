@@ -206,4 +206,4 @@ def test_migration_0005_adds_the_columns_and_goes_back(engine: Engine) -> None:
         c["name"] for c in inspect(engine).get_columns("appartenances")
     }
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0008"
+    assert migrate.current_revision(engine) == "0009"

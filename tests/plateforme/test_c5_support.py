@@ -25,7 +25,14 @@ from tests.plateforme.d6_world import D6, OWNER_A, OWNER_B, d6  # noqa: F401  (f
 from tests.plateforme.d8_flow import prepare_world
 from vorpal.plateforme.api.guards import RouteInfo, tenant_routes
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
-from vorpal.plateforme.api.routes import company, imports, navigation, subscription, users
+from vorpal.plateforme.api.routes import (
+    approvals,
+    company,
+    imports,
+    navigation,
+    subscription,
+    users,
+)
 from vorpal.plateforme.api.routes import support as support_routes
 from vorpal.plateforme.audit.persistent_audit import PersistentAuditLog
 from vorpal.plateforme.control.models import (
@@ -76,7 +83,7 @@ def c5(d6: D6, hasher: PasswordService) -> C5:  # noqa: F811
         operator_id = user.id
     app = build_app(
         world, ventes_router, users.router, company.router, navigation.router,
-        imports.router, subscription.router, support_routes.router,
+        imports.router, subscription.router, support_routes.router, approvals.router,
     )
     return C5(d6, world, app, operator_id, secret, hasher)
 
@@ -452,3 +459,15 @@ def test_maintenance_applies_to_support(c5: C5) -> None:
         row.maintenance = True
         db.commit()
     assert_problem(operator.get("/whoami"), 503, "maintenance")
+
+
+# -- séparation des tâches (B7) ----------------------------------------------------------------------
+def test_support_cannot_touch_separation_of_duties(c5: C5) -> None:
+    add_grant(c5, write=True)
+    operator = opened(c5)
+    body = {"items": [{"operation": "ventes.invoice.cancel", "createur_distinct": False}]}
+    assert_problem(operator.send("PUT", "/approval-policies", body), 403, "permission_denied")
+    asked = operator.send(
+        "POST", "/approvals", {"operation": "ventes.invoice.cancel", "target_id": str(uuid.uuid4())}
+    )
+    assert_problem(asked, 403, "permission_denied")

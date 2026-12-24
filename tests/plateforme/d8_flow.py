@@ -32,7 +32,7 @@ from tests.plateforme.api_world import (
 from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
-from vorpal.plateforme.api.routes import company, imports, navigation, support, users
+from vorpal.plateforme.api.routes import approvals, company, imports, navigation, support, users
 from vorpal.plateforme.audit.changes import install_change_tracking
 from vorpal.plateforme.control.models import Utilisateur
 
@@ -51,7 +51,7 @@ def full_app(world: World) -> FastAPI:
     """L'application protégée avec TOUS les routeurs de l'API (comme ``export_openapi_front.py``)."""
     return build_app(
         world, ventes_router, users.router, company.router, navigation.router, imports.router,
-        support.router,
+        approvals.router, support.router,
     )
 
 
@@ -254,6 +254,28 @@ def drive_errors(admin: Recorder) -> None:
     admin.get("/customers", params={"cursor": "illisible"}, expect=400)  # invalid_cursor
 
 
+def drive_approvals(admin: Recorder, owner: Recorder) -> None:
+    """B7 : politiques, demande, approbation, rejet, annulation, liste."""
+    owner.get("/approval-policies", expect=200)
+    rule = {"operation": "ventes.invoice.issue", "seuil": {"amount": "1", "currency": "USD"}}
+    owner.put("/approval-policies", {"items": [rule]}, expect=200)
+    body = {
+        "id": fixed_id(60), "customer_id": fixed_id(1), "due_date": "2027-02-28",
+        "lines": [_line("90.00")],
+    }
+    admin.post("/invoices", body, expect=201)
+    ask = {"operation": "ventes.invoice.issue", "target_id": fixed_id(60)}
+    first = admin.post("/approvals", ask, expect=201).json()["id"]
+    admin.post(f"/approvals/{first}/cancel", expect=200)
+    second = admin.post("/approvals", ask, expect=201).json()["id"]
+    owner.post(f"/approvals/{second}/reject", expect=200)
+    third = admin.post("/approvals", ask, expect=201).json()["id"]
+    owner.post(f"/approvals/{third}/approve", expect=200)
+    admin.post(f"/invoices/{fixed_id(60)}/issue", expect=200)
+    admin.get("/approvals", expect=200)
+    owner.put("/approval-policies", {"items": [{"operation": "ventes.invoice.issue"}]}, expect=200)
+
+
 def drive_platform(owner: Recorder, roles: dict[str, str]) -> None:
     """Utilisateurs, rôles, entreprise, flux de changements."""
     owner.get("/roles", expect=200)
@@ -345,6 +367,7 @@ def run_full_flow(
     admin = Recorder(app, sink, admin_email)
     drive_ventes(admin)
     drive_errors(admin)
+    drive_approvals(admin, Recorder(app, sink, owner_email))
     owner = Recorder(app, sink, owner_email)
     drive_platform(owner, roles)
     drive_support(owner, world)

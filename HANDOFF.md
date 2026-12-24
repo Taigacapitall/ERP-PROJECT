@@ -572,13 +572,25 @@ Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`
 - Reste : sauvegarde obligatoire avant migration (G3) ; traduction front du code d'erreur `maintenance`.
 <!-- C4-END -->
 
+<!-- B7-BEGIN -->
+## B7 — Séparation des tâches (23/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_b7_delivery.zip`, non commité.** Branche `feature/b7-separation-taches`. Décision : `docs/adr/ADR-032.md`. Rapport : `RAPPORT_B7.md`.
+
+- Politiques par entreprise (désactivées par défaut) et demandes à usage unique : `/api/v1/approval-policies`, `/api/v1/approvals`.
+- Migration de contrôle **0008** : à appliquer avant de redémarrer l'API.
+- **I1 devra entourer son approbation d'achat de `approval_guard` / `ApprovalService.check` (`achats.approve`).**
+- Reste : écrans front des politiques et des demandes, traduction des nouveaux codes d'erreur.
+<!-- B7-END -->
+
 <!-- C5-BEGIN -->
 ## C5 — Accès de support (ADR-034)
 
-- **Fait** (serveur et exploitation, aucun écran) : migration `0008`, `security/support.py`, contrôle dans la garde
+- **Fait** (serveur et exploitation, aucun écran) : migration `0009`, `security/support.py`, contrôle dans la garde
   commune, `GET /support`, `PUT /support/switch`, `POST` et `DELETE /support/grants`, `scripts/c5_support.py`,
   octroi d'ouverture au provisionnement (`VORPAL_SUPPORT_OPERATOR`).
-- **C4** : la migration de C5 (`0008`) suit la `0007` de C4. La maintenance s’applique aussi au support.
+- **C4 et B7** : la migration de C5 (`0009`) suit la `0007` (C4) et la `0008` (B7). La maintenance s’applique aussi au support.
+- **Approbations (B7)** : le support ne peut ni modifier les politiques, ni demander ou approuver.
 - **Mise en service** : `python scripts/c5_support.py ajouter <courriel>` AVANT de provisionner, puis définir
   `VORPAL_SUPPORT_OPERATOR`. Les entreprises déjà ouvertes n'ont aucun octroi.
 - **À décider** : import pendant les 7 premiers jours (octroi initial en lecture seule) ; révocation par le

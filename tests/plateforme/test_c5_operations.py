@@ -1,4 +1,4 @@
-"""Brique C5 : migration 0008, octroi d'ouverture au provisionnement et script d'exploitation."""
+"""Brique C5 : migration 0009, octroi d'ouverture au provisionnement et script d'exploitation."""
 
 from __future__ import annotations
 
@@ -47,20 +47,20 @@ def columns(engine: Engine, table: str) -> set[str]:
 
 
 # -- migration -----------------------------------------------------------------------------------
-def test_migration_0008_up_and_down_keeps_rows(engine: Engine) -> None:
-    migrate.upgrade(engine, "0007")
+def test_migration_0009_up_and_down_keeps_rows(engine: Engine) -> None:
+    migrate.upgrade(engine, "0008")
     before = {table: columns(engine, table) for table in ADDED}
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0008"
+    assert migrate.current_revision(engine) == "0009"
     assert all(columns(engine, t) == before[t] | {c} for t, c in ADDED.items())
     with Session(engine) as db:
         db.add(Entreprise(slug="acme", nom="ACME"))
         db.commit()
         assert db.scalars(select(Entreprise.support_autorise)).one() is True
-    migrate.downgrade(engine, "0007")
+    migrate.downgrade(engine, "0008")
     assert {table: columns(engine, table) for table in ADDED} == before
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0008"
+    assert migrate.current_revision(engine) == "0009"
 
 
 # -- provisionnement -----------------------------------------------------------------------------
