@@ -1,4 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
 import { useApi } from "@/app/api-context";
@@ -17,9 +18,11 @@ import { DISPLAY_STATES, stateStyle, type DisplayState } from "../status";
 
 import { Breadcrumb } from "./Breadcrumb";
 import { INVOICE_FIELDS, invoiceColumns } from "./columns";
+import { InvoiceFormDialog } from "./form/InvoiceFormDialog";
 import { InvoiceDetail } from "./InvoiceDetail";
 import { NO_BAR_FILTERS, toExportParams, type InvoiceBarFilters } from "./invoiceExport";
 import { InvoiceFilters } from "./InvoiceFilters";
+import { invalidateInvoiceData } from "./refresh";
 import { useSummaryState } from "./useSummaryState";
 
 const DEFAULT_SORT = [{ columnId: "invoice_date", direction: "desc" }] as const;
@@ -31,6 +34,7 @@ const TABLE_ID = "ventes.invoices";
 const MODE = "server";
 const EMPTY_TITLE = "ventes.invoices.empty.title";
 const EMPTY_BODY = "ventes.invoices.empty.body";
+const NEW_REASON_ID = "invoice-new-reason";
 
 /** Remonté à chaque changement d'entreprise : filtres, choix du client et détail ouvert repartent de zéro. */
 export function InvoicesScreen() {
@@ -41,7 +45,10 @@ export function InvoicesScreen() {
 function InvoicesView() {
   const { t } = useTranslation();
   const api = useApi();
-  const { entrepriseId, utilisateurId } = useVentesAccess();
+  const access = useVentesAccess();
+  const { entrepriseId, utilisateurId } = access;
+  const queryClient = useQueryClient();
+  const [creating, setCreating] = useState(false);
 
   const [filters, setFilters] = useState<InvoiceBarFilters>(NO_BAR_FILTERS);
   const [customer, setCustomer] = useState<CustomerChoice | null>(null);
@@ -128,7 +135,28 @@ function InvoicesView() {
     <div className="flex flex-col gap-4">
       <ReadOnlyBanner />
       <Breadcrumb current={t("ventes.invoices.title")} />
-      <ScreenHeader title={t("ventes.invoices.listTitle")} />
+      <ScreenHeader
+        title={t("ventes.invoices.listTitle")}
+        actions={
+          access.can("ventes.create") ? (
+            <Button
+              disabled={access.readOnly}
+              aria-describedby={access.readOnly ? NEW_REASON_ID : undefined}
+              onClick={() => {
+                setDeleted(false);
+                setCreating(true);
+              }}
+            >
+              {t("ventes.invoiceForm.open")}
+            </Button>
+          ) : undefined
+        }
+      />
+      {access.readOnly && access.can("ventes.create") && (
+        <p id={NEW_REASON_ID} className="text-t-legende text-texte-secondaire">
+          {t("ventes.readOnly.reason")}
+        </p>
+      )}
       <div className="flex flex-wrap items-end gap-3">
         <InvoiceFilters
           value={bar}
@@ -194,6 +222,19 @@ function InvoicesView() {
         exportFormats={EXPORT_FORMATS}
         exportName={t("ventes.invoices.exportName")}
       />
+      {creating && (
+        <InvoiceFormDialog
+          onClose={() => {
+            setCreating(false);
+          }}
+          onCreated={(invoiceId) => {
+            setCreating(false);
+            invalidateInvoiceData(queryClient, entrepriseId);
+            reload();
+            setOpenId(invoiceId);
+          }}
+        />
+      )}
       {openId !== null && (
         <InvoiceDetail
           invoiceId={openId}

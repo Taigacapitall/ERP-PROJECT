@@ -57,7 +57,7 @@ Le chiffre fait foi seulement s'il est reproduit par ces commandes. Référence 
 | Comptabilité native | Vérifié (51 tests) | Grand livre, états, clôture ; branchée aux événements Ventes (facture classique, avoir, encaissement, annulation) et DGI (facture/avoir certifié) ; **Achats et Paie non branchés** ; plan de base à valider ; voir `docs/COMPTABILITE.md` |
 | Comptabilité (Odoo) | **Archivé** (`legacy/`, A1) | Voie abandonnée ; code conservé tel quel, non testé en CI |
 | API / authentification | **Présentes** (D1 à D7) | API v1 exécutable (`vorpal.plateforme.api.bootstrap`), routes Ventes (D5), profil et membres (D6), flux de changements (D7) ; enrôlement 2FA et branchement P6 restent à faire |
-| Interface web | **Partielle** (E0 à E3) | Socle, authentification et coquille livrés ; écrans Ventes (E4) et tableau de données (E7) à faire |
+| Interface web | **Partielle** (E0 à E4, E7) | Écrans Clients, Factures, Paiements, Impayés et formulaire de facture livrés ; jalon J1 prêt à valider |
 
 ## 4. Qualité mesurée
 - Tests : avant A1, 886 réussis, 2 ignorés. Après A1 (mesuré par Josh le 28/11/2026) : **829 réussis, 0 ignoré**, ruff `.` sans erreur, mypy sans erreur (175 fichiers), `git diff core-v1 -- vorpal/core` vide. La différence (57 réussis + 2 ignorés) correspond aux tests Odoo archivés. Couverture `vorpal/` : 93 % (mesurée avant le lot 1).
@@ -94,7 +94,7 @@ Services (exposés par `VentesModule`) : `classic_service` (`services/classic_in
 | E11 | Services Ventes tous exposés par le module | **Livré (lot 1)** |
 | E13 | Concurrence et base fichier | **Partiel** : numérotation et redémarrage testés ; PostgreSQL non testé |
 | E8 | API + authentification + rôles | **Livré** (D1 à D7) ; reste : enrôlement 2FA imposé (P4), branchement P6 |
-| E9 | Interface web | **Partiel** : socle, authentification et coquille livrés (E1 à E3) ; écrans Ventes (E4) et tableau de données (E7) à faire (**critique**) |
+| E9 | Interface web | **Partiel** : E1 à E4 (a à d) et E7 livrés ; jalon J1 prêt à valider (`verify_e4d.sh`) ; devis, commandes, PWA (E5) et hors ligne à faire |
 | E10 | Installation, base persistante, sauvegarde/restauration, profil entreprise éditable, audit persistant | **Partiel** : plan de contrôle, audit persistant et profil d'entreprise (D6) livrés ; sauvegarde/restauration (G3, G4) et installation (G6) à faire (**critique**) |
 | E12 | Règles métier `A_VALIDER` (TVA, arrondis, numérotation, relances) | À valider par un comptable |
 | E14 | Relances automatiques | À faire |
@@ -616,3 +616,16 @@ Exécuté par Claude : syntaxe TypeScript, détecteur de chaînes en dur, parit�
   - Ensuite : le serveur calcule les totaux par devise sur toute la liste filtrée (route additive), le front les affiche sans calcul (R4). Retirer alors la note `ventes.invoices.totalsNote`.
 - [ ] Autres limites : `RAPPORT_E4c.md`, section g (tests manquants, vues enregistrées, retard à la date du jour dans le détail).
 <!-- E4C-END -->
+
+<!-- E4D-BEGIN -->
+## E4d : formulaire de facture et parcours J1
+
+État : livré, **jalon J1 prêt à valider** par `verify_e4d.sh`. Brique E4 : a, b, c, d livrés. ADR-031 et addendums : proposés.
+
+Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcours (dont 7 J1) ; pytest ciblé 143 ; paquet principal 832 kB avant, 634 kB après.
+
+- [ ] Avant de clore E4 : décider des totaux de factures (voir le bloc E4C).
+- [ ] Le paquet principal dépasse encore le seuil Vite par défaut (500 kB) ; `chunkSizeWarningLimit` reste à 650.
+- Le bloc C7 est absent de ce fichier (signalé, non réécrit).
+- Rapport : `RAPPORT_E4d.md`.
+<!-- E4D-END -->

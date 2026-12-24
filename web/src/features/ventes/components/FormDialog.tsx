@@ -11,11 +11,13 @@ export interface FormDialogProps {
   readonly busy?: boolean;
   /** Panneau latéral à droite au lieu d'une boîte centrée. */
   readonly side?: boolean;
+  /** Boîte large (saisie en lignes). */
+  readonly wide?: boolean;
   readonly children: ReactNode;
 }
 
 /** Boîte de dialogue montée = ouverte. Le focus revient à l'élément qui l'a ouverte (C-13). */
-export function FormDialog({ title, description, onClose, busy = false, side = false, children }: FormDialogProps) {
+export function FormDialog({ title, description, onClose, busy = false, side = false, wide = false, children }: FormDialogProps) {
   const opener = useRef<HTMLElement | null>(null);
   return (
     <Dialog.Root
@@ -31,7 +33,10 @@ export function FormDialog({ title, description, onClose, busy = false, side = f
             "fixed z-50 flex flex-col gap-4 overflow-y-auto border border-bordure-champ bg-surface p-6",
             side
               ? "inset-y-0 right-0 w-full max-w-2xl"
-              : "top-1/2 left-1/2 max-h-screen w-full max-w-xl -translate-x-1/2 -translate-y-1/2 rounded-carte",
+              : cn(
+                  "top-1/2 left-1/2 max-h-screen w-full -translate-x-1/2 -translate-y-1/2 rounded-carte",
+                  wide ? "max-w-5xl" : "max-w-xl",
+                ),
           )}
           onOpenAutoFocus={() => {
             opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
