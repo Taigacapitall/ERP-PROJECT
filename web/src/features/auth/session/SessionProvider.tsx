@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { translateError } from "@/i18n/apiErrors";
@@ -27,6 +27,21 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
     retry: false,
     refetchOnWindowFocus: false,
   });
+
+  // E5 : démarrage resté en échec faute de réseau, nouvel essai à son retour.
+  const { isError, refetch } = query;
+  useEffect(() => {
+    if (!isError) {
+      return undefined;
+    }
+    const retry = () => {
+      void refetch();
+    };
+    window.addEventListener("online", retry);
+    return () => {
+      window.removeEventListener("online", retry);
+    };
+  }, [isError, refetch]);
 
   if (query.data !== undefined) {
     return <SessionContext value={query.data}>{children}</SessionContext>;

@@ -629,3 +629,13 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - Le bloc C7 est absent de ce fichier (signalé, non réécrit).
 - Rapport : `RAPPORT_E4d.md`.
 <!-- E4D-END -->
+
+<!-- E5-BEGIN -->
+## E5 : PWA installable (statut : à valider)
+
+- Code : web/pwa/ (worker), web/src/pwa/ (installation, bandeaux). ADR-037, docs/deploiement-pwa.md.
+- Aucune dépendance ajoutée. Aucun changement serveur.
+- [ ] Exécuter verify_e5.sh (Vitest, lint, build, Playwright non exécutés par Claude).
+- [ ] Essai manuel d'installation (RAPPORT_E5.md).
+- [x] Icône : monogramme « VA » fourni.
+<!-- E5-END -->

@@ -1,0 +1,319 @@
+
+=== Ruff
+All checks passed!
+--- OK (1 s)
+
+=== Types TypeScript
+
+> vorpal-web@0.1.0 typecheck
+> tsc -p tsconfig.app.json && tsc -p tsconfig.node.json
+
+--- OK (51 s)
+
+=== ESLint
+
+> vorpal-web@0.1.0 lint
+> eslint . --max-warnings 0
+
+--- OK (86 s)
+
+=== Vitest ciblé (Ventes, coquille, i18n, chaînes en dur)
+
+> vorpal-web@0.1.0 test
+> vitest run tests/ventes tests/shell tests/i18n.test.ts tests/hardcoded.test.ts tests/app.test.tsx
+
+
+[1m[30m[46m RUN [49m[39m[22m [36mv5.1.2 [39m[90m/home/sirjosh/Downloads/vorpal erp/web[39m
+
+ [32m✓[39m tests/ventes/payments/payments-screen.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 5794[2mms[22m[39m
+   [32m✓[39m liste des paiements [2m(2)[22m
+     [33m[2m✓[22m[39m première requête triée par date décroissante ; filtres → paramètres D3[33m 1372[2mms[22m[39m
+     [33m[2m✓[22m[39m 30 paiements de 30 clients : 3 requêtes de 12 identifiants au plus[33m 621[2mms[22m[39m
+   [32m✓[39m enregistrer un paiement [2m(2)[22m
+     [33m[2m✓[22m[39m propose les factures de la devise, envoie des chaînes décimales, garde la clé après coupure[33m 1948[2mms[22m[39m
+     [33m[2m✓[22m[39m montant illisible : rien n'est envoyé ; refus du serveur : message traduit[33m 942[2mms[22m[39m
+   [32m✓[39m droits et annulation [2m(3)[22m
+     [33m[2m✓[22m[39m sans ventes.create ni ventes.admin : aucun bouton d'écriture[33m 304[2mms[22m[39m
+     [33m[2m✓[22m[39m annule avec If-Match après confirmation[33m 418[2mms[22m[39m
+ [32m✓[39m tests/ventes/customers/customers-screen.test.tsx [2m([22m[2m14 tests[22m[2m)[22m[33m 6020[2mms[22m[39m
+   [32m✓[39m liste des clients [2m(4)[22m
+     [33m[2m✓[22m[39m une seule première requête, triée par nom[33m 829[2mms[22m[39m
+     [33m[2m✓[22m[39m recherche et état → paramètres D3[33m 896[2mms[22m[39m
+     [33m[2m✓[22m[39m changement d'entreprise : aucune ligne de l'ancienne[33m 466[2mms[22m[39m
+     [33m[2m✓[22m[39m anglais : même écran[33m 578[2mms[22m[39m
+   [32m✓[39m édition en ligne [2m(4)[22m
+     [33m[2m✓[22m[39m un PATCH avec If-Match ; la ligne est à jour[33m 423[2mms[22m[39m
+     [33m[2m✓[22m[39m 422 : message traduit, jamais le détail technique[33m 330[2mms[22m[39m
+     [33m[2m✓[22m[39m réseau : la saisie est conservée[33m 314[2mms[22m[39m
+   [32m✓[39m création [2m(3)[22m
+     [33m[2m✓[22m[39m même clé et même id après une coupure ; nouveaux après un succès[33m 705[2mms[22m[39m
+     [33m[2m✓[22m[39m double-clic : une seule requête[33m 411[2mms[22m[39m
+   [32m✓[39m droits [2m(3)[22m
+     [33m[2m✓[22m[39m ventes.admin : désactive la ligne choisie avec If-Match, après confirmation[33m 315[2mms[22m[39m
+ [32m✓[39m tests/shell/switch.test.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 9621[2mms[22m[39m
+   [32m✓[39m sélecteur d'entreprise [2m(3)[22m
+     [33m[2m✓[22m[39m une seule entreprise : simple libellé, rien à choisir[33m 675[2mms[22m[39m
+     [33m[2m✓[22m[39m propose les entreprises, marque la courante, désactive celles qui ne sont pas actives[33m 315[2mms[22m[39m
+     [33m[2m✓[22m[39m choisir l'entreprise courante ne fait rien[33m 524[2mms[22m[39m
+   [32m✓[39m changement d'entreprise [2m(10)[22m
+     [33m[2m✓[22m[39m aucun état de l'entreprise précédente ne survit : contenu remonté, cache vidé, focus sur le titre[33m 755[2mms[22m[39m
+     [33m[2m✓[22m[39m retourne à l'accueil après le changement[33m 345[2mms[22m[39m
+     [33m[2m✓[22m[39m une réponse TARDIVE de l'entreprise précédente n'atteint ni l'écran ni le cache[33m 460[2mms[22m[39m
+     [33m[2m✓[22m[39m une requête de l'ancienne entreprise qui reçoit 401 après la rotation ne déconnecte pas[33m 553[2mms[22m[39m
+     [33m[2m✓[22m[39m une requête HORS cache en vol (appel direct) est coupée aussi : son 401 tardif ne déconnecte pas[33m 364[2mms[22m[39m
+     [33m[2m✓[22m[39m le 401 de l'ancienne entreprise arrive PENDANT la rotation : toujours pas de déconnexion[33m 464[2mms[22m[39m
+     [33m[2m✓[22m[39m une réponse de navigation d'une AUTRE entreprise est écartée, jamais rangée sous la mauvaise clé[33m 3107[2mms[22m[39m
+[90mstderr[2m | tests/shell/shell.test.tsx[2m > [22m[2mtitre de page et focus[2m > [22m[2mun écran qui plante n'emporte pas la coquille
+[22m[39mError: écran en panne
+    at Broken [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mtests/shell/world.tsx:51:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m {
+  [stack]: [36m[Getter/Setter][39m,
+  [message]: [32m'écran en panne'[39m
+}
+
+The above error occurred in the <Broken> component.
+
+React will try to recreate this component tree from scratch using the error boundary you provided, RenderErrorBoundary.
+
+React Router caught the following error during render Error: écran en panne
+    at Broken [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mtests/shell/world.tsx:51:9[90m)[39m
+    at Object.react_stack_bottom_frame [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:28571:20[90m)[39m
+    at renderWithHooks [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:8030:22[90m)[39m
+    at updateFunctionComponent [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:10569:19[90m)[39m
+    at beginWork [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:12205:18[90m)[39m
+    at runWithFiberInDEV [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:1048:13[90m)[39m
+    at performUnitOfWork [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19176:22[90m)[39m
+    at workLoopSync [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:19004:41[90m)[39m
+    at renderRootSync [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18985:11[90m)[39m
+    at performWorkOnRoot [90m(/home/sirjosh/Downloads/vorpal erp/web/[39mnode_modules/[4mreact-dom[24m/cjs/react-dom-client.development.js:18094:35[90m)[39m
+
+ [32m✓[39m tests/ventes/invoices/screens.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 3267[2mms[22m[39m
+   [32m✓[39m liste des factures [2m(3)[22m
+     [33m[2m✓[22m[39m tri par date décroissante ; client et état viennent des résumés[33m 600[2mms[22m[39m
+     [33m[2m✓[22m[39m 60 lignes : résumés par lots de 50 au plus[33m 813[2mms[22m[39m
+     [33m[2m✓[22m[39m échec des résumés : annoncé, avec nouvel essai[33m 712[2mms[22m[39m
+   [32m✓[39m détail d'une facture [2m(4)[22m
+     [33m[2m✓[22m[39m brouillon : PDF désactivé ; émission sans If-Match, une seule requête[33m 372[2mms[22m[39m
+   [32m✓[39m impayés [2m(1)[22m
+     [33m[2m✓[22m[39m filtres calculés overdue et as_of ; aucun résumé demandé[33m 304[2mms[22m[39m
+ [32m✓[39m tests/shell/shell.test.tsx [2m([22m[2m22 tests[22m[2m)[22m[33m 4903[2mms[22m[39m
+   [32m✓[39m navigation pilotée par le catalogue [2m(7)[22m
+     [33m[2m✓[22m[39m ne montre que Accueil tant qu'aucun écran de module n'existe, même si le serveur propose Ventes[33m 679[2mms[22m[39m
+   [32m✓[39m profil [2m(6)[22m
+     [33m[2m✓[22m[39m rôle TRADUIT, jamais le code brut[33m 401[2mms[22m[39m
+   [32m✓[39m connexion [2m(4)[22m
+     [33m[2m✓[22m[39m une panne réseau d'une requête passe la pastille en « Connexion perdue »[33m 1075[2mms[22m[39m
+ [32m✓[39m tests/ventes/invoices/form.test.tsx [2m([22m[2m7 tests[22m[2m)[22m[33m 2921[2mms[22m[39m
+   [32m✓[39m formulaire de facture [2m(4)[22m
+     [33m[2m✓[22m[39m envoie des chaînes, garde la clé après une coupure et n'envoie qu'une fois[33m 1479[2mms[22m[39m
+     [33m[2m✓[22m[39m relie un 422 au champ et lui donne le focus ; la saisie modifiée change de clé[33m 934[2mms[22m[39m
+ [32m✓[39m tests/shell/drawer.test.tsx [2m([22m[2m6 tests[22m[2m)[22m[33m 2158[2mms[22m[39m
+   [32m✓[39m tiroir [2m(6)[22m
+     [33m[2m✓[22m[39m écran étroit : pas de barre latérale fixe, un bouton de menu ; une seule navigation à la fois[33m 1060[2mms[22m[39m
+ [32m✓[39m tests/ventes/invoices/states.test.tsx [2m([22m[2m11 tests[22m[2m)[22m[33m 1782[2mms[22m[39m
+   [32m✓[39m états et lecture seule [2m(9)[22m
+     [33m[2m✓[22m[39m draft : libellé écrit, jamais la couleur seule[33m 600[2mms[22m[39m
+     [33m[2m✓[22m[39m après une coupure, le nouvel essai réutilise la même clé[33m 457[2mms[22m[39m
+ [32m✓[39m tests/shell/keyboard.test.tsx [2m([22m[2m3 tests[22m[2m)[22m[33m 1400[2mms[22m[39m
+   [32m✓[39m clavier [2m(3)[22m
+     [33m[2m✓[22m[39m le sélecteur s'ouvre à Entrée, se parcourt aux flèches, se ferme à Échap en rendant le focus[33m 906[2mms[22m[39m
+     [33m[2m✓[22m[39m le menu du profil s'ouvre à Entrée et se ferme à Échap[33m 343[2mms[22m[39m
+ [32m✓[39m tests/hardcoded.test.ts [2m([22m[2m30 tests[22m[2m)[22m[33m 1093[2mms[22m[39m
+   [32m✓[39m aucune chaîne écrite en dur [2m(3)[22m
+     [33m[2m✓[22m[39m le code source est propre[33m 937[2mms[22m[39m
+ [32m✓[39m tests/app.test.tsx [2m([22m[2m4 tests[22m[2m)[22m[33m 974[2mms[22m[39m
+   [32m✓[39m page de vérification du socle (développement seulement) [2m(3)[22m
+     [33m[2m✓[22m[39m démarre en français et appelle l'API[33m 673[2mms[22m[39m
+ [32m✓[39m tests/shell/units.test.ts [2m([22m[2m20 tests[22m[2m)[22m[32m 235[2mms[22m[39m
+ [32m✓[39m tests/ventes/invoices/draft.test.ts [2m([22m[2m7 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+ [32m✓[39m tests/ventes/hooks.test.tsx [2m([22m[2m8 tests[22m[2m)[22m[33m 706[2mms[22m[39m
+ [32m✓[39m tests/ventes/components.test.tsx [2m([22m[2m2 tests[22m[2m)[22m[33m 492[2mms[22m[39m
+   [32m✓[39m composants [2m(2)[22m
+     [33m[2m✓[22m[39m ferme avec Échap et rend le focus[33m 477[2mms[22m[39m
+ [32m✓[39m tests/ventes/units.test.ts [2m([22m[2m13 tests[22m[2m)[22m[32m 74[2mms[22m[39m
+ [32m✓[39m tests/ventes/structure.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 10[2mms[22m[39m
+ [32m✓[39m tests/ventes/invoices/export.test.ts [2m([22m[2m3 tests[22m[2m)[22m[32m 11[2mms[22m[39m
+ [32m✓[39m tests/i18n.test.ts [2m([22m[2m6 tests[22m[2m)[22m[32m 147[2mms[22m[39m
+ [32m✓[39m tests/ventes/session-views.test.ts [2m([22m[2m1 test[22m[2m)[22m[32m 14[2mms[22m[39m
+
+[2m Test Files [22m [1m[32m20 passed[39m[22m[90m (20)[39m
+[2m      Tests [22m [1m[32m195 passed[39m[22m[90m (195)[39m
+[2m   Start at [22m 22:28:25
+[2m   Duration [22m 44.52s[2m (environment 41%, tests 34%, import 20%, transform 5%)[22m
+
+[2m    Isolate [22m [33m20 workers spawned[39m[2m · ~2.94s startup each (spawn + environment, per file)[22m
+[2m            [22m [2mat least ~16.64s faster with [22m[33misolate: false[39m[2m — reuses workers across files instead of one per file[22m
+
+--- OK (49 s)
+
+=== Build
+
+> vorpal-web@0.1.0 build
+> vite build
+
+vite v8.3.8 building client environment for production...
+transforming...
+✓ 360 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/index.html                                      0.47 kB │ gzip:   0.29 kB
+dist/assets/saira-latin-700-normal-CObqxJsW.woff2   13.73 kB
+dist/assets/saira-latin-600-normal-DYxBFP1f.woff2   13.76 kB
+dist/assets/saira-latin-400-normal-6Q3FbzbH.woff2   13.87 kB
+dist/assets/inter-latin-400-normal-C38fXH4l.woff2   23.66 kB
+dist/assets/inter-latin-700-normal-Yt3aPRUw.woff2   24.35 kB
+dist/assets/inter-latin-600-normal-LgqL8muc.woff2   24.45 kB
+dist/assets/logo-noir-DS2Gps24.png                 104.82 kB
+dist/assets/logo-blanc-BGpE7Hc-.png                104.86 kB
+dist/assets/index-BVqVP5s2.css                      27.42 kB │ gzip:   6.41 kB
+dist/assets/useDebounced--O23bu3o.js                 0.26 kB │ gzip:   0.21 kB
+dist/assets/rolldown-runtime-WkwZ5CU-.js             0.59 kB │ gzip:   0.36 kB
+dist/assets/useInvoiceSummaries-CxFPogIs.js          1.66 kB │ gzip:   0.73 kB
+dist/assets/CustomerCombobox-B3Gbe-sO.js             2.42 kB │ gzip:   1.26 kB
+dist/assets/UnpaidScreen-C8mhUYpU.js                 4.08 kB │ gzip:   1.66 kB
+dist/assets/InvoiceDetail-CORvpJIS.js                9.44 kB │ gzip:   3.25 kB
+dist/assets/PaymentsScreen-DmhjBjYa.js              12.30 kB │ gzip:   4.23 kB
+dist/assets/CustomersScreen-D_23Ao3J.js             16.34 kB │ gzip:   4.98 kB
+dist/assets/InvoicesScreen-Biq95eDP.js              20.90 kB │ gzip:   7.10 kB
+dist/assets/useBatchedById-COYAht7n.js             136.19 kB │ gzip:  41.80 kB
+dist/assets/index-C49Ai_0a.js                      633.92 kB │ gzip: 199.99 kB
+
+✓ built in 2.06s
+--- OK (3 s)
+
+=== Thème
+
+> vorpal-web@0.1.0 theme:check
+> node scripts/generate-theme.mjs --check
+
+tailwind-theme.css est à jour.
+--- OK (1 s)
+
+=== Contrat d'API
+
+> vorpal-web@0.1.0 api:check
+> openapi-typescript openapi/openapi.full.json -o src/api/schema.d.ts --check
+
+✨ openapi-typescript 7.13.0
+--- OK (6 s)
+
+=== Base PostgreSQL jetable (port 55432)
+ Network vorpal-e4d_default  Creating
+ Network vorpal-e4d_default  Created
+ Container vorpal-e4d-db-1  Creating
+ Container vorpal-e4d-db-1  Created
+ Container vorpal-e4d-db-1  Starting
+ Container vorpal-e4d-db-1  Started
+ Container vorpal-e4d-db-1  Waiting
+ Container vorpal-e4d-db-1  Healthy
+
+=== pytest ciblé (API Ventes, contrats, résumés, données de développement)
+........................................................................ [ 50%]
+.......................................................................  [100%]
+143 passed in 83.53s (0:01:23)
+--- OK (93 s)
+
+=== Données de développement
+Mot de passe de développement : Vorpal-Dev-2026!x
+
+  proprietaire-acme@dev.vorpal.test          
+  proprietaire-beta@dev.vorpal.test          
+  admin@dev.vorpal.test                      
+  lecteur@dev.vorpal.test                    
+  rechargement@dev.vorpal.test               
+  deconnexion@dev.vorpal.test                
+  expiration@dev.vorpal.test                 
+  expiration-action@dev.vorpal.test          
+  entree@dev.vorpal.test                     
+  suite@dev.vorpal.test                      
+  blocage@dev.vorpal.test                    
+  multi@dev.vorpal.test                      
+  temporaire@dev.vorpal.test                 mot de passe temporaire : 8QHRTWW6
+  totp-valide@dev.vorpal.test                secret TOTP : DETCTBCOKZQ7HUQGR2ANTHB3AF4OHM5N
+  totp-invalide@dev.vorpal.test              secret TOTP : WTJ3HS2LFFANUKLSMBNACSMXCQILWMM7
+  desactive@dev.vorpal.test                  compte désactivé
+  sans-entreprise@dev.vorpal.test            
+  proprietaire-gamma@dev.vorpal.test         
+  coq-api-ventes@dev.vorpal.test             
+  coq-api-sans-ventes@dev.vorpal.test        
+  coq-api-acheteur@dev.vorpal.test           
+  coq-accueil@dev.vorpal.test                
+  coq-titre@dev.vorpal.test                  
+  coq-bascule@dev.vorpal.test                
+  coq-onglets@dev.vorpal.test                
+  coq-clavier@dev.vorpal.test                
+  coq-etroit@dev.vorpal.test                 
+  coq-hors-ligne@dev.vorpal.test             
+  coq-expiration@dev.vorpal.test             
+  coq-deconnexion@dev.vorpal.test            
+  coq-langue@dev.vorpal.test                 
+  ventes-j1@dev.vorpal.test                  
+  ventes-liste@dev.vorpal.test               
+  ventes-iso@dev.vorpal.test                 
+  ventes-clavier@dev.vorpal.test             
+  ventes-vide@dev.vorpal.test                
+  ventes-lecture@dev.vorpal.test             
+  ventes-en@dev.vorpal.test                  
+--- OK (6 s)
+
+=== Navigateur Playwright
+
+> vorpal-web@0.1.0 e2e:install
+> playwright install chromium
+
+BEWARE: your OS is not officially supported by Playwright; downloading fallback build for ubuntu24.04-x64.
+BEWARE: your OS is not officially supported by Playwright; downloading fallback build for ubuntu24.04-x64.
+BEWARE: your OS is not officially supported by Playwright; downloading fallback build for ubuntu24.04-x64.
+--- OK (2 s)
+
+=== Parcours navigateur J1 et coquille
+
+> vorpal-web@0.1.0 e2e
+> playwright test ventes-j1 shell.spec
+
+
+Running 21 tests using 1 worker
+
+  ✓   1 [chromium] › e2e/shell.spec.ts:30:3 › route de navigation (API réelle) › administrateur d'une entreprise avec Ventes : les six entrées, dans les deux langues (6.0s)
+  ✓   2 [chromium] › e2e/shell.spec.ts:52:3 › route de navigation (API réelle) › entreprise SANS Ventes : aucune entrée (4.1s)
+  ✓   3 [chromium] › e2e/shell.spec.ts:59:3 › route de navigation (API réelle) › rôle sans droit de consultation de Ventes : aucune entrée (4.1s)
+  ✓   4 [chromium] › e2e/shell.spec.ts:66:3 › route de navigation (API réelle) › sans session : 401, rien n'est exposé (2.8s)
+  ✓   5 [chromium] › e2e/shell.spec.ts:74:3 › coquille › le serveur propose Ventes : seuls les écrans écrits (Clients, Factures, Paiements, Impayés) sont offerts (4.0s)
+  ✓   6 [chromium] › e2e/shell.spec.ts:90:3 › coquille › titre de l'onglet, titre de page, rôle traduit, aucune requête hors du domaine (4.1s)
+  ✓   7 [chromium] › e2e/shell.spec.ts:108:3 › coquille › changement d'entreprise : nom, rôle, navigation et session suivent, rien de l'ancienne ne reste (5.5s)
+  ✓   8 [chromium] › e2e/shell.spec.ts:136:3 › coquille › deux onglets : l'autre onglet se resynchronise à son retour au premier plan (12.6s)
+  ✓   9 [chromium] › e2e/shell.spec.ts:159:3 › coquille › session fermée ailleurs : le retour au premier plan renvoie à la connexion (10.7s)
+  ✓  10 [chromium] › e2e/shell.spec.ts:167:3 › coquille › déconnexion par le menu du profil ; le retour arrière ne montre plus la coquille (5.5s)
+  ✓  11 [chromium] › e2e/shell.spec.ts:179:3 › coquille › langue : tout bascule en anglais et le choix survit au rechargement (5.2s)
+  ✓  12 [chromium] › e2e/shell.spec.ts:193:3 › coquille › clavier : lien d'évitement, menus ouverts et fermés sans souris, focus rendu (4.8s)
+  ✓  13 [chromium] › e2e/shell.spec.ts:221:3 › coquille › écran étroit : tiroir, aucun défilement horizontal, contrôles accessibles (4.7s)
+  ✓  14 [chromium] › e2e/shell.spec.ts:244:3 › coquille › connexion : « Connexion perdue » hors ligne, « En ligne » au retour (4.6s)
+  ✓  15 [chromium] › e2e/ventes-j1.spec.ts:16:1 › J1 nominal : client, facture, émission, paiement, Payée, PDF (11.7s)
+  ✓  16 [chromium] › e2e/ventes-j1.spec.ts:53:1 › isolation : rien d'Acme n'apparaît chez Beta, et son adresse répond introuvable (9.0s)
+  ✓  17 [chromium] › e2e/ventes-j1.spec.ts:76:1 › liste façon tableur : filtre, tri, colonne masquée, vue enregistrée, export xlsx (10.9s)
+  ✓  18 [chromium] › e2e/ventes-j1.spec.ts:113:1 › clavier seul : créer un client puis enregistrer un paiement (9.5s)
+  ✓  19 [chromium] › e2e/ventes-j1.spec.ts:138:1 › états : liste vide, chargement visible, erreur avec « Réessayer » (13.2s)
+  ✓  20 [chromium] › e2e/ventes-j1.spec.ts:156:1 › lecture seule : écriture refusée et traduite, puis boutons désactivés avec raison (39.0s)
+  ✓  21 [chromium] › e2e/ventes-j1.spec.ts:181:1 › anglais : créer un client et un brouillon (7.0s)
+
+  21 passed (3.2m)
+
+To open last HTML report run:
+[36m[39m
+[36m  npx playwright show-report web/e2e-report[39m
+[36m[39m
+--- OK (194 s)
+
+=== Core et modules intacts
+--- OK (0 s)
+
+Durée totale : 8 min 30 s
+VERIFY E4d : TOUT EST VERT

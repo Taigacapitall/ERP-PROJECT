@@ -170,6 +170,16 @@ export const en: Translation = {
       reload: "Reload",
     },
   },
+  pwa: {
+    offline: "You are offline. Nothing is saved until the network is back.",
+    update: { ready: "A new version is available.", action: "Update" },
+    install: {
+      action: "Install the app",
+      ios: "In Safari, tap Share, then “Add to Home Screen”.",
+      macSafari: "In Safari, open the File menu, then “Add to Dock”.",
+      unsupported: "Installation is not offered here. The app may already be installed; otherwise use Chrome or Edge.",
+    },
+  },
   errors: {
     unknown: "An unexpected error occurred.",
     reference: "Reference for support: {{requestId}}",

@@ -163,6 +163,12 @@ jobs:
         working-directory: web
         run: npm run e2e
 
+      - name: Parcours PWA et mobile (build + preview)
+        working-directory: web
+        run: |
+          npm run build
+          npm run e2e:pwa
+
       - name: Rapport en cas d'échec
         if: failure()
         uses: actions/upload-artifact@v4
