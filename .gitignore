@@ -30,3 +30,8 @@ htmlcov/
 _backups*/
 _sauvegardes_*/
 rapport_depot.txt
+
+# Parcours Playwright
+web/e2e-report/
+web/test-results/
+web/e2e/.credentials.json

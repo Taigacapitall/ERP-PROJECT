@@ -2,6 +2,7 @@ import type { frVentes, frVentesErrors } from "./ventes.fr";
 import { enVentesCustomers } from "./ventes.customers.en";
 import { enVentesPayments } from "./ventes.payments.en";
 import { enVentesInvoices } from "./ventes.invoices.en";
+import { enVentesInvoiceForm } from "./ventes.invoice-form.en";
 import { enVentesUnpaid } from "./ventes.unpaid.en";
 
 type Widen<T> = { readonly [K in keyof T]: T[K] extends string ? string : Widen<T[K]> };
@@ -38,6 +39,7 @@ export const enVentes: Widen<typeof frVentes> = {
   customers: enVentesCustomers,
   payments: enVentesPayments,
   invoices: enVentesInvoices,
+  invoiceForm: enVentesInvoiceForm,
   unpaid: enVentesUnpaid,
 };
 

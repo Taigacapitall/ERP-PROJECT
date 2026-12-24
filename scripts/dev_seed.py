@@ -67,6 +67,7 @@ from vorpal.plateforme.security.secrets import KeyRing, SecretBox
 from vorpal.plateforme.security.totp import TotpService, totp_code
 from vorpal.plateforme.tenancy.provisioner import TenantProvisioner
 from vorpal.plateforme.tenancy.strategy import PostgresDedicatedStrategy, TenantStrategy
+from vorpal.plateforme.tenancy.subscription_service import SubscriptionService
 
 DEV_MARKER = "vorpal:development"
 _DEV_DATABASE_NAME = re.compile(r"^[a-z0-9_]*_(dev|e2e)$")
@@ -148,6 +149,14 @@ USERS: tuple[DevUser, ...] = (
     DevUser("coq-expiration", "Coquille expiration", (("acme", "lecteur"),)),
     DevUser("coq-deconnexion", "Coquille déconnexion", (("acme", "lecteur"),)),
     DevUser("coq-langue", "Coquille langue", (("acme", "lecteur"),)),
+    # -- E4d : un compte par parcours Ventes (Beta reste sans données : état « liste vide ») -----------------------
+    DevUser("ventes-j1", "Ventes parcours J1", (("acme", "administrateur"),)),
+    DevUser("ventes-liste", "Ventes liste", (("acme", "administrateur"),)),
+    DevUser("ventes-iso", "Ventes isolation", (("acme", "administrateur"), ("beta", "administrateur"))),
+    DevUser("ventes-clavier", "Ventes clavier", (("acme", "administrateur"),)),
+    DevUser("ventes-vide", "Ventes liste vide", (("beta", "administrateur"),)),
+    DevUser("ventes-lecture", "Ventes lecture seule", (("beta", "administrateur"),)),
+    DevUser("ventes-en", "Ventes anglais", (("acme", "administrateur"),)),
 )
 
 
@@ -193,6 +202,17 @@ def reset_security_state(db: Session) -> None:
     """Efface l'historique de connexion et les seaux de débit : un blocage d'un essai précédent disparaît."""
     db.execute(delete(TentativeConnexion))
     db.execute(delete(SeauDebit))
+
+
+def reset_subscriptions(control: Engine, company_ids: dict[str, str], clock: Callable[[], datetime]) -> None:
+    """E4d : un parcours interrompu peut laisser une entreprise de développement en lecture seule."""
+    service = SubscriptionService(control, clock=clock)
+    for entreprise_id in company_ids.values():
+        state = service.read(entreprise_id)
+        if state is not None and state.statut != "actif":
+            service.update(
+                entreprise_id, operateur="dev_seed", motif="remise à zéro", statut="actif", echeance=None
+            )
 
 
 # -- comptes ----------------------------------------------------------------------------------------------
@@ -320,6 +340,7 @@ def seed(
             }
         reset_security_state(db)
         db.commit()
+    reset_subscriptions(control, company_ids, clock)
     return SeedReport(
         {"password": DEV_PASSWORD, "companies": {c.slug: c.nom for c in COMPANIES}, "users": users}
     )

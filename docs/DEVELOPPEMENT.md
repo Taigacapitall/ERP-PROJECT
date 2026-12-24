@@ -34,6 +34,10 @@ python scripts/dev_seed.py                                                      
   `multi` (Acme lecteur + Beta administrateur), `coq-bascule` (Acme + Gamma), `sans-entreprise`, `proprietaire-acme`
   (doit enrôler la 2FA : écran bloquant). Les comptes `coq-*` servent aux parcours de la coquille, un par test.
 
+- Parcours Ventes (E4d) : `ventes-j1`, `ventes-liste`, `ventes-clavier`, `ventes-en` (Acme), `ventes-iso` (Acme + Beta),
+  `ventes-vide`, `ventes-lecture` (Beta, gardée sans données). Fichier : `web/e2e/ventes-j1.spec.ts`. Le script remet
+  aussi les abonnements de développement à « actif ».
+
 ## 3. Lancer l'application
 
 ```bash

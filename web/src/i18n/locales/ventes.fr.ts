@@ -1,6 +1,7 @@
 import { frVentesCustomers } from "./ventes.customers.fr";
 import { frVentesPayments } from "./ventes.payments.fr";
 import { frVentesInvoices } from "./ventes.invoices.fr";
+import { frVentesInvoiceForm } from "./ventes.invoice-form.fr";
 import { frVentesUnpaid } from "./ventes.unpaid.fr";
 
 export const frVentes = {
@@ -35,6 +36,7 @@ export const frVentes = {
   customers: frVentesCustomers,
   payments: frVentesPayments,
   invoices: frVentesInvoices,
+  invoiceForm: frVentesInvoiceForm,
   unpaid: frVentesUnpaid,
 } as const;
 
