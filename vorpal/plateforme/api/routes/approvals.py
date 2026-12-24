@@ -136,6 +136,13 @@ def get_policies(access: Annotated[Access, Depends(SETTINGS)], services: Service
 def put_policies(
     body: PoliciesIn, access: Annotated[Access, Depends(SETTINGS)], services: ServicesDep
 ) -> JSONResponse:
+    if access.principal.operateur_vorpal:  # C5 : le support ne change pas la séparation des tâches
+        raise ApiError(
+            403,
+            "permission_denied",
+            "Le support ne peut pas modifier les règles d'approbation.",
+            extra={"permission": "plateforme.company"},
+        )
     names = [item.operation for item in body.items]
     if len(set(names)) != len(names):
         raise ApiError(422, "validation_error", "Une opération figure deux fois.")

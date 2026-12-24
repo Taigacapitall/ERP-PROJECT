@@ -110,6 +110,10 @@ class Entreprise(ControlBase):
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
+    # C5 (migration 0009) : interrupteur global de l'accès de support, appliqué par le serveur.
+    support_autorise: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
 
 class Utilisateur(ControlBase):
@@ -131,6 +135,10 @@ class Utilisateur(ControlBase):
     cree_le: Mapped[datetime] = _created()
     modifie_le: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+    # C5 (migration 0009) : opérateur Vorpal, posé par ``scripts/c5_support.py`` seulement.
+    operateur_vorpal: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
     )
 
 
@@ -263,6 +271,10 @@ class OctroiSupport(ControlBase):
     debut_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     fin_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revoque_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    # C5 (migration 0009) : l'écriture est un octroi distinct ; lecture seule par défaut.
+    ecriture: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
 
 
 # G2 : prédicat de l'index d'unicité des tâches actives (repris à l'identique par la migration 0006).

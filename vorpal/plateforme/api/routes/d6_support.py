@@ -34,6 +34,7 @@ def actor_of(access: Access, services: ApiServices) -> Actor:
         known=services.known,
         is_owner=any(role.name == OWNER_CODE for role in access.user.roles),
         request_id=current_request_id(),
+        support=access.principal.operateur_vorpal,
     )
 
 
@@ -58,9 +59,15 @@ def mirror_audit(
     before: dict[str, object],
     after: dict[str, object],
 ) -> None:
+    # C5 : une action du support est signée « support:<courriel> ».
+    who = (
+        access.user.username
+        if access.principal.operateur_vorpal
+        else access.principal.utilisateur_id
+    )
     try:
         access.tenant.audit.record(
-            access.principal.utilisateur_id, action, entity, entity_id, before=before, after=after
+            who, action, entity, entity_id, before=before, after=after
         )
     except Exception:
         _log.exception("D6 : copie dans l'audit de l'entreprise impossible (journal de contrôle écrit).")

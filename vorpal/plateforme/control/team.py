@@ -126,6 +126,7 @@ class Actor:
     known: frozenset[str]
     is_owner: bool = False
     request_id: str = ""
+    support: bool = False  # C5 : action d'un opérateur Vorpal, marquée dans le journal
 
 
 @dataclass(frozen=True)
@@ -592,7 +593,8 @@ def update_company(
     _journal(
         db, actor.id if actor else None, entreprise_id, action,
         {"champs": sorted(delta), "avant": {k: before[k] for k in delta},
-         "apres": {k: after[k] for k in delta}},
+         "apres": {k: after[k] for k in delta},
+         **({"support": True} if actor is not None and actor.support else {})},
         actor.request_id if actor else "",
     )
     return CompanyResult(_profile(row), before, after, True)

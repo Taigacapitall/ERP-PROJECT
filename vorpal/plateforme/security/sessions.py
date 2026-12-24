@@ -24,6 +24,7 @@ from sqlalchemy.orm import Session
 from vorpal.core.errors import ValidationError
 from vorpal.plateforme.control.models import Appareil, Appartenance, Entreprise, Utilisateur
 from vorpal.plateforme.control.models import Session as SessionModel
+from vorpal.plateforme.security import support
 from vorpal.plateforme.security.clock import Clock, as_utc, utc_now
 from vorpal.plateforme.security.csrf import csrf_token_for
 
@@ -202,7 +203,8 @@ class SessionService:
     ) -> IssuedSession | None:
         """Rotation (changement de privilège) : l'ancienne session est révoquée, une neuve émise.
 
-        Changer d'entreprise exige une appartenance active et retire le statut d'appareil de confiance.
+        Changer d'entreprise exige une appartenance active (opérateur Vorpal : un octroi de support en
+        cours, C5) et retire le statut d'appareil de confiance.
         """
         info = self.validate(db, token)
         if info is None or token is None:
@@ -211,7 +213,10 @@ class SessionService:
         device = info.appareil_id
         if company != info.entreprise_id:
             if company is not None:
-                require_membership(db, info.utilisateur_id, company)
+                if support.is_operator(db, info.utilisateur_id):
+                    support.resolve_access(db, info.utilisateur_id, company, self.clock())
+                else:
+                    require_membership(db, info.utilisateur_id, company)
             device = None
         self.revoke(db, token)
         return self.issue(

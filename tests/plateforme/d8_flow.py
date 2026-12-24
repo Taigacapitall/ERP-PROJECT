@@ -17,6 +17,7 @@ from typing import Any
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy.orm import Session
 
 from tests.plateforme.api_world import (
     ADMIN_A,
@@ -31,8 +32,9 @@ from tests.plateforme.api_world import (
 from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
-from vorpal.plateforme.api.routes import approvals, company, imports, navigation, users
+from vorpal.plateforme.api.routes import approvals, company, imports, navigation, support, users
 from vorpal.plateforme.audit.changes import install_change_tracking
+from vorpal.plateforme.control.models import Utilisateur
 
 BASE = "/api/v1"
 
@@ -48,7 +50,8 @@ def prepare_world(world: World) -> None:
 def full_app(world: World) -> FastAPI:
     """L'application protégée avec TOUS les routeurs de l'API (comme ``export_openapi_front.py``)."""
     return build_app(
-        world, ventes_router, users.router, company.router, navigation.router, imports.router, approvals.router
+        world, ventes_router, users.router, company.router, navigation.router, imports.router,
+        approvals.router, support.router,
     )
 
 
@@ -305,6 +308,22 @@ def drive_imports(owner: Recorder) -> None:
     assert response.status_code == 200, response.text
 
 
+SUPPORT_OPERATOR = "operateur@vorpal.cd"
+
+
+def drive_support(owner: Recorder, world: World) -> None:
+    """Accès de support (C5) : état, interrupteur, octroi, révocation."""
+    with Session(world.control) as db:
+        db.add(Utilisateur(email=SUPPORT_OPERATOR, nom="Support", operateur_vorpal=True))
+        db.commit()
+    owner.get("/support", expect=200)
+    owner.put("/support/switch", {"autorise": True}, expect=200)
+    body = {"beneficiaire": SUPPORT_OPERATOR, "motif": "essai", "duree_secondes": 3600}
+    grant = owner.post("/support/grants", body, expect=201).json()
+    owner.delete(f"/support/grants/{grant['id']}", expect=200)
+    owner.get("/support", expect=200)
+
+
 def drive_session(app: FastAPI, sink: list[Exchange]) -> None:
     """Connexion, profil, navigation, changement d'entreprise, mot de passe, déconnexion, sondes."""
     multi = Recorder(app, sink, MULTI, entreprise="acme")
@@ -349,7 +368,9 @@ def run_full_flow(
     drive_ventes(admin)
     drive_errors(admin)
     drive_approvals(admin, Recorder(app, sink, owner_email))
-    drive_platform(Recorder(app, sink, owner_email), roles)
+    owner = Recorder(app, sink, owner_email)
+    drive_platform(owner, roles)
+    drive_support(owner, world)
     drive_session(app, sink)
     return sink
 

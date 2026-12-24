@@ -33,7 +33,7 @@ from vorpal.plateforme.api.schemas.subscription import SubscriptionNotice
 from vorpal.plateforme.api.subscription_view import notice
 from vorpal.plateforme.control.models import Appartenance, Entreprise, Utilisateur
 from vorpal.plateforme.control.users import authenticate, change_password, normalize_email
-from vorpal.plateforme.security import ratelimit
+from vorpal.plateforme.security import ratelimit, support
 from vorpal.plateforme.security.lockout import TooManyAttemptsError
 from vorpal.plateforme.security.login import login
 from vorpal.plateforme.security.rbac import core_user
@@ -234,17 +234,34 @@ def me_route(
     db: Annotated[Session, Depends(control_db)],
     services: Annotated[ApiServices, Depends(get_services)],
 ) -> MeOut:
-    companies = db.scalars(
+    companies = list(db.scalars(
         select(Entreprise)
         .join(Appartenance, Appartenance.entreprise_id == Entreprise.id)
         .where(Appartenance.utilisateur_id == principal.utilisateur_id, Appartenance.actif.is_(True))
         .order_by(Entreprise.slug)
-    ).all()
+    ).all())
+    if principal.operateur_vorpal:
+        companies = []  # un opérateur n'est membre d'aucune entreprise (C5)
     current: Entreprise | None = None
     role: str | None = None
     permissions: list[str] = []
     entreprise_id = principal.entreprise_id
-    if entreprise_id is not None:
+    if entreprise_id is not None and principal.operateur_vorpal:
+        # C5 : sans octroi en cours, l'opérateur ne voit ni l'entreprise ni ses droits.
+        try:
+            grant = support.resolve_access(
+                db, principal.utilisateur_id, entreprise_id, services.sessions.clock()
+            )
+        except support.SupportDeniedError:
+            companies = []
+        else:
+            current = db.get(Entreprise, entreprise_id)
+            companies = [current] if current is not None else []
+            role = support.SUPPORT_ROLE
+            permissions = sorted(
+                support.support_permissions(services.known, write=grant.write)
+            )
+    elif entreprise_id is not None:
         user = core_user(db, principal.utilisateur_id, entreprise_id, services.known)
         if user.is_active:  # appartenance toujours active
             current = next((c for c in companies if c.id == entreprise_id), None)
@@ -295,6 +312,9 @@ def company_route(
     except ValidationError as exc:
         db.rollback()
         raise ApiError(403, "company_forbidden", exc.message) from exc
+    except support.SupportDeniedError as exc:
+        db.rollback()
+        raise ApiError(403, exc.code, exc.message) from exc
     if issued is None:
         raise ApiError(
             401,
@@ -306,6 +326,10 @@ def company_route(
         db, principal.utilisateur_id, issued.info.entreprise_id
     )
     out = _session_out(db, issued, must_change=False, must_enroll=must_enroll)
+    if principal.operateur_vorpal and issued.info.entreprise_id is not None:
+        support.journal(
+            db, principal.utilisateur_id, issued.info.entreprise_id, "support.session.open", {}
+        )
     db.commit()
     _set_cookie(response, issued)
     return out

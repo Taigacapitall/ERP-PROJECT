@@ -582,3 +582,18 @@ Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`
 - **I1 devra entourer son approbation d'achat de `approval_guard` / `ApprovalService.check` (`achats.approve`).**
 - Reste : écrans front des politiques et des demandes, traduction des nouveaux codes d'erreur.
 <!-- B7-END -->
+
+<!-- C5-BEGIN -->
+## C5 — Accès de support (ADR-034)
+
+- **Fait** (serveur et exploitation, aucun écran) : migration `0009`, `security/support.py`, contrôle dans la garde
+  commune, `GET /support`, `PUT /support/switch`, `POST` et `DELETE /support/grants`, `scripts/c5_support.py`,
+  octroi d'ouverture au provisionnement (`VORPAL_SUPPORT_OPERATOR`).
+- **C4 et B7** : la migration de C5 (`0009`) suit la `0007` (C4) et la `0008` (B7). La maintenance s’applique aussi au support.
+- **Approbations (B7)** : le support ne peut ni modifier les politiques, ni demander ou approuver.
+- **Mise en service** : `python scripts/c5_support.py ajouter <courriel>` AVANT de provisionner, puis définir
+  `VORPAL_SUPPORT_OPERATOR`. Les entreprises déjà ouvertes n'ont aucun octroi.
+- **À décider** : import pendant les 7 premiers jours (octroi initial en lecture seule) ; révocation par le
+  propriétaire pendant la grâce d'abonnement.
+- **Reste** : écrans de support.
+<!-- C5-END -->
