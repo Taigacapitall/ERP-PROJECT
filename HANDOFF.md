@@ -571,3 +571,14 @@ Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`
 - Ordre de déploiement : arrêter API et worker, mettre à jour la base de contrôle, `migrate-tenants`, redémarrer.
 - Reste : sauvegarde obligatoire avant migration (G3) ; traduction front du code d'erreur `maintenance`.
 <!-- C4-END -->
+
+<!-- B7-BEGIN -->
+## B7 — Séparation des tâches (23/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_b7_delivery.zip`, non commité.** Branche `feature/b7-separation-taches`. Décision : `docs/adr/ADR-032.md`. Rapport : `RAPPORT_B7.md`.
+
+- Politiques par entreprise (désactivées par défaut) et demandes à usage unique : `/api/v1/approval-policies`, `/api/v1/approvals`.
+- Migration de contrôle **0008** : à appliquer avant de redémarrer l'API.
+- **I1 devra entourer son approbation d'achat de `approval_guard` / `ApprovalService.check` (`achats.approve`).**
+- Reste : écrans front des politiques et des demandes, traduction des nouveaux codes d'erreur.
+<!-- B7-END -->

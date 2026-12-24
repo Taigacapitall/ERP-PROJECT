@@ -35,6 +35,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from vorpal.core.errors import ExternalServiceError
+from vorpal.plateforme.api.approval_gate import approval_guard
 from vorpal.plateforme.api.concurrency import etag_for, parse_if_match
 from vorpal.plateforme.api.deps import Access, ApiServices, get_services, require_permission
 from vorpal.plateforme.api.encoding import jsonable, parse_client_uuid
@@ -960,7 +961,9 @@ def issue_invoice(
     _no_if_match(request)
 
     def operation() -> StoredResponse:
-        invoice, meta = sales_api(access).issue_invoice(access.user, invoice_id)
+        sales = sales_api(access)
+        with approval_guard(access, services, sales, "ventes.invoice.issue", invoice_id):
+            invoice, meta = sales.issue_invoice(access.user, invoice_id)
         return StoredResponse(200, jsonable(invoice), _headers(meta.version))
 
     return _run(access, services, idem, operation)
@@ -980,7 +983,11 @@ def cancel_invoice(
     _no_if_match(request)
 
     def operation() -> StoredResponse:
-        note = sales_api(access).cancel_invoice(access.user, invoice_id, reason=body.reason)
+        sales = sales_api(access)
+        with approval_guard(
+            access, services, sales, "ventes.invoice.cancel", invoice_id, body.model_dump(mode="json")
+        ):
+            note = sales.cancel_invoice(access.user, invoice_id, reason=body.reason)
         return StoredResponse(200, jsonable(note), {})
 
     return _run(access, services, idem, operation)
@@ -1002,13 +1009,17 @@ def credit_invoice(
     _no_if_match(request)
 
     def operation() -> StoredResponse:
-        note = sales_api(access).credit_invoice(
-            access.user,
-            invoice_id,
-            reason=body.reason,
-            lines=_lines(body.lines) if body.lines is not None else None,
-            credit_date=body.credit_date,
-        )
+        sales = sales_api(access)
+        with approval_guard(
+            access, services, sales, "ventes.invoice.credit", invoice_id, body.model_dump(mode="json")
+        ):
+            note = sales.credit_invoice(
+                access.user,
+                invoice_id,
+                reason=body.reason,
+                lines=_lines(body.lines) if body.lines is not None else None,
+                credit_date=body.credit_date,
+            )
         return StoredResponse(201, jsonable(note), _headers(location=f"{API_BASE}/invoices/{note.id}"))
 
     return _run(access, services, idem, operation)
@@ -1101,9 +1112,11 @@ def cancel_payment(
     expected = _expected(request, required=True)
 
     def operation() -> StoredResponse:
-        payment, meta = sales_api(access).cancel_payment(
-            access.user, payment_id, expected_version=expected
-        )
+        sales = sales_api(access)
+        with approval_guard(access, services, sales, "ventes.payment.cancel", payment_id):
+            payment, meta = sales.cancel_payment(
+                access.user, payment_id, expected_version=expected
+            )
         return StoredResponse(200, jsonable(payment), _headers(meta.version))
 
     return _run(access, services, idem, operation)
