@@ -71,7 +71,7 @@ test.describe("route de navigation (API réelle)", () => {
 });
 
 test.describe("coquille", () => {
-  test("le serveur propose Ventes : seuls les écrans écrits (Clients, Paiements) sont offerts", async ({ page }) => {
+  test("le serveur propose Ventes : seuls les écrans écrits (Clients, Factures, Paiements, Impayés) sont offerts", async ({ page }) => {
     const served = page.waitForResponse((response) => response.url().endsWith("/api/v1/navigation"));
     await signIn(page, "coq-accueil");
     await expectHome(page);
@@ -79,9 +79,11 @@ test.describe("coquille", () => {
     expect(body.modules.map((m) => m.id)).toEqual(["ventes"]); // le serveur l'offre...
     const navigation = page.getByRole("navigation", { name: fr.shell.nav.label });
     await expect(navigation.getByRole("link", { name: fr.shell.nav.home })).toHaveAttribute("aria-current", "page");
-    await expect(navigation.getByRole("link")).toHaveCount(3); // ...la coquille ne montre rien qui mène nulle part
+    await expect(navigation.getByRole("link")).toHaveCount(5); // ...la coquille ne montre rien qui mène nulle part
     await expect(navigation.locator('a[href="/ventes/clients"]')).toBeVisible();
+    await expect(navigation.locator('a[href="/ventes/factures"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/paiements"]')).toBeVisible();
+    await expect(navigation.locator('a[href="/ventes/impayes"]')).toBeVisible();
     await expect(navigation.getByText("Ventes", { exact: true })).toBeVisible();
   });
 
