@@ -186,6 +186,8 @@ export async function exportInvoices(
   format: ExportFormat,
   params: InvoiceExportParams,
   signal?: AbortSignal,
+  /** E4c : le problème d'origine, pour un message dédié (ex. `xlsx_unavailable`). */
+  onProblem?: (problem: ApiProblem) => void,
 ): Promise<ExportOutcome> {
   const options = { params: { query: { ...params } }, parseAs: "blob" as const, ...withSignal(signal) };
   try {
@@ -195,7 +197,10 @@ export async function exportInvoices(
         : await api.http.GET("/api/v1/invoices/export.csv", options);
     return { ok: true, file: { filename: `factures.${format}`, blob: required<Blob>(data) } };
   } catch (error) {
-    if (error instanceof ApiProblem) return exportFailure(error);
+    if (error instanceof ApiProblem) {
+      onProblem?.(error);
+      return exportFailure(error);
+    }
     throw error;
   }
 }

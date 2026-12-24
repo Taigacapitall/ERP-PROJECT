@@ -597,3 +597,22 @@ Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`
   propriétaire pendant la grâce d'abonnement.
 - **Reste** : écrans de support.
 <!-- C5-END -->
+
+<!-- E4C-BEGIN -->
+## E4c : écrans Factures et Impayés
+
+État : livré et vérifié le 24/12/2026 (front relancé après correctif de lint). Routes `/ventes/factures` et `/ventes/impayes` ajoutées à `SCREENS`. Aucun changement serveur, aucune dépendance.
+
+Exécuté par Claude : syntaxe TypeScript, détecteur de chaînes en dur, parité i18n Ventes, fonction d'export. Non exécuté : tsc complet, ESLint, Vitest, build, Python.
+
+### Pour E4d
+- `invoices/InvoiceDetail` : `{ invoiceId, onClose, onChanged, onDeleted }`.
+- Réutilisables : `invoices/InvoiceLines` (`lines`), `invoices/InvoiceTotals` (`view`), `invoices/refresh.ts` (`invalidateInvoiceData`, `invoiceDetailKey`), `invoices/useSummaryState`.
+- Formulaire : bouton dans `ScreenHeader actions` d'`InvoicesScreen` ; après création, `reload()` puis `setOpenId(id)`.
+- ADR : `docs/adr/ADR-031-ADDENDUM-E4c.md`.
+### À FAIRE avant la clôture d'E4 (limites connues d'E4c)
+- [ ] **Totaux des factures non comptables** (`/ventes/factures`). Le pied additionne les lignes chargées : avoirs (montant positif), brouillons et annulées compris. Ce n'est ni un chiffre d'affaires ni un encours.
+  - Décision de Josh attendue : quelles factures compter, et les avoirs sont-ils déduits ?
+  - Ensuite : le serveur calcule les totaux par devise sur toute la liste filtrée (route additive), le front les affiche sans calcul (R4). Retirer alors la note `ventes.invoices.totalsNote`.
+- [ ] Autres limites : `RAPPORT_E4c.md`, section g (tests manquants, vues enregistrées, retard à la date du jour dans le détail).
+<!-- E4C-END -->

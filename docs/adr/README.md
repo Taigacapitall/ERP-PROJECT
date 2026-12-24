@@ -39,5 +39,6 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [036](ADR-036.md) | Lecture sécurisée des fichiers à importer : contrôle avant openpyxl, réception bornée après les gardes | brique H1, §5.8 | proposé |
 
 - [ADR-031, addendum E4b](ADR-031-ADDENDUM-E4b.md) : écrans Clients et Paiements (statut : proposé).
+- [ADR-031, addendum E4c](ADR-031-ADDENDUM-E4c.md) : écrans Factures et Impayés (statut : proposé).
 | [032](ADR-032.md) | Séparation des tâches : créateur distinct, seuils, approbations à usage unique | brique B7 | proposé |
 | [035](ADR-035.md) | Observabilité : journaux JSON, métriques protégées, état en une commande | brique G5 | proposé |

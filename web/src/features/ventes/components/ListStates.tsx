@@ -7,7 +7,7 @@ import { translateError } from "@/i18n/apiErrors";
 
 /** Clé de traduction du module : union assez petite pour que `t` la vérifie. */
 export type VentesTextKey =
-  | Exclude<Extract<ParseKeys, `ventes.${string}`>, `ventes.${"customers" | "payments"}.${string}`>
+  | Exclude<Extract<ParseKeys, `ventes.${string}`>, `ventes.${"customers" | "payments" | "invoices" | "unpaid"}.${string}`>
   | Extract<ParseKeys, `ventes.${string}.empty.${string}`>;
 
 export function ListLoading() {
