@@ -1,5 +1,7 @@
 import { frVentesCustomers } from "./ventes.customers.fr";
 import { frVentesPayments } from "./ventes.payments.fr";
+import { frVentesInvoices } from "./ventes.invoices.fr";
+import { frVentesUnpaid } from "./ventes.unpaid.fr";
 
 export const frVentes = {
   state: {
@@ -32,6 +34,8 @@ export const frVentes = {
   },
   customers: frVentesCustomers,
   payments: frVentesPayments,
+  invoices: frVentesInvoices,
+  unpaid: frVentesUnpaid,
 } as const;
 
 export const frVentesErrors = {

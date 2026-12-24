@@ -3,8 +3,10 @@ import type { ReactElement } from "react";
 
 import { PATHS } from "@/features/auth/session/state";
 import { CustomersScreen } from "@/features/ventes/customers/CustomersScreen";
+import { InvoicesScreen } from "@/features/ventes/invoices/InvoicesScreen";
 import { VENTES_PATHS } from "@/features/ventes/paths";
 import { PaymentsScreen } from "@/features/ventes/payments/PaymentsScreen";
+import { UnpaidScreen } from "@/features/ventes/unpaid/UnpaidScreen";
 
 import { HomeScreen } from "./screens/HomeScreen";
 
@@ -27,6 +29,8 @@ export const SCREENS: readonly ScreenDef[] = [
   { path: PATHS.home, titleKey: "shell.home.title", element: <HomeScreen /> },
   { path: VENTES_PATHS.customers, titleKey: "ventes.customers.title", element: <CustomersScreen /> },
   { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: <PaymentsScreen /> },
+  { path: VENTES_PATHS.invoices, titleKey: "ventes.invoices.title", element: <InvoicesScreen /> },
+  { path: VENTES_PATHS.unpaid, titleKey: "ventes.unpaid.title", element: <UnpaidScreen /> },
 ];
 
 export const IMPLEMENTED_PATHS: ReadonlySet<string> = new Set(SCREENS.map((screen) => screen.path));

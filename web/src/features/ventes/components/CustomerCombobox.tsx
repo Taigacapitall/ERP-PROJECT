@@ -21,13 +21,15 @@ export interface CustomerComboboxProps {
   readonly onChange: (choice: CustomerChoice | null) => void;
   readonly error?: string | null;
   readonly disabled?: boolean;
+  /** E4c : nombre de choix demandés. */
+  readonly limit?: string;
 }
 
 const LIMIT = "10";
 const AUTOCOMPLETE = "list";
 
 /** Choix d'un client par son nom (C-5). Flèches, Entrée, Échap ; taper de nouveau annule le choix. */
-export function CustomerCombobox({ label, value, onChange, error = null, disabled = false }: CustomerComboboxProps) {
+export function CustomerCombobox({ label, value, onChange, error = null, disabled = false, limit = LIMIT }: CustomerComboboxProps) {
   const { t } = useTranslation();
   const api = useApi();
   const { entrepriseId } = useVentesAccess();
@@ -38,14 +40,14 @@ export function CustomerCombobox({ label, value, onChange, error = null, disable
   const [highlighted, setHighlighted] = useState(0);
   const search = useDebounced(text.trim());
   const query = useQuery({
-    queryKey: ventesKey(entrepriseId, "customer-choice", search),
+    queryKey: ventesKey(entrepriseId, "customer-choice", search, limit),
     enabled: open && search !== "",
     queryFn: ({ signal }) =>
       listCustomers(
         api,
         [
           ["filter[name][contains]", search],
-          ["limit", LIMIT],
+          ["limit", limit],
         ],
         signal,
       ),
