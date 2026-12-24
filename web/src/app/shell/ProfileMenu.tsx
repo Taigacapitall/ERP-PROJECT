@@ -9,6 +9,7 @@ import { translateError } from "@/i18n/apiErrors";
 import { signOut } from "@/features/auth/session/actions";
 import { useSession } from "@/features/auth/session/context";
 import { initialsOf } from "@/lib/initials";
+import { InstallMenuItem } from "@/pwa/InstallMenuItem";
 
 import type { NoticeSetter } from "./notice";
 import { PersonIcon, SignOutIcon } from "./icons";
@@ -77,6 +78,7 @@ export function ProfileMenu({
             <SignOutIcon className="size-4 text-icone" />
             {pending ? t("shell.profile.signingOut") : t("shell.profile.signOut")}
           </DropdownMenu.Item>
+          <InstallMenuItem />
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

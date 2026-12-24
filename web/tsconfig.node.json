@@ -10,6 +10,8 @@
     "src",
     "tests",
     "e2e",
+    "pwa",
+    "playwright.pwa.config.ts",
     "vite.config.ts",
     "playwright.config.ts"
   ]

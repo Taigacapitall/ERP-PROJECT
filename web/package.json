@@ -19,6 +19,7 @@
     "api:check": "openapi-typescript openapi/openapi.full.json -o src/api/schema.d.ts --check",
     "repro": "node scripts/check-reproducible.mjs",
     "e2e": "playwright test",
+    "e2e:pwa": "playwright test -c playwright.pwa.config.ts",
     "e2e:install": "playwright install chromium"
   },
   "dependencies": {

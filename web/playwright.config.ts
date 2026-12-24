@@ -7,6 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  testIgnore: ["pwa/**"], // E5 : voir playwright.pwa.config.ts
   fullyParallel: false,
   workers: 1,
   retries: 0,
@@ -17,6 +18,7 @@ export default defineConfig({
   use: {
     baseURL: process.env.VORPAL_E2E_BASE_URL ?? "http://127.0.0.1:5174",
     locale: "fr-FR",
+    serviceWorkers: "block",
     timezoneId: "Africa/Lubumbashi",
     trace: "retain-on-failure",
     screenshot: "only-on-failure",

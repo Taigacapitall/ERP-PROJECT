@@ -4,6 +4,8 @@ import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
+import { vorpalPwa } from "./pwa/vite-plugin";
+
 // En développement, le navigateur parle à Vite, qui relaie vers l'API : même origine, donc
 // cookies de session sans CORS (même disposition qu'en production derrière un seul domaine).
 const apiUrl = process.env.VORPAL_API_URL ?? "http://127.0.0.1:8000";
@@ -12,7 +14,7 @@ const proxy = { "/api": apiUrl, "/healthz": apiUrl, "/readyz": apiUrl };
 const webPort = Number(process.env.VORPAL_WEB_PORT ?? "5173");
 
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), vorpalPwa()],
   resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
   server: { host: "127.0.0.1", port: webPort, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },

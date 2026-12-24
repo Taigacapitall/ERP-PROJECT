@@ -169,6 +169,16 @@ export const fr = {
       reload: "Recharger",
     },
   },
+  pwa: {
+    offline: "Vous êtes hors ligne. Rien n’est enregistré tant que le réseau n’est pas revenu.",
+    update: { ready: "Une nouvelle version est disponible.", action: "Mettre à jour" },
+    install: {
+      action: "Installer l’application",
+      ios: "Dans Safari, touchez Partager, puis « Sur l’écran d’accueil ».",
+      macSafari: "Dans Safari, ouvrez le menu Fichier, puis « Ajouter au Dock ».",
+      unsupported: "Installation non proposée ici. L’application est peut-être déjà installée ; sinon, utilisez Chrome ou Edge.",
+    },
+  },
   errors: {
     unknown: "Une erreur inattendue est survenue.",
     reference: "Référence à communiquer au support : {{requestId}}",
