@@ -571,3 +571,17 @@ Journaux JSON, `/metrics` (jeton `VORPAL_METRICS_TOKEN`), `scripts/g5_status.py`
 - Ordre de déploiement : arrêter API et worker, mettre à jour la base de contrôle, `migrate-tenants`, redémarrer.
 - Reste : sauvegarde obligatoire avant migration (G3) ; traduction front du code d'erreur `maintenance`.
 <!-- C4-END -->
+
+<!-- C5-BEGIN -->
+## C5 — Accès de support (ADR-034)
+
+- **Fait** (serveur et exploitation, aucun écran) : migration `0008`, `security/support.py`, contrôle dans la garde
+  commune, `GET /support`, `PUT /support/switch`, `POST` et `DELETE /support/grants`, `scripts/c5_support.py`,
+  octroi d'ouverture au provisionnement (`VORPAL_SUPPORT_OPERATOR`).
+- **C4** : la migration de C5 (`0008`) suit la `0007` de C4. La maintenance s’applique aussi au support.
+- **Mise en service** : `python scripts/c5_support.py ajouter <courriel>` AVANT de provisionner, puis définir
+  `VORPAL_SUPPORT_OPERATOR`. Les entreprises déjà ouvertes n'ont aucun octroi.
+- **À décider** : import pendant les 7 premiers jours (octroi initial en lecture seule) ; révocation par le
+  propriétaire pendant la grâce d'abonnement.
+- **Reste** : écrans de support.
+<!-- C5-END -->

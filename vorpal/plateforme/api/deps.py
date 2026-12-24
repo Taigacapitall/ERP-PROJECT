@@ -39,6 +39,7 @@ from vorpal.plateforme.api.pagination import random_cursor_key
 from vorpal.plateforme.api.subscription_guard import SubscriptionGate
 from vorpal.plateforme.catalog import CatalogEntry
 from vorpal.plateforme.control.models import Utilisateur
+from vorpal.plateforme.security import support
 from vorpal.plateforme.security.csrf import CSRF_HEADER, csrf_token_for, requires_csrf, verify_csrf
 from vorpal.plateforme.security.login import LoginPolicy
 from vorpal.plateforme.security.passwords import PasswordService
@@ -138,6 +139,8 @@ class Principal:
     email: str = ""
     nom: str = ""
     must_change_password: bool = False
+    # C5 : opérateur Vorpal (aucune appartenance ; accès par octroi de support seulement).
+    operateur_vorpal: bool = False
 
     @property
     def entreprise_id(self) -> str | None:
@@ -211,6 +214,7 @@ def authenticate_request(
         email=user.email,
         nom=user.nom,
         must_change_password=user.mot_de_passe_temporaire,
+        operateur_vorpal=user.operateur_vorpal,
     )
 
 
@@ -248,6 +252,9 @@ def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
         entreprise_id = principal.entreprise_id  # R5 : issue de la SESSION, jamais de la requête
         if entreprise_id is None:
             raise ApiError(403, "company_required", "Aucune entreprise n'est active dans cette session.")
+        if principal.operateur_vorpal:  # C5 : jamais le chemin des membres pour un opérateur
+            yield from _support_access(request, db, services, principal, entreprise_id, permission)
+            return
         user = core_user(db, principal.utilisateur_id, entreprise_id, services.known)
         if not user.is_active:
             raise ApiError(403, "company_forbidden", "Accès à cette entreprise refusé.")
@@ -266,6 +273,57 @@ def _company_access(permission: str | None) -> Callable[..., Iterator[Access]]:
             yield Access(principal=principal, user=user, tenant=tenant, permission=permission)
 
     return dependency
+
+
+# -- accès de support (C5) ----------------------------------------------------------------------------
+_EXPORT_PATH = re.compile(r"/export([./_-]|$)")
+
+
+def _support_access(
+    request: Request,
+    db: Session,
+    services: ApiServices,
+    principal: Principal,
+    entreprise_id: str,
+    permission: str | None,
+) -> Iterator[Access]:
+    """Octroi relu à chaque requête, abonnement, puis UNE entrée d'audit AVANT tout traitement.
+
+    Les refus qui suivent (lecture seule, permission) sont donc tracés aussi. Si l'écriture de l'entrée
+    échoue, l'erreur remonte : la requête échoue.
+    """
+    try:
+        grant = support.resolve_access(
+            db, principal.utilisateur_id, entreprise_id, services.sessions.clock()
+        )
+    except support.SupportDeniedError as exc:
+        raise ApiError(403, exc.code, exc.message) from exc
+    user = support.support_user(
+        principal.utilisateur_id, principal.email, services.known, write=grant.write
+    )
+    method = request.method
+    enforce_maintenance(db, entreprise_id, services.runtime)  # C4 : la maintenance vaut aussi pour le support
+    services.subscription_gate.enforce(db, entreprise_id, method)
+    with services.runtime.acquire(entreprise_id) as tenant:
+        tenant.audit.record(
+            user.username,
+            "SUPPORT_ACCESS",
+            "support_access",
+            grant.grant_id,
+            after={"method": method, "path": request.url.path, "ecriture": grant.write},
+        )
+        if not grant.write and (requires_csrf(method) or _EXPORT_PATH.search(request.url.path)):
+            raise ApiError(
+                403, "support_read_only", "L'accès de support en cours est en lecture seule."
+            )
+        if permission is not None and not is_allowed(services.authz, user, permission):
+            raise ApiError(
+                403,
+                "permission_denied",
+                "Vous n'avez pas la permission d'effectuer cette action.",
+                extra={"permission": permission},
+            )
+        yield Access(principal=principal, user=user, tenant=tenant, permission=permission)
 
 
 def require_company() -> Callable[..., Iterator[Access]]:

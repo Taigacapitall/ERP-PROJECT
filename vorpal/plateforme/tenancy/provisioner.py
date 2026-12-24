@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import inspect
 import logging
+import os
 import re
 import secrets as pysecrets
 from collections.abc import Callable, Sequence
@@ -53,6 +54,7 @@ from vorpal.plateforme.audit.schema import apply_schema
 from vorpal.plateforme.catalog import CatalogEntry, load_modules
 from vorpal.plateforme.control.models import Appartenance, Entreprise, Utilisateur
 from vorpal.plateforme.control.users import create_user_with_temporary_password, normalize_email
+from vorpal.plateforme.security import support
 from vorpal.plateforme.security.passwords import PasswordService
 from vorpal.plateforme.security.rbac import (
     OWNER_CODE,
@@ -82,6 +84,8 @@ class ProvisioningError(VorpalError):
 class ProvisioningInProgressError(ProvisioningError):
     """Un autre provisionnement de la même entreprise est en cours."""
 
+
+SUPPORT_OPERATOR_VARIABLE = "VORPAL_SUPPORT_OPERATOR"
 
 @dataclass(frozen=True)
 class ProvisionResult:
@@ -157,8 +161,15 @@ class TenantProvisioner:
         clock: Callable[[], datetime] = _utc_now,
         step_hook: StepHook | None = None,
         logger: logging.Logger | None = None,
+        support_operator: str | None = None,
     ) -> None:
         self._control = control_engine
+        # C5 : bénéficiaire de l'octroi d'ouverture (vide ou absent : aucun octroi).
+        self._support_operator = (
+            support_operator
+            if support_operator is not None
+            else os.environ.get(SUPPORT_OPERATOR_VARIABLE, "")
+        ).strip()
         self._strategy = strategy
         self._box = secret_box
         self._hasher = password_service
@@ -414,6 +425,11 @@ class TenantProvisioner:
                 user, temporary = create_user_with_temporary_password(
                     session, email=run.admin_email, nom=run.admin_nom, hasher=self._hasher
                 )
+            if user.operateur_vorpal:  # C5 : un opérateur n'est membre d'aucune entreprise
+                raise ValidationError(
+                    "Un compte opérateur Vorpal ne peut pas administrer une entreprise.",
+                    code="operator_cannot_be_member",
+                )
             member = session.scalar(
                 select(Appartenance).where(
                     Appartenance.utilisateur_id == user.id,
@@ -429,6 +445,17 @@ class TenantProvisioner:
             company.derniere_erreur = None
             company.modifie_le = self._clock()
             ensure_subscription(session, company.id, now=company.modifie_le)  # C7 : essai, dans la même transaction
+            if self._support_operator:  # C5 : octroi d'ouverture, même transaction
+                granted = support.grant_initial(
+                    session, entreprise_id=company.id, owner_id=user.id,
+                    operator_email=self._support_operator, now=company.modifie_le,
+                )
+                if granted is None:
+                    logging.getLogger("vorpal.plateforme.support").warning(
+                        "Aucun octroi de support initial posé pour l'entreprise %s "
+                        "(opérateur inconnu, support coupé ou octroi déjà présent).",
+                        company.id,
+                    )
             if self._hook is not None:
                 self._hook("finalisation:commit")  # tout ou rien : rien n'est encore validé
             session.commit()
