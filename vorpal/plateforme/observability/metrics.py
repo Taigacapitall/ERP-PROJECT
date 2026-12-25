@@ -27,6 +27,7 @@ from starlette.datastructures import State
 
 from vorpal.plateforme.api.errors import problem_response
 from vorpal.plateforme.backup.policy import stale_companies
+from vorpal.plateforme.backup.verification import failed_verifications
 from vorpal.plateforme.control.models import TACHE_STATUTS
 from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.security.clock import utc_now
@@ -91,6 +92,8 @@ class _StateCollector(Collector):
             return
         with Session(services.control_engine) as db:
             late, oldest = stale_companies(db, utc_now())
+            failed = failed_verifications(db)  # G4
+        yield GaugeMetricFamily("vorpal_backup_failed_verifications", "Entreprises dont la dernière vérification a échoué", value=len(failed))
         yield GaugeMetricFamily("vorpal_backup_late_companies", "Entreprises sans sauvegarde récente", value=len(late))
         yield GaugeMetricFamily("vorpal_backup_oldest_age_seconds", "Âge de la plus ancienne dernière sauvegarde", value=oldest)
 

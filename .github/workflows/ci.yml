@@ -63,6 +63,44 @@ jobs:
       - name: Tests
         run: python -m pytest -q
 
+  restauration:
+    # G4 : une sauvegarde n'est « fiable » qu'après avoir été restaurée et contrôlée.
+    name: Restauration vérifiée (G4)
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: vorpal
+          POSTGRES_PASSWORD: vorpal_ci
+          POSTGRES_DB: vorpal_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U vorpal -d vorpal_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      VORPAL_TEST_DATABASE_URL: postgresql://vorpal:vorpal_ci@127.0.0.1:5432/vorpal_test
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+
+      - name: Installer les dépendances
+        run: python -m pip install -e ".[dev]"
+
+      - name: Versions du client PostgreSQL
+        run: pg_dump --version && pg_restore --version
+
+      - name: Sauvegarde, restauration sur base vierge, contrôles, base corrompue refusée
+        run: python -m pytest -q tests/plateforme/test_g3_backup.py tests/plateforme/test_g4_restore.py
+
   front:
     name: Front (Node 22)
     runs-on: ubuntu-latest

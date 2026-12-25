@@ -658,3 +658,15 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - [ ] Choisir le stockage hors serveur, le monter sur `VORPAL_BACKUP_OFFSITE_DIR`, y créer une fois `.vorpal-hors-serveur`. Conserver la clé maître hors du serveur.
 - [ ] Non livré : export téléchargeable par l'entreprise (route et écran), stockage objet natif.
 <!-- G3-END -->
+
+<!-- G4-BEGIN -->
+## G4 : restauration vérifiée (statut : à valider)
+
+- Code : `vorpal/plateforme/backup/{restore,checks,verification}.py`, `scripts/g4_restore.py`, `scripts/pg16_docker/`. ADR-041. Procédure : `docs/RESTAURATION.md`.
+- Aucune migration de contrôle, aucune dépendance Python. Job CI `restauration`.
+- Tâche G2 `backup.verify` (03:00 UTC) : redémarrer le worker après déploiement.
+- C6 : `verifiee` est posé par `RestoreService.verify` seulement.
+- [ ] Faire une restauration d'essai sur le vrai serveur avec la vraie clé maître.
+- [ ] Sauvegarder la base de contrôle (non couverte par G3 ni G4).
+- [ ] Route et écran de restauration : volontairement absents.
+<!-- G4-END -->

@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 from vorpal.plateforme.api.bootstrap import CONTROL_URL_VARIABLE, normalize_database_url
 from vorpal.plateforme.api.health import control_database_check
 from vorpal.plateforme.backup.policy import stale_companies
+from vorpal.plateforme.backup.verification import failed_verifications
 from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.observability.alerts import Alerter, AlertSettings, deliver
 from vorpal.plateforme.security.clock import utc_now
@@ -49,6 +50,8 @@ def collect(url: str, api_url: str | None, disk_path: str) -> dict[str, str]:
             report["file"] = "ok" if age <= MAX_PENDING_SECONDS else f"attente de {age} s : worker arrêté ?"
             with Session(engine) as db:  # G3
                 late, _ = stale_companies(db, utc_now())
+                failed = failed_verifications(db)  # G4
+            report["restaurations"] = "ok" if not failed else f"vérification en échec : {len(failed)} entreprise(s)"
             report["sauvegardes"] = "ok" if not late else f"en retard ou absente : {len(late)} entreprise(s)"
         finally:
             engine.dispose()
