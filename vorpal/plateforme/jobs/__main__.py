@@ -22,6 +22,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from vorpal.core.errors import VorpalError
+from vorpal.plateforme.backup.jobs import backup_schedules
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.jobs.compose import JobsServices, build_services
 from vorpal.plateforme.jobs.handlers import default_schedules
@@ -51,7 +52,7 @@ def _run(services: JobsServices, args: argparse.Namespace) -> int:
         signal.signal(signum, lambda *_: stop.set())  # arrêt propre : la boucle finit ou rend la tâche en cours
     scheduler = None if args.no_scheduler else services.scheduler
     if scheduler is not None:
-        scheduler.sync(default_schedules(services.settings))
+        scheduler.sync(default_schedules(services.settings) + backup_schedules())
     worker = Worker(
         control=services.control, queue=services.queue, registry=services.registry, tenants=services.tenants,
         settings=services.settings, scheduler=scheduler, stop=stop,

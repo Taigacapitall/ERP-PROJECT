@@ -22,11 +22,14 @@ from pathlib import Path
 
 import httpx
 from sqlalchemy import create_engine
+from sqlalchemy.orm import Session
 
 from vorpal.plateforme.api.bootstrap import CONTROL_URL_VARIABLE, normalize_database_url
 from vorpal.plateforme.api.health import control_database_check
+from vorpal.plateforme.backup.policy import stale_companies
 from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.observability.alerts import Alerter, AlertSettings, deliver
+from vorpal.plateforme.security.clock import utc_now
 
 MIN_DISK_FREE = 0.10
 MAX_PENDING_SECONDS = 900
@@ -44,6 +47,9 @@ def collect(url: str, api_url: str | None, disk_path: str) -> dict[str, str]:
             report["taches_mortes"] = "ok" if stats.dead == 0 else f"{stats.dead} tâche(s) échouée(s)"
             age = stats.oldest_pending_seconds or 0
             report["file"] = "ok" if age <= MAX_PENDING_SECONDS else f"attente de {age} s : worker arrêté ?"
+            with Session(engine) as db:  # G3
+                late, _ = stale_companies(db, utc_now())
+            report["sauvegardes"] = "ok" if not late else f"en retard ou absente : {len(late)} entreprise(s)"
         finally:
             engine.dispose()
     except Exception as exc:

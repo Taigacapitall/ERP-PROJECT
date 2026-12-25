@@ -22,11 +22,14 @@ from prometheus_client import (
 )
 from prometheus_client.core import GaugeMetricFamily, Metric
 from prometheus_client.registry import Collector
+from sqlalchemy.orm import Session
 from starlette.datastructures import State
 
 from vorpal.plateforme.api.errors import problem_response
+from vorpal.plateforme.backup.policy import stale_companies
 from vorpal.plateforme.control.models import TACHE_STATUTS
 from vorpal.plateforme.jobs.queue import TaskQueue
+from vorpal.plateforme.security.clock import utc_now
 
 _log = logging.getLogger("vorpal.observability")
 
@@ -45,7 +48,7 @@ class _StateCollector(Collector):
 
     def collect(self) -> Iterator[Metric]:
         errors = GaugeMetricFamily("vorpal_scrape_errors", "Sources illisibles à cette collecte", labels=["source"])
-        for source, read in (("tenants", self._tenants), ("jobs", self._jobs), ("disk", self._disk)):
+        for source, read in (("tenants", self._tenants), ("jobs", self._jobs), ("disk", self._disk), ("backup", self._backup)):
             try:
                 metrics = list(read())
             except Exception as exc:
@@ -81,6 +84,15 @@ class _StateCollector(Collector):
             "Âge de la plus ancienne tâche échue en attente",
             value=stats.oldest_pending_seconds or 0,
         )
+
+    def _backup(self) -> Iterator[Metric]:  # G3 : aucune étiquette par entreprise
+        services = getattr(self._state, "services", None)
+        if services is None:
+            return
+        with Session(services.control_engine) as db:
+            late, oldest = stale_companies(db, utc_now())
+        yield GaugeMetricFamily("vorpal_backup_late_companies", "Entreprises sans sauvegarde récente", value=len(late))
+        yield GaugeMetricFamily("vorpal_backup_oldest_age_seconds", "Âge de la plus ancienne dernière sauvegarde", value=oldest)
 
     def _disk(self) -> Iterator[Metric]:
         usage = shutil.disk_usage(self._disk_path)
