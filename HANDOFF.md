@@ -647,3 +647,14 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - [ ] verify_e6.sh vert, captures de web/e2e/design/__captures__/ regardées puis commitées.
 - Sans traduction (signalé) : approval_required, self_approval_forbidden, maintenance.
 <!-- E6-END -->
+
+<!-- G3-BEGIN -->
+## G3 : sauvegardes chiffrées (statut : à valider)
+
+- Code : `vorpal/plateforme/backup/`, `scripts/g3_backup.py`. Tâche G2 `backup.company` (01:00 UTC). ADR-040.
+- Aucune migration de contrôle, aucune dépendance Python. Prérequis hôte : `pg_dump` 16 ou plus.
+- G4 : lire par `BackupService.open_backup(id)`, verrouiller par `BackupService.lock(entreprise_id)`. Les comptages sont dans le manifeste.
+- C6 : « sauvegarde vérifiée » = statut `verifiee`, posé par G4 seulement.
+- [ ] Choisir le stockage hors serveur, le monter sur `VORPAL_BACKUP_OFFSITE_DIR`, y créer une fois `.vorpal-hors-serveur`. Conserver la clé maître hors du serveur.
+- [ ] Non livré : export téléchargeable par l'entreprise (route et écran), stockage objet natif.
+<!-- G3-END -->
