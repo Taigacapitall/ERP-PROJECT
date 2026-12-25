@@ -2,6 +2,7 @@ import { useSyncExternalStore } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Button } from "@/components/ui/button";
+import { OfflineBanner } from "@/components/ui/offline-banner";
 
 import { activateUpdate, getPwaState, subscribePwa } from "./store";
 
@@ -21,11 +22,7 @@ export function PwaBanners() {
   const { updateReady } = useSyncExternalStore(subscribePwa, getPwaState, getPwaState);
   return (
     <>
-      {!online && (
-        <p role="status" className="m-3 rounded-carte border border-dashed border-noir-75 bg-blanc px-4 py-2 text-noir-75">
-          {t("pwa.offline")}
-        </p>
-      )}
+      {!online && <OfflineBanner message={t("pwa.offline")} />}
       {updateReady && (
         <div role="status" className="m-3 flex flex-wrap items-center gap-3 rounded-carte border border-filet bg-surface px-4 py-2 shadow-carte">
           <span className="mr-auto">{t("pwa.update.ready")}</span>

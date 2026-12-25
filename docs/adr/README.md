@@ -44,3 +44,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [032](ADR-032.md) | Séparation des tâches : créateur distinct, seuils, approbations à usage unique | brique B7 | proposé |
 | [035](ADR-035.md) | Observabilité : journaux JSON, métriques protégées, état en une commande | brique G5 | proposé |
 | [037](ADR-037.md) | PWA installable : worker maison, coque seule en cache | brique E5 | proposé |
+| [038](ADR-038.md) | Design system et accessibilité : composants, axe, captures | brique E6 | proposé |

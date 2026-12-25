@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { AccentCard, Card, CardTitle } from "@/components/ui/card";
 import { formatDate, formatDateTime, formatMoney } from "@/lib/format";
 
+import { DesignGallery } from "./DesignGallery";
+
 // Valeurs d'exemple, au format de l'API (chaînes décimales, ISO 8601 UTC).
 const SAMPLE = {
   usd: "1234567.50",
@@ -60,6 +62,7 @@ export function DemoPage() {
           </Card>
         </div>
       </div>
+      <DesignGallery />
     </PageLayout>
   );
 }
