@@ -639,3 +639,11 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - [ ] Essai manuel d'installation (RAPPORT_E5.md).
 - [x] Icône : monogramme « VA » fourni.
 <!-- E5-END -->
+
+<!-- E6-BEGIN -->
+## E6 : design system et accessibilité (statut : à valider)
+
+- Composants : web/src/components/ui/. Galerie : /design (développement). ADR-038.
+- [ ] verify_e6.sh vert, captures de web/e2e/design/__captures__/ regardées puis commitées.
+- Sans traduction (signalé) : approval_required, self_approval_forbidden, maintenance.
+<!-- E6-END -->

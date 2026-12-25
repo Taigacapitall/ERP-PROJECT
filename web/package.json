@@ -20,6 +20,7 @@
     "repro": "node scripts/check-reproducible.mjs",
     "e2e": "playwright test",
     "e2e:pwa": "playwright test -c playwright.pwa.config.ts",
+    "e2e:e6": "playwright test -c playwright.e6.config.ts",
     "e2e:install": "playwright install chromium"
   },
   "dependencies": {
@@ -39,6 +40,7 @@
     "tailwind-merge": "3.7.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.13.0",
     "@eslint/js": "10.0.1",
     "@playwright/test": "1.65.1",
     "@tailwindcss/vite": "4.3.5",

@@ -16,7 +16,7 @@
     *,
     *::before,
     *::after {
-      transition-duration: 0s;
+      transition-duration: 0s !important; /* sinon `transition-colors` l'emporte */
       animation: none;
     }
   }
@@ -35,5 +35,27 @@
   }
   .champ-verre {
     background: var(--t-verre);
+  }
+}
+
+/* E6 : barre de progression native aux couleurs des jetons. */
+@layer components {
+  .barre-progression {
+    appearance: none;
+    width: 100%;
+    height: 8px;
+    overflow: hidden;
+    border: 1px solid var(--t-bordure-champ);
+    border-radius: var(--radius-pilule);
+    background: var(--t-surface);
+  }
+  .barre-progression::-webkit-progress-bar {
+    background: var(--t-surface);
+  }
+  .barre-progression::-webkit-progress-value {
+    background: var(--t-accent-fond);
+  }
+  .barre-progression::-moz-progress-bar {
+    background: var(--t-accent-fond);
   }
 }

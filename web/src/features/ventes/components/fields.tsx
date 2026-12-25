@@ -19,6 +19,7 @@ function Frame({ id, label, error, children }: Labelled & { readonly id: string;
       {children}
       {error !== undefined && error !== null && (
         <p id={`${id}-error`} role="alert" className="text-t-legende font-semibold text-titre">
+          <span aria-hidden="true">{"! "}</span>
           {error}
         </p>
       )}

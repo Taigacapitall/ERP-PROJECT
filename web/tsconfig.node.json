@@ -12,6 +12,7 @@
     "e2e",
     "pwa",
     "playwright.pwa.config.ts",
+    "playwright.e6.config.ts",
     "vite.config.ts",
     "playwright.config.ts"
   ]

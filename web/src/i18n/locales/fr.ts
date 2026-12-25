@@ -179,6 +179,16 @@ export const fr = {
       unsupported: "Installation non proposée ici. L’application est peut-être déjà installée ; sinon, utilisez Chrome ou Edge.",
     },
   },
+  ds: {
+    buttons: "Boutons et filtres", fields: "Champs et statuts", states: "États", data: "Données", disabled: "Désactivé", example: "Message d’exemple.", glass: "Carte translucide, sur écran sombre.",
+    tone: { success: "Succès :", error: "Erreur :", warning: "Avertissement :", pending: "En attente :" },
+    switch: { label: "Rappels par e-mail", on: "Activé", off: "Désactivé" },
+    filter: { label: "Période", day: "Jour", week: "Semaine", month: "Mois" },
+    field: { rest: "Nom", invalid: "Montant", error: "Saisissez un montant." },
+    modal: { open: "Ouvrir la boîte de dialogue", title: "Confirmer l’action", confirm: "Confirmer" },
+    progress: "Progression", progressText: "3 sur 4",
+    chart: { label: "Exemple de valeurs", missing: "Non disponible" },
+  },
   errors: {
     unknown: "Une erreur inattendue est survenue.",
     reference: "Référence à communiquer au support : {{requestId}}",

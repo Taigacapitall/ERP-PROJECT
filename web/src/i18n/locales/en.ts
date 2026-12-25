@@ -180,6 +180,16 @@ export const en: Translation = {
       unsupported: "Installation is not offered here. The app may already be installed; otherwise use Chrome or Edge.",
     },
   },
+  ds: {
+    buttons: "Buttons and filters", fields: "Fields and statuses", states: "States", data: "Data", disabled: "Disabled", example: "Sample message.", glass: "Glass card, on a dark screen.",
+    tone: { success: "Success:", error: "Error:", warning: "Warning:", pending: "Pending:" },
+    switch: { label: "Email reminders", on: "On", off: "Off" },
+    filter: { label: "Period", day: "Day", week: "Week", month: "Month" },
+    field: { rest: "Name", invalid: "Amount", error: "Enter an amount." },
+    modal: { open: "Open the dialog", title: "Confirm the action", confirm: "Confirm" },
+    progress: "Progress", progressText: "3 of 4",
+    chart: { label: "Sample values", missing: "Not available" },
+  },
   errors: {
     unknown: "An unexpected error occurred.",
     reference: "Reference for support: {{requestId}}",
