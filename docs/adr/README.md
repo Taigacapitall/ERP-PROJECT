@@ -46,3 +46,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [037](ADR-037.md) | PWA installable : worker maison, coque seule en cache | brique E5 | proposé |
 | [038](ADR-038.md) | Design system et accessibilité : composants, axe, captures | brique E6 | proposé |
 | [040](ADR-040.md) | Sauvegardes chiffrées par entreprise, comptages dans le fichier, conservation sans migration | brique G3, §5.9 | proposé |
+| [041](ADR-041.md) | Restauration vérifiée : base neuve, contrôles bloquants, bascule par renommage, ancienne base conservée | brique G4, §5.9 | proposé |

@@ -91,6 +91,7 @@ def dump(tool: str, url: URL, database: str, snapshot_id: str, timeout: float) -
         "PGDATABASE": database,
         "PGCONNECT_TIMEOUT": "10",
     }
+    env |= {k: v for k, v in os.environ.items() if k.startswith("VORPAL_PG_CONTAINER")}
     if "sslmode" in url.query:
         env["PGSSLMODE"] = str(url.query["sslmode"])
     command = [tool, "--format=custom", "--no-password", f"--snapshot={snapshot_id}"]

@@ -22,7 +22,7 @@ from vorpal.plateforme.api.bootstrap import (
     normalize_database_url,
     require_setting,
 )
-from vorpal.plateforme.backup.jobs import register_backup
+from vorpal.plateforme.backup.jobs import register_backup, register_verification
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.jobs.context import HandlerRegistry, PermanentTaskError, TaskError
 from vorpal.plateforme.jobs.handlers import default_registry, default_schedules
@@ -92,6 +92,7 @@ def build_services(env: Mapping[str, str]) -> JobsServices:
     strategy = PostgresDedicatedStrategy(require_setting(env, ADMIN_URL_VARIABLE))
     registry = default_registry()
     register_backup(registry, env, require_setting(env, ADMIN_URL_VARIABLE), box)  # G3
+    register_verification(registry, env, require_setting(env, ADMIN_URL_VARIABLE), box)  # G4
     # Base de contrôle : thread principal + pulsation (+ 1 de débordement), jamais davantage.
     control = create_engine(
         normalize_database_url(require_setting(env, CONTROL_URL_VARIABLE)),

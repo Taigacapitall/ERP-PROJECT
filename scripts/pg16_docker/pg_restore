@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Client PostgreSQL 16 pris dans le conteneur du serveur (utile si l'hôte a un client 17 ou plus).
+# Usage : VORPAL_PG_DUMP=.../pg_dump VORPAL_PG_RESTORE=.../pg_restore
+# Conteneur : VORPAL_PG_CONTAINER, sinon le service « db » de docker compose.
+set -euo pipefail
+tool="$(basename "$0")"
+container="${VORPAL_PG_CONTAINER:-}"
+if [ -z "$container" ]; then
+  container="$(docker ps -q --filter label=com.docker.compose.service=db | head -n 1)"
+fi
+[ -n "$container" ] || { echo "Conteneur PostgreSQL introuvable (VORPAL_PG_CONTAINER)." >&2; exit 1; }
+# Les valeurs (mot de passe compris) passent par l'environnement, jamais par les arguments.
+export PGHOST=127.0.0.1 PGPORT="${VORPAL_PG_CONTAINER_PORT:-5432}"
+run=(docker exec -i -e PGHOST -e PGPORT -e PGUSER -e PGPASSWORD -e PGDATABASE -e PGCONNECT_TIMEOUT -e LC_ALL "$container" "$tool")
+args=("$@")
+last=$(( ${#args[@]} - 1 ))
+# Un fichier de l'hôte en dernier argument est transmis par l'entrée standard.
+if [ "$last" -ge 0 ] && [ -f "${args[$last]}" ]; then
+  file="${args[$last]}"
+  unset "args[$last]"
+  exec "${run[@]}" "${args[@]}" < "$file"
+fi
+if [ "$tool" = pg_dump ]; then exec "${run[@]}" "$@" < /dev/null; fi
+exec "${run[@]}" "$@"
