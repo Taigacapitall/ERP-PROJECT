@@ -4,6 +4,9 @@ import { useTranslation } from "react-i18next";
 
 import { useApi } from "@/app/api-context";
 import { cn } from "@/lib/utils";
+import { useCacheState, useOfflineMode } from "@/offline/context";
+import { cachedItems } from "@/offline/rows";
+import { useQueueSnapshot } from "@/offline/queue/context";
 
 import { listCustomers } from "../api";
 import { useDebounced } from "../hooks/useDebounced";
@@ -39,9 +42,14 @@ export function CustomerCombobox({ label, value, onChange, error = null, disable
   const [open, setOpen] = useState(false);
   const [highlighted, setHighlighted] = useState(0);
   const search = useDebounced(text.trim());
+  // Hors ligne : clients en cache, puis clients créés sur cet appareil et pas encore envoyés.
+  const { disconnected, unreachable } = useOfflineMode();
+  const fromCache = disconnected || unreachable;
+  const cache = useCacheState();
+  const { operations } = useQueueSnapshot();
   const query = useQuery({
     queryKey: ventesKey(entrepriseId, "customer-choice", search, limit),
-    enabled: open && search !== "",
+    enabled: open && search !== "" && !fromCache,
     queryFn: ({ signal }) =>
       listCustomers(
         api,
@@ -52,10 +60,18 @@ export function CustomerCombobox({ label, value, onChange, error = null, disable
         signal,
       ),
   });
-  const choices: readonly CustomerChoice[] = (query.data?.items ?? []).map((item) => ({
-    id: item.partner.id,
-    name: item.partner.name,
-  }));
+  const local = (): readonly CustomerChoice[] => {
+    const mine = cache?.scope.companyId === entrepriseId ? cache : null;
+    const cached = cachedItems("customers", mine?.lists.customers?.rows ?? []).map((item) => ({ id: item.partner.id, name: item.partner.name }));
+    const waiting = operations
+      .filter((item) => item.kind === "customer.create" && item.owner.companyId === entrepriseId && item.owner.userId === mine?.scope.userId)
+      .map((item) => ({ id: item.entityId, name: item.label }));
+    const needle = search.toLocaleLowerCase();
+    return [...waiting, ...cached].filter((item) => item.name.toLocaleLowerCase().includes(needle)).slice(0, Number(limit));
+  };
+  const choices: readonly CustomerChoice[] = fromCache
+    ? local()
+    : (query.data?.items ?? []).map((item) => ({ id: item.partner.id, name: item.partner.name }));
   const expanded = open && search !== "";
 
   const pick = (choice: CustomerChoice) => {
@@ -132,7 +148,7 @@ export function CustomerCombobox({ label, value, onChange, error = null, disable
           ))}
         </ul>
       )}
-      {expanded && query.isSuccess && choices.length === 0 && (
+      {expanded && (fromCache || query.isSuccess) && choices.length === 0 && (
         <p role="status" className="text-t-legende text-texte-secondaire">
           {t("ventes.customers.combobox.none")}
         </p>

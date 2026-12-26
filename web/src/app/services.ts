@@ -1,5 +1,5 @@
 import type { QueryClient } from "@tanstack/react-query";
-import type { LocalStore } from "@vorpal/offline-core";
+import type { LocalStore, QueueStore } from "@vorpal/offline-core";
 import type { i18n as I18n } from "i18next";
 import { createBrowserRouter, createMemoryRouter, type RouteObject } from "react-router";
 
@@ -8,6 +8,8 @@ import { createCsrfStore } from "@/api/csrf";
 import { signOutLocally } from "@/features/auth/session/actions";
 import { createI18n, type Language } from "@/i18n";
 import { createIdbStore } from "@/offline/idb";
+import { createIdbQueueStore } from "@/offline/queue/idb";
+import { createQueueService, type QueueService } from "@/offline/queue/service";
 import { createOfflineService, type OfflineService } from "@/offline/service";
 
 import { createQueryClient } from "./query";
@@ -19,6 +21,7 @@ export interface Services {
   readonly i18n: I18n;
   readonly router: ReturnType<typeof createBrowserRouter>;
   readonly offline: OfflineService;
+  readonly queue: QueueService;
 }
 
 export interface ServicesOptions {
@@ -30,6 +33,8 @@ export interface ServicesOptions {
   readonly routes?: RouteObject[];
   /** J1 : stockage hors ligne ; `null` : désactivé. Absent : IndexedDB s'il existe. */
   readonly localStore?: LocalStore | null;
+  /** J2 : file d'écriture ; `null` : désactivée. Absente : IndexedDB s'il existe. */
+  readonly queueStore?: QueueStore | null;
 }
 
 /**
@@ -58,11 +63,14 @@ export function createServices(options: ServicesOptions = {}): Services {
     store: options.localStore === undefined ? defaultStore : options.localStore,
   });
   holder.offline = offline;
+  const defaultQueue = typeof indexedDB === "undefined" ? null : createIdbQueueStore(indexedDB);
+  const queue = createQueueService(api, queryClient, options.queueStore === undefined ? defaultQueue : options.queueStore);
   const appRoutes = options.routes ?? routes;
   return {
     api,
     offline,
     queryClient,
+    queue,
     i18n: createI18n(options.language),
     router:
       options.initialEntries === undefined

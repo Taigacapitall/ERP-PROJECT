@@ -1,5 +1,5 @@
 export const enOffline = {
-  banner: "Offline — data is not synchronised. Read only.",
+  banner: "Offline — data is not synchronised.",
   verified: "Last online check: {{date}}",
   retry: "Try to reconnect",
   erase: "Erase the data on this device",

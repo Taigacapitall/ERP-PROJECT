@@ -11,6 +11,7 @@ import { AuthLayout } from "../components/AuthLayout";
 import { FormAlert } from "../components/FormAlert";
 import { GlassCard } from "../components/GlassCard";
 import { selectCompany, signOut } from "../session/actions";
+import { useQueueService } from "@/offline/queue/context";
 import { useSession } from "../session/context";
 import { safeRedirect } from "../session/safe-redirect";
 
@@ -24,6 +25,7 @@ export function CompanyPage() {
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const session = useSession();
+  const queue = useQueueService();
   const [pendingSlug, setPendingSlug] = useState<string | null>(null);
   const [failure, setFailure] = useState<TranslatedError | null>(null);
 
@@ -46,6 +48,7 @@ export function CompanyPage() {
   };
 
   const leave = async () => {
+    if (queue !== null && !(await queue.confirmLeave())) return;
     try {
       await signOut(queryClient, api);
     } catch (error) {

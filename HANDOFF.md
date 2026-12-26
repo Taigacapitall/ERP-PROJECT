@@ -693,3 +693,12 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - [ ] Répéter à blanc la reprise sur serveur neuf (INSTALLATION.md, §7).
 - [ ] P4 : écran d'activation de la 2FA (aujourd'hui en ligne de commande).
 <!-- G6-END -->
+
+<!-- J2-BEGIN -->
+## J2 : file d'écriture hors ligne (statut : à valider)
+
+- Code : `web/packages/offline-core/src/queue.ts`, `web/src/offline/queue`. ADR-043, `docs/RAPPORT_J2.md`.
+- Trois opérations (client, paiement, brouillon). Aucun changement serveur.
+- [ ] `verify_j2.sh` : typage, lint, Vitest, build, pytest et Playwright NON exécutés par Claude.
+- [ ] Essai manuel ; avis d'un comptable sur la numérotation ; J3 : écran des opérations « à revoir ».
+<!-- J2-END -->

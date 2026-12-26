@@ -175,7 +175,9 @@ async function expectReadOnlyLists(page: Page): Promise<void> {
     await expect(page.getByText(fr.offline.count.replace("{{total}}", "1"))).toBeVisible();
     await expect(page.getByText(fr.offline.scope)).toBeVisible();
     for (const label of Object.values(fr.offline.actions[list.name])) {
-      await expect(page.getByRole("button", { name: label, exact: true })).toBeDisabled();
+      const button = page.getByRole("button", { name: label, exact: true });
+      const queueable = list.name !== "unpaid" && label === fr.offline.actions[list.name].create;
+      await (queueable ? expect(button).toBeEnabled() : expect(button).toBeDisabled());
     }
   }
 }

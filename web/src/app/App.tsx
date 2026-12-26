@@ -6,6 +6,8 @@ import { RouterProvider, type createBrowserRouter } from "react-router";
 import type { ApiClient } from "@/api/client";
 import { OfflineContext } from "@/offline/context";
 import type { OfflineService } from "@/offline/service";
+import { QueueContext } from "@/offline/queue/context";
+import type { QueueService } from "@/offline/queue/service";
 
 import { ApiContext } from "./api-context";
 
@@ -15,15 +17,18 @@ export interface AppProps {
   readonly i18n: i18n;
   readonly router: ReturnType<typeof createBrowserRouter>;
   readonly offline?: OfflineService;
+  readonly queue?: QueueService;
 }
 
-export function App({ api, queryClient, i18n, router, offline }: AppProps) {
+export function App({ api, queryClient, i18n, router, offline, queue }: AppProps) {
   return (
     <I18nextProvider i18n={i18n}>
       <ApiContext value={api}>
         <QueryClientProvider client={queryClient}>
           <OfflineContext value={offline ?? null}>
-            <RouterProvider router={router} />
+            <QueueContext value={queue ?? null}>
+              <RouterProvider router={router} />
+            </QueueContext>
           </OfflineContext>
         </QueryClientProvider>
       </ApiContext>

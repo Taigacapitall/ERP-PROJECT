@@ -1,5 +1,6 @@
 import { enVentes, enVentesErrors } from "./ventes.en";
 import { enOffline } from "./ventes.offline.en";
+import { enQueue } from "./ventes.queue.en";
 import type { Translation } from "./fr";
 
 export const en: Translation = {
@@ -285,6 +286,7 @@ export const en: Translation = {
   },
   ventes: enVentes,
   offline: enOffline,
+  queue: enQueue,
   dataTable: {
     empty: "No rows to show.",
     emptyFiltered: "No row matches the filters.",
