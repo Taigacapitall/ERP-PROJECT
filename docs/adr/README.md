@@ -53,3 +53,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [044](ADR-044.md) | Cadre de projection du tableau de bord (brique F1) | brique F1, §5.7 | proposé |
 | [045](ADR-045.md) | Modèles d'import et correspondance des colonnes : déterministe, modifiable, sans écriture | brique H2 | proposé |
 | [046](ADR-046.md) | Comptabilité native exposée : routes, écrans, exports, clôture confirmée | brique I3 | proposé |
+| [047](ADR-047.md) | Conflits et historique hors ligne | brique J3 | proposé |

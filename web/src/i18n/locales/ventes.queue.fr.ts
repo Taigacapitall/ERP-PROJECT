@@ -22,6 +22,9 @@ export const frQueue = {
     auth: "Envoi suspendu : reconnectez-vous avec le même compte et la même entreprise.",
     blocked: "Envoi suspendu : l’entreprise n’accepte pas les écritures pour le moment.",
   },
+  correct: "Corriger la saisie", resend: "Renvoyer",
+  codes: { validation_error: "Saisie refusée : vérifiez les valeurs.", conflict: "La fiche a changé sur le serveur.", not_found: "Élément introuvable sur le serveur.", forbidden: "Droits insuffisants.", dependency_removed: "La création du client a été abandonnée.", approval_required: "Approbation requise.", self_approval_forbidden: "Vous ne pouvez pas approuver votre propre demande.", maintenance: "Maintenance en cours.", other: "Refusé par le serveur (référence : {{code}})." },
+  history: { count: "{{total}} à revoir", entry: "Voir la saisie", title: "Historique de synchronisation", empty: "Aucune opération pour le moment.", serverWins: "Refusé par le serveur : sa version est conservée. Ouvrez la file pour réessayer ou abandonner votre saisie.", event: { queued: "Mise en file", sending: "Envoi en cours", sent: "Envoyée", refused: "Refusée : à revoir", retried: "Nouvel essai demandé", discarded: "Abandonnée par vous" } },
   leave: {
     title: "Des opérations ne sont pas envoyées",
     body: "{{total}} opération(s) restent sur cet appareil, non chiffrées. Elles ne partiront que si vous vous reconnectez avec ce compte et la même entreprise.",

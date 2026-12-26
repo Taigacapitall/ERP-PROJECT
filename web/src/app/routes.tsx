@@ -10,6 +10,7 @@ import { LoginPage } from "@/features/auth/pages/LoginPage";
 import { PasswordPage } from "@/features/auth/pages/PasswordPage";
 import { RequireSession } from "@/features/auth/session/RequireSession";
 import { PATHS } from "@/features/auth/session/state";
+import { SyncHistory } from "@/offline/queue/SyncHistory";
 import { DemoPage } from "@/pages/DemoPage";
 import { ErrorPage } from "@/pages/ErrorPage";
 import { NotFoundPage } from "@/pages/NotFoundPage";
@@ -27,12 +28,12 @@ export function appRoutes(screens: readonly ScreenDef[]): RouteObject {
     children: [
       {
         element: <AppShell screens={screens} />,
-        children: screens.map((screen) => ({
+        children: [{ path: "/synchronisation", element: <SyncHistory />, errorElement: <ContentError />, handle: { titleKey: "queue.history.title" } satisfies ScreenHandle }, ...screens.map((screen) => ({
           path: screen.path,
           element: screen.element,
           errorElement: <ContentError />,
           handle: { titleKey: screen.titleKey } satisfies ScreenHandle,
-        })),
+        }))],
       },
     ],
   };
