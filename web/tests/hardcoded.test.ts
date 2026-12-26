@@ -26,7 +26,7 @@ describe("aucune chaîne écrite en dur", () => {
   });
 
   it("le code source est propre", () => {
-    const translations = /^src\/i18n\/locales\/ventes(\.[a-z-]+)?\.(fr|en)\.ts$/;
+    const translations = /^src\/i18n\/locales\/(?:ventes|accounting)(\.[a-z-]+)?\.(fr|en)\.ts$/;
     const scanned = files.filter((file) => !EXCLUDED.includes(file.path) && !translations.test(file.path));
     expect(scanned.length).toBeGreaterThan(15);
     const violations = scanned.flatMap((file) =>

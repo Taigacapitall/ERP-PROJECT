@@ -44,7 +44,11 @@
       "maturity": "beta",
       "depends": [],
       "permissions": ["compta.view", "compta.post", "compta.admin"],
-      "navigation": []
+      "navigation": [
+        {"route": "/comptabilite/ecritures", "label": {"fr": "Écritures", "en": "Journal entries"}},
+        {"route": "/comptabilite/etats", "label": {"fr": "États comptables", "en": "Financial reports"}},
+        {"route": "/comptabilite/parametrage", "label": {"fr": "Paramétrage comptable", "en": "Accounting setup"}}
+      ]
     },
     {
       "id": "dgi",

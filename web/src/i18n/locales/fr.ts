@@ -1,3 +1,4 @@
+import { frAccounting, frAccountingErrors } from "./accounting.fr";
 import { frVentes, frVentesErrors } from "./ventes.fr";
 import { frOffline } from "./ventes.offline.fr";
 import { frQueue } from "./ventes.queue.fr";
@@ -196,6 +197,7 @@ export const fr = {
     reference: "Référence à communiquer au support : {{requestId}}",
     codes: {
       ...frVentesErrors,
+      ...frAccountingErrors,
       cache_closed: "Le serveur redémarre. Réessayez dans un instant.",
       cache_saturated: "Le serveur est très sollicité. Réessayez dans un instant.",
       company_not_provisionable: "Cette entreprise ne peut pas être ouverte pour le moment.",
@@ -284,6 +286,7 @@ export const fr = {
     },
   },
   ventes: frVentes,
+  accounting: frAccounting,
   offline: frOffline,
   queue: frQueue,
   dataTable: {
