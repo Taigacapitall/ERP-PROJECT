@@ -15,7 +15,12 @@ const webPort = Number(process.env.VORPAL_WEB_PORT ?? "5173");
 
 export default defineConfig({
   plugins: [react(), tailwindcss(), vorpalPwa()],
-  resolve: { alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) } },
+  resolve: {
+    alias: {
+      "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@vorpal/offline-core": fileURLToPath(new URL("./packages/offline-core/src/index.ts", import.meta.url)),
+    },
+  },
   server: { host: "127.0.0.1", port: webPort, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },
   // E3 : Radix (menus, tiroir) fait passer le bundle au-dessus de 500 kB ; seuil relevé, à relire avec le découpage (E5).

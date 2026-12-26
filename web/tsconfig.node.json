@@ -8,6 +8,8 @@
   },
   "include": [
     "src",
+    "packages/offline-core/src",
+    "playwright.j1.config.ts",
     "tests",
     "e2e",
     "pwa",

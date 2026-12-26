@@ -17,7 +17,7 @@
     "isolatedModules": true,
     "noEmit": true,
     "skipLibCheck": false,
-    "paths": { "@/*": ["./src/*"] }
+    "paths": { "@/*": ["./src/*"], "@vorpal/offline-core": ["./packages/offline-core/src/index.ts"] }
   },
-  "include": ["src"]
+  "include": ["src", "packages/offline-core/src"]
 }

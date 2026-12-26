@@ -1,0 +1,21 @@
+export const frOffline = {
+  banner: "Hors ligne — données non synchronisées. Lecture seule.",
+  verified: "Dernier contrôle en ligne : {{date}}",
+  retry: "Réessayer la connexion",
+  erase: "Effacer les données de cet appareil",
+  eraseNote: "L’effacement ne ferme pas la session sur le serveur : déconnectez-vous une fois le réseau revenu.",
+  expired: "Les données hors ligne ont plus de 12 heures : elles ont été effacées. Connectez-vous avec le réseau.",
+  reason: "Action indisponible hors ligne : elle demande une connexion au serveur.",
+  never: "Aucune ligne en cache : cette liste n’a pas été consultée en ligne sur cet appareil.",
+  count: "Lignes en cache : {{total}}",
+  updated: "Dernière mise à jour : {{date}}",
+  scope: "Tri, filtres et totaux portent uniquement sur les lignes en cache, pas sur la totalité de la liste.",
+  overdueAsOf: "Les soldes et les jours de retard datent de la dernière mise à jour.",
+  exportName: "{{name}} (en cache)",
+  actions: {
+    customers: { create: "Nouveau client", open: "Ouvrir la fiche", toggle: "Activer ou désactiver" },
+    invoices: { create: "Nouvelle facture", open: "Ouvrir le détail" },
+    payments: { create: "Enregistrer un paiement", cancel: "Annuler le paiement" },
+    unpaid: { open: "Ouvrir le détail" },
+  },
+} as const;

@@ -4,6 +4,8 @@ import { I18nextProvider } from "react-i18next";
 import { RouterProvider, type createBrowserRouter } from "react-router";
 
 import type { ApiClient } from "@/api/client";
+import { OfflineContext } from "@/offline/context";
+import type { OfflineService } from "@/offline/service";
 
 import { ApiContext } from "./api-context";
 
@@ -12,14 +14,17 @@ export interface AppProps {
   readonly queryClient: QueryClient;
   readonly i18n: i18n;
   readonly router: ReturnType<typeof createBrowserRouter>;
+  readonly offline?: OfflineService;
 }
 
-export function App({ api, queryClient, i18n, router }: AppProps) {
+export function App({ api, queryClient, i18n, router, offline }: AppProps) {
   return (
     <I18nextProvider i18n={i18n}>
       <ApiContext value={api}>
         <QueryClientProvider client={queryClient}>
-          <RouterProvider router={router} />
+          <OfflineContext value={offline ?? null}>
+            <RouterProvider router={router} />
+          </OfflineContext>
         </QueryClientProvider>
       </ApiContext>
     </I18nextProvider>

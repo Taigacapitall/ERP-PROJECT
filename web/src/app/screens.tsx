@@ -2,6 +2,7 @@ import type { ParseKeys } from "i18next";
 import type { ReactElement } from "react";
 
 import { PATHS } from "@/features/auth/session/state";
+import { OfflineAware } from "@/offline/OfflineAware";
 import { VENTES_PATHS } from "@/features/ventes/paths";
 
 import { deferred } from "./deferred";
@@ -25,10 +26,10 @@ export interface ScreenDef {
  */
 export const SCREENS: readonly ScreenDef[] = [
   { path: PATHS.home, titleKey: "shell.home.title", element: <HomeScreen /> },
-  { path: VENTES_PATHS.customers, titleKey: "ventes.customers.title", element: deferred(CustomersScreen) },
-  { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: deferred(PaymentsScreen) },
-  { path: VENTES_PATHS.invoices, titleKey: "ventes.invoices.title", element: deferred(InvoicesScreen) },
-  { path: VENTES_PATHS.unpaid, titleKey: "ventes.unpaid.title", element: deferred(UnpaidScreen) },
+  { path: VENTES_PATHS.customers, titleKey: "ventes.customers.title", element: <OfflineAware name="customers">{deferred(CustomersScreen)}</OfflineAware> },
+  { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: <OfflineAware name="payments">{deferred(PaymentsScreen)}</OfflineAware> },
+  { path: VENTES_PATHS.invoices, titleKey: "ventes.invoices.title", element: <OfflineAware name="invoices">{deferred(InvoicesScreen)}</OfflineAware> },
+  { path: VENTES_PATHS.unpaid, titleKey: "ventes.unpaid.title", element: <OfflineAware name="unpaid">{deferred(UnpaidScreen)}</OfflineAware> },
 ];
 
 export const IMPLEMENTED_PATHS: ReadonlySet<string> = new Set(SCREENS.map((screen) => screen.path));
