@@ -1,0 +1,12 @@
+# Rien d'autre que le code servi n'entre dans les images (aucun secret, aucune donnée de développement).
+*
+!vorpal/**
+!scripts/**
+!web/**
+!deploy/**
+**/__pycache__
+**/node_modules
+web/dist
+web/e2e*
+scripts/dev_seed.py
+**/.env
