@@ -216,3 +216,14 @@ jobs:
             web/e2e-report
             web/test-results
             api.log
+
+  deploiement:
+    name: Déploiement (G6)
+    runs-on: ubuntu-24.04 # même système que le VPS visé
+    timeout-minutes: 30 # construction des images comprise
+    steps:
+      - uses: actions/checkout@v4 # le code de la PR
+      # Images officielles réelles : installation sur base vierge, HTTPS, 2FA, sauvegarde par le
+      # worker, relance, redémarrage, mise à jour, base de contrôle. Le script nettoie derrière lui.
+      - name: Installation complète dans des conteneurs
+        run: bash deploy/essai-local.sh

@@ -398,7 +398,10 @@ class RestoreService:
     def _terminate(self, conn: psycopg.Connection[Any], *names: str) -> None:
         conn.execute(
             "SELECT pg_terminate_backend(pid) FROM pg_stat_activity "
-            "WHERE datname = ANY(%s) AND pid <> pg_backend_pid()",
+            "WHERE datname = ANY(%s) AND pid <> pg_backend_pid() "
+            # G6 : seuls les processus que l'administrateur (non superutilisateur) a le droit
+            # d'arrêter ; un processus système (autovacuum) ferait échouer toute la requête.
+            "AND pg_has_role(usesysid, 'USAGE')",
             (list(names),),
         )
 

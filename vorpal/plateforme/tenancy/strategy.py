@@ -132,11 +132,17 @@ class PostgresDedicatedStrategy(TenantStrategy):
         with self._admin() as conn:
             row = conn.execute("SELECT 1 FROM pg_roles WHERE rolname = %s", (name,)).fetchone()
             verb = "ALTER" if row is not None else "CREATE"
+            # G6 : un administrateur non superutilisateur n'a pas le droit de citer ces attributs
+            # dans ALTER ROLE (même pour les refuser). Ils sont posés à la création.
+            reserved = "NOSUPERUSER NOREPLICATION NOBYPASSRLS"
+            if row is not None and conn.info.parameter_status("is_superuser") != "on":
+                reserved = ""
             conn.execute(
                 sql.SQL(
-                    "{verb} ROLE {role} WITH LOGIN PASSWORD {pw} NOSUPERUSER NOCREATEDB "
-                    "NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT {lim}"
+                    "{verb} ROLE {role} WITH LOGIN PASSWORD {pw} {reserved} NOCREATEDB "
+                    "NOCREATEROLE CONNECTION LIMIT {lim}"
                 ).format(
+                    reserved=sql.SQL(reserved),
                     verb=sql.SQL(verb),
                     role=sql.Identifier(name),
                     pw=sql.Literal(password),

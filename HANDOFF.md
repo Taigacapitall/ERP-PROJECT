@@ -680,3 +680,16 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - J2 (écriture hors ligne) : réutiliser `LocalStore` ; un changement de schéma vide le cache.
 - [ ] Essai manuel contre le vrai serveur (voir le rapport). [ ] Fusionner les deux bandeaux hors ligne.
 <!-- J1-END -->
+
+<!-- G6-BEGIN -->
+## G6 : packaging et déploiement VPS (statut : à valider)
+
+- Code : `deploy/`, `scripts/g6_{entreprise,migrer,mesure}.py`, `docs/INSTALLATION.md`, ADR-042. Job CI `deploiement`.
+- Deux corrections hors `deploy/` : `tenancy/strategy.py` (`ensure_role`) et `backup/restore.py` (processus terminés).
+- L'administrateur de production n'est plus superutilisateur (remplace le prérequis noté dans ADR-041).
+- Aucune migration de contrôle. Toute nouvelle dépendance Python : régénérer `deploy/requirements.lock`.
+- [ ] Installer sur le vrai VPS (certificat public, redémarrage de la machine, copie hors serveur réelle).
+- [ ] Mesurer la mémoire (`deploy/mesure.sh`) et confirmer ou revoir le choix de Docker Compose.
+- [ ] Répéter à blanc la reprise sur serveur neuf (INSTALLATION.md, §7).
+- [ ] P4 : écran d'activation de la 2FA (aujourd'hui en ligne de commande).
+<!-- G6-END -->

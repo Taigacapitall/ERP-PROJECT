@@ -48,3 +48,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [039](ADR-039.md) | Lecture hors ligne : cache local cloisonné, lecture seule, 12 heures | brique J1 | proposé |
 | [040](ADR-040.md) | Sauvegardes chiffrées par entreprise, comptages dans le fichier, conservation sans migration | brique G3, §5.9 | proposé |
 | [041](ADR-041.md) | Restauration vérifiée : base neuve, contrôles bloquants, bascule par renommage, ancienne base conservée | brique G4, §5.9 | proposé |
+| [042](ADR-042.md) | Packaging et déploiement VPS : compose, HTTPS automatique, administrateur non superutilisateur, base de contrôle sauvegardée | brique G6 | proposé |
