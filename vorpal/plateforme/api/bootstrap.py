@@ -40,6 +40,9 @@ from vorpal.plateforme.api.composition import create_secured_app
 from vorpal.plateforme.api.deps import ApiServices
 from vorpal.plateforme.api.pagination import derive_cursor_key
 from vorpal.plateforme.catalog import load_catalog
+from vorpal.plateforme.dashboard.contract import default_projectors
+from vorpal.plateforme.dashboard.jobs import projection_trigger
+from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.observability.logging import configure_logging
 from vorpal.plateforme.security.passwords import PasswordService
 from vorpal.plateforme.security.secrets import KeyRing, SecretBox, SecretError
@@ -116,6 +119,7 @@ def build_services(env: Mapping[str, str]) -> ApiServices:
         box,
         entries,
         settings=RuntimeSettings.from_environ(env),
+        bus_listeners=(projection_trigger(TaskQueue(control)),) if len(default_projectors()) else (),
     )
     return ApiServices.create(
         control_engine=control,

@@ -38,7 +38,7 @@ def _fill(log: PersistentAuditLog, n: int = 3) -> None:
 
 def test_schema_is_applied_once_and_reapplying_is_harmless(tenant: Engine) -> None:
     # D7 : la version 2 (journal des changements) s'ajoute à la version 1 (audit, événements).
-    assert apply_schema(tenant) == LATEST_TENANT_VERSION == 2
+    assert apply_schema(tenant) == LATEST_TENANT_VERSION == 3
     assert apply_schema(tenant) == LATEST_TENANT_VERSION
 
 

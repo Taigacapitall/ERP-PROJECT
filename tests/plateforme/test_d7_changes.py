@@ -119,7 +119,7 @@ class TestRegistry:
             ChangesSettings.from_environ({"VORPAL_CHANGES_TOMBSTONE_DAYS": raw})
 
     def test_schema_version_two_is_registered(self) -> None:
-        assert LATEST_TENANT_VERSION == 2 and set(TENANT_MIGRATIONS) == {1, 2}
+        assert LATEST_TENANT_VERSION == 3 and set(TENANT_MIGRATIONS) == {1, 2, 3}
 
 
 # -- 1, 4, 5 : une écriture produit une entrée ; INSERT / UPDATE / DELETE / enfants ---------------------------
@@ -757,7 +757,7 @@ class TestSchema:
     def test_apply_schema_is_additive_and_idempotent(self, shaped: Shaped) -> None:
         from vorpal.plateforme.audit.schema import apply_schema
 
-        assert apply_schema(shaped.engine) == 2 and apply_schema(shaped.engine) == 2
+        assert apply_schema(shaped.engine) == 3 and apply_schema(shaped.engine) == 3
         names = set(inspect(shaped.engine).get_table_names())
         assert {"plateforme_audit", "plateforme_evenements", "plateforme_changes", "plateforme_changes_tete"} <= names
 

@@ -580,6 +580,23 @@ class FacteurTotp(ControlBase):
     active_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
+class ProjectionEtat(ControlBase):
+    """Dernière mesure d'une projection (F1), lue par les métriques G5."""
+
+    __tablename__ = "projections_etat"
+
+    entreprise_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("entreprises.id", name="fk_projections_etat_entreprise_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    projecteur: Mapped[str] = mapped_column(String(64), primary_key=True)
+    retard: Mapped[int] = mapped_column(Integer, nullable=False)
+    rejets: Mapped[int] = mapped_column(Integer, nullable=False)
+    en_erreur: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    mesure_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 class CodeSecours(ControlBase):
     """Code de secours à usage unique (B5) : seule l'empreinte SHA-256 est conservée."""
 
