@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { translateError } from "@/i18n/apiErrors";
 import { formatDate } from "@/lib/format";
+import { QueueFailure } from "@/offline/queue/QueueNotice";
 
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { CustomerCombobox } from "../../components/CustomerCombobox";
@@ -25,7 +26,7 @@ export interface InvoiceFormDialogProps {
 /** Nouveau brouillon de facture. Aucun total ici : le serveur les calcule (R4). */
 export function InvoiceFormDialog({ onClose, onCreated }: InvoiceFormDialogProps) {
   const { t, i18n } = useTranslation();
-  const draft = useInvoiceDraft(onCreated);
+  const draft = useInvoiceDraft(onCreated, onClose);
   const form = useRef<HTMLFormElement>(null);
   const [leaving, setLeaving] = useState(false);
   const { refusals, problem } = draft;
@@ -121,12 +122,19 @@ export function InvoiceFormDialog({ onClose, onCreated }: InvoiceFormDialogProps
             {failure.reference !== null && <p className="text-t-legende">{failure.reference}</p>}
           </div>
         )}
+        {draft.queueing && <p className="text-t-legende text-texte-secondaire">{t("queue.offlineHint")}</p>}
+        <QueueFailure result={draft.local} />
         <div className="flex justify-end gap-2">
+          {draft.canDefer && (
+            <Button type="submit" variant="contour" disabled={draft.busy} onClick={draft.defer}>
+              {t("queue.submit")}
+            </Button>
+          )}
           <Button variant="contour" onClick={close} disabled={draft.busy}>
             {t("ventes.confirm.cancel")}
           </Button>
           <Button type="submit" disabled={draft.busy} aria-busy={draft.busy}>
-            {t("ventes.invoiceForm.submit")}
+            {draft.queueing ? t("queue.submit") : t("ventes.invoiceForm.submit")}
           </Button>
         </div>
       </form>

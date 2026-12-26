@@ -1,5 +1,5 @@
 export const frOffline = {
-  banner: "Hors ligne — données non synchronisées. Lecture seule.",
+  banner: "Hors ligne — données non synchronisées.",
   verified: "Dernier contrôle en ligne : {{date}}",
   retry: "Réessayer la connexion",
   erase: "Effacer les données de cet appareil",

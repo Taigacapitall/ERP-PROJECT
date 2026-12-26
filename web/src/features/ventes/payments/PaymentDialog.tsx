@@ -9,6 +9,11 @@ import { Button } from "@/components/ui/button";
 import { DEFAULT_LANGUAGE, isLanguage } from "@/i18n";
 import { translateError } from "@/i18n/apiErrors";
 import { formatDate, formatMoney } from "@/lib/format";
+import { useCacheState, useOfflineMode } from "@/offline/context";
+import { cachedItems } from "@/offline/rows";
+import { useQueuedWrite } from "@/offline/queue/useQueuedWrite";
+import { QueueFailure } from "@/offline/queue/QueueNotice";
+import type { AddResult } from "@vorpal/offline-core";
 
 import { createPayment, listUnpaid, type PaymentDraft, type PaymentListItem, type UnpaidItem } from "../api";
 import { CustomerCombobox, type CustomerChoice } from "../components/CustomerCombobox";
@@ -52,6 +57,12 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
   const api = useApi();
   const { entrepriseId } = useVentesAccess();
   const intent = useIntent();
+  const queued = useQueuedWrite("payment.create");
+  const deferred = useRef(false);
+  const [saveResult, setLocal] = useState<AddResult | null>(null);
+  const { disconnected, unreachable } = useOfflineMode();
+  const offline = disconnected || unreachable;
+  const cache = useCacheState();
   const sending = useRef(false);
   const [customer, setCustomer] = useState<CustomerChoice | null>(null);
   const [amount, setAmount] = useState("");
@@ -67,7 +78,7 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
   const customerId = customer?.id ?? "";
   const unpaid = useInfiniteQuery({
     queryKey: ventesKey(entrepriseId, "unpaid-of-customer", customerId),
-    enabled: customerId !== "",
+    enabled: customerId !== "" && !offline,
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
       listUnpaid(
@@ -77,9 +88,15 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
       ),
     getNextPageParam: (last) => (last.has_more ? last.next_cursor : undefined),
   });
-  const invoices: readonly UnpaidItem[] = (unpaid.data?.pages ?? [])
-    .flatMap((page) => page.items)
-    .filter((item) => item.invoice.currency === currency);
+  // Une coupure ne retire pas les factures déjà chargées : les montants affectés (et la clé d'envoi) sont gardés.
+  const fromCache = offline && unpaid.data === undefined;
+  // Q-8 : hors ligne, seules les factures déjà émises et en cache ; le serveur décide toujours.
+  const known: readonly UnpaidItem[] = fromCache
+    ? cachedItems("unpaid", cache?.scope.companyId === entrepriseId ? (cache.lists.unpaid?.rows ?? []) : []).filter(
+        (item) => item.invoice.customer_id === customerId,
+      )
+    : (unpaid.data?.pages ?? []).flatMap((page) => page.items);
+  const invoices = known.filter((item) => item.invoice.currency === currency);
 
   const submit = async (event: SyntheticEvent) => {
     event.preventDefault();
@@ -118,7 +135,19 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
     sending.current = true;
     setBusy(true);
     try {
-      const result = await createPayment(api, { ...intent.forPayload(payload), payload });
+      const current = intent.forPayload(payload);
+      if (queued.queueing || deferred.current) {
+        deferred.current = false;
+        const saved = await queued.save(current, payload, `${customer.name} · ${value} ${currency}`);
+        setLocal(saved);
+        if (saved === "added") {
+          intent.done();
+          props.onClose();
+        }
+        return;
+      }
+      queued.attempted(current);
+      const result = await createPayment(api, { ...current, payload });
       if (result.ok) {
         intent.done();
         props.onRecorded();
@@ -212,8 +241,8 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
         {customer !== null && (
           <fieldset className="flex flex-col gap-2 rounded-champ border border-filet p-3">
             <legend className="text-t-legende font-semibold text-titre">{t("ventes.payments.form.allocations")}</legend>
-            {unpaid.isPending && <ListLoading />}
-            {unpaid.isError && (
+            {!fromCache && unpaid.isPending && <ListLoading />}
+            {!fromCache && unpaid.isError && (
               <ListError
                 error={unpaid.error}
                 onRetry={() => {
@@ -221,7 +250,7 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
                 }}
               />
             )}
-            {unpaid.isSuccess && invoices.length === 0 && (
+            {(fromCache || unpaid.isSuccess) && invoices.length === 0 && (
               <p className="text-t-corps text-texte-secondaire">{t("ventes.payments.form.noInvoices")}</p>
             )}
             {invoices.map((item) => (
@@ -258,12 +287,21 @@ export function PaymentDialog(props: { readonly onClose: () => void; readonly on
             {translated.reference !== null && <p className="text-t-legende">{translated.reference}</p>}
           </div>
         )}
+        {queued.queueing && <p className="text-t-legende text-texte-secondaire">{t("queue.offlineHint")}</p>}
+        <QueueFailure result={saveResult} />
         <div className="flex justify-end gap-2">
+          {queued.canDefer(problem) && (
+            <Button type="submit" variant="contour" disabled={busy} onClick={() => {
+              deferred.current = true;
+            }}>
+              {t("queue.submit")}
+            </Button>
+          )}
           <Button variant="contour" onClick={props.onClose} disabled={busy}>
             {t("ventes.confirm.cancel")}
           </Button>
           <Button type="submit" disabled={busy} aria-busy={busy}>
-            {t("ventes.payments.form.submit")}
+            {queued.queueing ? t("queue.submit") : t("ventes.payments.form.submit")}
           </Button>
         </div>
       </form>

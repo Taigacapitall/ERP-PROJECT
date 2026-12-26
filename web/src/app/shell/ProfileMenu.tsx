@@ -8,6 +8,7 @@ import { useApi } from "@/app/api-context";
 import { translateError } from "@/i18n/apiErrors";
 import { signOut } from "@/features/auth/session/actions";
 import { useSession } from "@/features/auth/session/context";
+import { useQueueService } from "@/offline/queue/context";
 import { initialsOf } from "@/lib/initials";
 import { InstallMenuItem } from "@/pwa/InstallMenuItem";
 
@@ -30,6 +31,7 @@ export function ProfileMenu({
   const api = useApi();
   const queryClient = useQueryClient();
   const session = useSession();
+  const queue = useQueueService();
   const [pending, setPending] = useState(false);
   if (session.status !== "authenticated") {
     return null;
@@ -39,6 +41,7 @@ export function ProfileMenu({
   const roleText = roleLabel(role, t);
 
   const leave = async () => {
+    if (queue !== null && !(await queue.confirmLeave())) return;
     setPending(true);
     onFailure(null);
     try {

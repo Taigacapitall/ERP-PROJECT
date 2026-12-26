@@ -710,3 +710,12 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Reste** : écran d'import ; essai des modèles dans Excel ou LibreOffice.
 - **Statut** : à valider par `verify_h2.sh`, non commité. Détail : `RAPPORT_H2.md`.
 <!-- H2-END -->
+
+<!-- J2-BEGIN -->
+## J2 : file d'écriture hors ligne (statut : à valider)
+
+- Code : `web/packages/offline-core/src/queue.ts`, `web/src/offline/queue`. ADR-043, `docs/RAPPORT_J2.md`.
+- Trois opérations (client, paiement, brouillon). Aucun changement serveur.
+- [ ] `verify_j2.sh` : typage, lint, Vitest, build, pytest et Playwright NON exécutés par Claude.
+- [ ] Essai manuel ; avis d'un comptable sur la numérotation ; J3 : écran des opérations « à revoir ».
+<!-- J2-END -->

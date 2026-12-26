@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type { CacheState, ListName } from "@vorpal/offline-core";
 
@@ -7,6 +7,9 @@ import { Button } from "@/components/ui/button";
 import type { InvoiceSummary, PaymentListItem } from "@/features/ventes/api";
 import { ScreenHeader } from "@/features/ventes/components/ScreenHeader";
 import { customerColumns } from "@/features/ventes/customers/columns";
+import { CustomerDialog } from "@/features/ventes/customers/CustomerDialog";
+import { InvoiceFormDialog } from "@/features/ventes/invoices/form/InvoiceFormDialog";
+import { PaymentDialog } from "@/features/ventes/payments/PaymentDialog";
 import { useVentesAccess, type VentesPermission } from "@/features/ventes/hooks/useVentesAccess";
 import { invoiceColumns } from "@/features/ventes/invoices/columns";
 import { paymentColumns } from "@/features/ventes/payments/columns";
@@ -15,6 +18,7 @@ import { unpaidColumns } from "@/features/ventes/unpaid/columns";
 import { formatDateTime } from "@/lib/format";
 
 import { useCacheState } from "./context";
+import { useQueueService } from "./queue/context";
 import { cachedItems, type ListItems } from "./rows";
 
 const REASON_ID = "offline-reason";
@@ -190,6 +194,11 @@ export function OfflineList({ name: list }: { readonly name: ListName }) {
   const { t, i18n } = useTranslation();
   const { can, entrepriseId } = useVentesAccess();
   const state = useCacheState();
+  const queue = useQueueService();
+  const [creating, setCreating] = useState(false);
+  const closeForm = () => {
+    setCreating(false);
+  };
   if (state === undefined) return <p role="status">{t("ventes.list.loading")}</p>;
   const mine = state !== null && state.scope.companyId === entrepriseId ? state : null;
   const cached = mine?.lists[list];
@@ -198,12 +207,26 @@ export function OfflineList({ name: list }: { readonly name: ListName }) {
     <div className="flex flex-col gap-4">
       <ScreenHeader
         title={t(`ventes.${list}.listTitle`)}
-        actions={actions.map(([key]) => (
-          <Button key={key} variant="contour" disabled aria-describedby={REASON_ID}>
-            {t(`offline.actions.${list}.${key}` as "offline.actions.customers.create")}
-          </Button>
-        ))}
+        actions={actions.map(([key]) => {
+          const allowed = key === "create" && queue !== null;
+          return (
+            <Button
+              key={key}
+              variant="contour"
+              disabled={!allowed}
+              aria-describedby={allowed ? undefined : REASON_ID}
+              onClick={() => {
+                setCreating(true);
+              }}
+            >
+              {t(`offline.actions.${list}.${key}` as "offline.actions.customers.create")}
+            </Button>
+          );
+        })}
       />
+      {creating && list === "customers" && <CustomerDialog onClose={closeForm} onCreated={closeForm} />}
+      {creating && list === "payments" && <PaymentDialog onClose={closeForm} onRecorded={closeForm} />}
+      {creating && list === "invoices" && <InvoiceFormDialog onClose={closeForm} onCreated={closeForm} />}
       <p id={REASON_ID} className="text-t-legende text-texte-secondaire">
         {t("offline.reason")}
       </p>
