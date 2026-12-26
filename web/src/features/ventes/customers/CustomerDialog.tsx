@@ -5,6 +5,9 @@ import type { ApiProblem } from "@/api/problem";
 import { useApi } from "@/app/api-context";
 import { Button } from "@/components/ui/button";
 import { translateError } from "@/i18n/apiErrors";
+import { useQueuedWrite } from "@/offline/queue/useQueuedWrite";
+import { QueueFailure } from "@/offline/queue/QueueNotice";
+import type { AddResult } from "@vorpal/offline-core";
 
 import { createCustomer, type Customer, type CustomerDraft } from "../api";
 import { SelectField, TextField } from "../components/fields";
@@ -37,6 +40,9 @@ export function CustomerDialog(props: { readonly onClose: () => void; readonly o
   const { t } = useTranslation();
   const api = useApi();
   const intent = useIntent();
+  const queued = useQueuedWrite("customer.create");
+  const deferred = useRef(false);
+  const [saveResult, setLocal] = useState<AddResult | null>(null);
   const sending = useRef(false);
   const nextKey = useRef(0);
   const [values, setValues] = useState({ name: "", nif: "", rccm: "", address: "", days: "", label: "", currency: "" });
@@ -80,7 +86,19 @@ export function CustomerDialog(props: { readonly onClose: () => void; readonly o
     sending.current = true;
     setBusy(true);
     try {
-      const result = await createCustomer(api, { ...intent.forPayload(payload), payload });
+      const current = intent.forPayload(payload);
+      if (queued.queueing || deferred.current) {
+        deferred.current = false;
+        const saved = await queued.save(current, payload, payload.name);
+        setLocal(saved);
+        if (saved === "added") {
+          intent.done();
+          props.onClose();
+        }
+        return;
+      }
+      queued.attempted(current);
+      const result = await createCustomer(api, { ...current, payload });
       if (result.ok) {
         intent.done();
         props.onCreated(result.data);
@@ -197,12 +215,21 @@ export function CustomerDialog(props: { readonly onClose: () => void; readonly o
             {translated.reference !== null && <p className="text-t-legende">{translated.reference}</p>}
           </div>
         )}
+        {queued.queueing && <p className="text-t-legende text-texte-secondaire">{t("queue.offlineHint")}</p>}
+        <QueueFailure result={saveResult} />
         <div className="flex justify-end gap-2">
+          {queued.canDefer(problem) && (
+            <Button type="submit" variant="contour" disabled={busy} onClick={() => {
+              deferred.current = true;
+            }}>
+              {t("queue.submit")}
+            </Button>
+          )}
           <Button variant="contour" onClick={props.onClose} disabled={busy}>
             {t("ventes.confirm.cancel")}
           </Button>
           <Button type="submit" disabled={busy} aria-busy={busy}>
-            {t("ventes.customers.form.submit")}
+            {queued.queueing ? t("queue.submit") : t("ventes.customers.form.submit")}
           </Button>
         </div>
       </form>

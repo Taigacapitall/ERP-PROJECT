@@ -5,6 +5,8 @@ import { useTranslation } from "react-i18next";
 import type { ApiProblem } from "@/api/problem";
 import { useApi } from "@/app/api-context";
 import { DEFAULT_LANGUAGE, isLanguage } from "@/i18n";
+import { useQueuedWrite } from "@/offline/queue/useQueuedWrite";
+import type { AddResult } from "@vorpal/offline-core";
 
 import { createDraftInvoice, getCustomer, taxGroups } from "../../api";
 import type { CustomerChoice } from "../../components/CustomerCombobox";
@@ -24,12 +26,15 @@ import {
 import { LineSheet, type LineField, type PasteColumn } from "./lines";
 
 /** État et envoi du formulaire. L'unique écriture passe par `createDraftInvoice` (C-11). */
-export function useInvoiceDraft(onCreated: (invoiceId: string) => void) {
+export function useInvoiceDraft(onCreated: (invoiceId: string) => void, onQueued: () => void = () => undefined) {
   const { i18n } = useTranslation();
   const language = isLanguage(i18n.language) ? i18n.language : DEFAULT_LANGUAGE;
   const api = useApi();
   const { entrepriseId } = useVentesAccess();
   const intent = useIntent();
+  const queued = useQueuedWrite("invoice.draft");
+  const deferred = useRef(false);
+  const [saveResult, setLocal] = useState<AddResult | null>(null);
   const sending = useRef(false);
 
   const [customer, setCustomer] = useState<CustomerChoice | null>(null);
@@ -83,7 +88,19 @@ export function useInvoiceDraft(onCreated: (invoiceId: string) => void) {
     sending.current = true;
     setBusy(true);
     try {
-      const result = await createDraftInvoice(api, { ...intent.forPayload(built.payload), payload: built.payload });
+      const current = intent.forPayload(built.payload);
+      if (queued.queueing || deferred.current) {
+        deferred.current = false;
+        const saved = await queued.save(current, built.payload, `${customer?.name ?? ""} · ${built.payload.due_date}`);
+        setLocal(saved);
+        if (saved === "added") {
+          intent.done();
+          onQueued();
+        }
+        return;
+      }
+      queued.attempted(current);
+      const result = await createDraftInvoice(api, { ...current, payload: built.payload });
       if (result.ok) {
         intent.done();
         onCreated(result.data.id);
@@ -138,6 +155,12 @@ export function useInvoiceDraft(onCreated: (invoiceId: string) => void) {
     refusals,
     dirty,
     submit,
+    queueing: queued.queueing,
+    canDefer: queued.canDefer(problem),
+    local: saveResult,
+    defer: () => {
+      deferred.current = true;
+    },
   };
 }
 

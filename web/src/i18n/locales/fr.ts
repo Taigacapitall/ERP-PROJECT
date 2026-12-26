@@ -1,5 +1,6 @@
 import { frVentes, frVentesErrors } from "./ventes.fr";
 import { frOffline } from "./ventes.offline.fr";
+import { frQueue } from "./ventes.queue.fr";
 
 export const fr = {
   app: {
@@ -284,6 +285,7 @@ export const fr = {
   },
   ventes: frVentes,
   offline: frOffline,
+  queue: frQueue,
   dataTable: {
     empty: "Aucune ligne à afficher.",
     emptyFiltered: "Aucune ligne ne correspond aux filtres.",

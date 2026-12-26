@@ -10,12 +10,14 @@ import { AuthLayout } from "../components/AuthLayout";
 import { FormAlert } from "../components/FormAlert";
 import { GlassCard } from "../components/GlassCard";
 import { signOut } from "../session/actions";
+import { useQueueService } from "@/offline/queue/context";
 
 /** Écran bloquant : le rôle exige la 2FA et l'enrôlement n'existe pas encore (P4). Aucune fonction factice. */
 export function EnrollmentRequiredPage() {
   const { t } = useTranslation();
   const api = useApi();
   const queryClient = useQueryClient();
+  const queue = useQueueService();
   const [failure, setFailure] = useState<TranslatedError | null>(null);
   return (
     <AuthLayout>
@@ -28,7 +30,11 @@ export function EnrollmentRequiredPage() {
         <Button
           variant="sombre"
           onClick={() => {
-            signOut(queryClient, api).catch((error: unknown) => {
+            const leave = async () => {
+              if (queue !== null && !(await queue.confirmLeave())) return;
+              await signOut(queryClient, api);
+            };
+            leave().catch((error: unknown) => {
               setFailure(translateError(error, t));
             });
           }}
