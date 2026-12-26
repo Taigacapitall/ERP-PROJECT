@@ -729,3 +729,15 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Avant le 1er janvier : créer l'exercice suivant** (Paramétrage comptable), sinon toute écriture datée de la nouvelle année est refusée.
 - Reste : validation OHADA par un comptable ; séparation des tâches (B7) sur les écritures ; Achats et Paie ; clôture non protégée contre une saisie simultanée.
 <!-- I3-END -->
+<!-- C6-BEGIN -->
+## C6 : cycle de vie d'une entreprise (statut : à valider)
+- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-047. Aucune migration.
+- Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
+- [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
+<!-- C6-END -->
+<!-- C6-BEGIN -->
+## C6 : cycle de vie d'une entreprise (statut : à valider)
+- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-047. Aucune migration.
+- Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
+- [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
+<!-- C6-END -->
