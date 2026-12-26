@@ -8,7 +8,12 @@ export type AnonymousReason = "none" | "expired" | "passwordChanged";
 
 export type SessionState =
   | { readonly status: "anonymous"; readonly reason: AnonymousReason }
-  | { readonly status: "authenticated"; readonly me: Me };
+  | {
+      readonly status: "authenticated";
+      readonly me: Me;
+      /** J1 : session ouverte hors ligne d'après l'instantané local (lecture seule). */
+      readonly offline?: { readonly verifiedAt: number };
+    };
 
 /** Clé unique de la session dans le cache de requêtes : tout le reste du cache se vide quand elle change. */
 export const SESSION_KEY = ["session"] as const;

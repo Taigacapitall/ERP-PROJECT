@@ -3,6 +3,8 @@ import { useQuery } from "@tanstack/react-query";
 import { ApiProblem } from "@/api/problem";
 import type { components } from "@/api/schema";
 import { useApi } from "@/app/api-context";
+import { useOfflineService } from "@/offline/context";
+import { isUnreachable } from "@/offline/service";
 
 export type NavigationData = components["schemas"]["NavigationOut"];
 export type NavigationModule = components["schemas"]["NavigationModuleOut"];
@@ -16,10 +18,20 @@ export const navigationKey = (companySlug: string) => ["navigation", companySlug
  */
 export function useNavigation(companySlug: string) {
   const { http } = useApi();
+  const offline = useOfflineService();
   return useQuery({
+    networkMode: "offlineFirst",
     queryKey: navigationKey(companySlug),
     queryFn: async ({ signal }): Promise<NavigationData> => {
-      const { data } = await http.GET("/api/v1/navigation", { signal });
+      let data: NavigationData | undefined;
+      try {
+        ({ data } = await http.GET("/api/v1/navigation", { signal }));
+      } catch (error) {
+        // J1 : hors ligne, le menu vient de l'instantané de la même entreprise.
+        const cached = isUnreachable(error) ? (await offline?.read())?.snapshot.navigation : undefined;
+        data = (cached ?? undefined) as NavigationData | undefined;
+        if (data === undefined) throw error;
+      }
       if (data === undefined) {
         throw new ApiProblem(200, "unexpected_response");
       }

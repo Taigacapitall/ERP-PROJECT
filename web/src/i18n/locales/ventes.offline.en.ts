@@ -1,0 +1,21 @@
+export const enOffline = {
+  banner: "Offline — data is not synchronised. Read only.",
+  verified: "Last online check: {{date}}",
+  retry: "Try to reconnect",
+  erase: "Erase the data on this device",
+  eraseNote: "Erasing does not close the session on the server: sign out once the network is back.",
+  expired: "The offline data was more than 12 hours old and has been erased. Sign in with a network connection.",
+  reason: "Not available offline: this action needs a connection to the server.",
+  never: "No cached rows: this list has not been viewed online on this device.",
+  count: "Cached rows: {{total}}",
+  updated: "Last updated: {{date}}",
+  scope: "Sorting, filters and totals only cover the cached rows, not the whole list.",
+  overdueAsOf: "Balances and days overdue date from the last update.",
+  exportName: "{{name}} (cached)",
+  actions: {
+    customers: { create: "New customer", open: "Open record", toggle: "Activate or deactivate" },
+    invoices: { create: "New invoice", open: "Open details" },
+    payments: { create: "Record a payment", cancel: "Cancel payment" },
+    unpaid: { open: "Open details" },
+  },
+} as const;

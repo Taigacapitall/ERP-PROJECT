@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
 import { useApi } from "@/app/api-context";
+import { useOfflineService } from "@/offline/context";
 
 import { fetchSession } from "./actions";
 import { SessionContext } from "./context";
@@ -20,9 +21,13 @@ import { SESSION_KEY, type SessionState } from "./state";
 export function SessionProvider({ children }: { readonly children: ReactNode }) {
   const { t } = useTranslation();
   const api = useApi();
+  const offline = useOfflineService();
   const query = useQuery<SessionState>({
     queryKey: SESSION_KEY,
-    queryFn: ({ signal }) => fetchSession(api, signal),
+    // J1 : sans réponse du serveur, l'instantané local encore valable ouvre une session en lecture seule.
+    queryFn: ({ signal }) =>
+      offline === null ? fetchSession(api, signal) : offline.startSession(() => fetchSession(api, signal)),
+    networkMode: "always",
     staleTime: Infinity,
     retry: false,
     refetchOnWindowFocus: false,
@@ -53,6 +58,7 @@ export function SessionProvider({ children }: { readonly children: ReactNode }) 
         <Card className="flex flex-col items-start gap-3">
           <h1 className="font-titre text-t-h2 text-titre">{t("auth.session.failed")}</h1>
           <p role="alert">{failure.message}</p>
+          {offline?.hasExpired() === true && <p>{t("offline.expired")}</p>}
           {failure.reference !== null && (
             <p className="text-t-legende text-legende">{failure.reference}</p>
           )}

@@ -167,6 +167,13 @@ export async function revalidateSession(queryClient: QueryClient, api: ApiClient
   if (after !== current) {
     return; // la session a changé pendant la lecture (changement local, déconnexion) : cette lecture est périmée
   }
+  if (current.offline !== undefined && next.status === "authenticated") {
+    // J1 : retour en ligne, la session du serveur remplace l'instantané local.
+    clearSessionScope(queryClient, api);
+    api.csrf.set(next.me.csrf_token);
+    queryClient.setQueryData<SessionState>(SESSION_KEY, next);
+    return;
+  }
   if (next.status === "anonymous") {
     signOutLocally(queryClient, api, next.reason);
     return;

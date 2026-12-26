@@ -7,6 +7,10 @@ import type { paths } from "./schema";
 
 const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 const SESSION_LOST = new Set(["session_expired", "session_required"]);
+/** J1 : l'accès à l'entreprise est retiré (suspension, archivage). */
+const ACCESS_REVOKED = new Set(["company_suspended", "company_archived", "company_not_active"]);
+/** J1 : une passerelle qui n'atteint pas l'API n'est pas une réponse du serveur. */
+const GATEWAY_FAILURES = new Set([502, 504]);
 
 export interface ApiClientOptions {
   readonly baseUrl?: string;
@@ -14,6 +18,8 @@ export interface ApiClientOptions {
   readonly csrf?: CsrfStore;
   /** Appelé quand la session est perdue (401 `session_expired` ou `session_required`), avec l'erreur reçue. */
   readonly onSessionExpired?: (problem: ApiProblem) => void;
+  /** J1 : appelé sur 403 `company_suspended`, `company_archived` ou `company_not_active`. */
+  readonly onAccessRevoked?: () => void;
   /** État de la connexion (E3) : alimenté par les réponses et les pannes réseau. Créé s'il est absent. */
   readonly connection?: ConnectionStore;
 }
@@ -54,7 +60,7 @@ export function createApiClient(options: ApiClientOptions = {}) {
       return new Request(request, { signal: AbortSignal.any([request.signal, scope.signal]) });
     },
     async onResponse({ response }) {
-      connection.set(true); // le serveur a répondu, même par une erreur
+      connection.set(!GATEWAY_FAILURES.has(response.status)); // le serveur a répondu, même par une erreur
       if (response.ok) {
         return response;
       }
@@ -62,6 +68,9 @@ export function createApiClient(options: ApiClientOptions = {}) {
       if (problem.status === 401 && SESSION_LOST.has(problem.code)) {
         csrf.set(null);
         options.onSessionExpired?.(problem);
+      }
+      if (problem.status === 403 && ACCESS_REVOKED.has(problem.code)) {
+        options.onAccessRevoked?.();
       }
       throw problem;
     },

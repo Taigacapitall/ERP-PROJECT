@@ -670,3 +670,13 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 - [ ] Sauvegarder la base de contrôle (non couverte par G3 ni G4).
 - [ ] Route et écran de restauration : volontairement absents.
 <!-- G4-END -->
+
+<!-- J1-BEGIN -->
+## J1 : lecture hors ligne (statut : à valider)
+
+- Code : `web/packages/offline-core` (pur, R8), `web/src/offline`. ADR-039, `docs/RAPPORT_J1.md`.
+- Listes Clients, Factures, Paiements, Impayés déjà consultées : 500 lignes, 12 h, lecture seule. Aucun changement d'API.
+- Parcours : `npm run build && npm run e2e:j1` (API simulée).
+- J2 (écriture hors ligne) : réutiliser `LocalStore` ; un changement de schéma vide le cache.
+- [ ] Essai manuel contre le vrai serveur (voir le rapport). [ ] Fusionner les deux bandeaux hors ligne.
+<!-- J1-END -->
