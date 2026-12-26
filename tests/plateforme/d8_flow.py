@@ -33,6 +33,7 @@ from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
 from vorpal.plateforme.api.routes import approvals, company, imports, navigation, support, users
+from vorpal.plateforme.api.routes.import_templates import router as import_templates_router
 from vorpal.plateforme.audit.changes import install_change_tracking
 from vorpal.plateforme.control.models import Utilisateur
 
@@ -52,6 +53,7 @@ def full_app(world: World) -> FastAPI:
     return build_app(
         world, ventes_router, users.router, company.router, navigation.router, imports.router,
         approvals.router, support.router,
+        import_templates_router,
     )
 
 
@@ -296,6 +298,15 @@ def drive_platform(owner: Recorder, roles: dict[str, str]) -> None:
     owner.post(f"/users/{uid}/reset-password", headers=_if_match(on), expect=200)
     owner.get("/changes", expect=200)
     drive_imports(owner)
+    drive_import_templates(owner)
+
+
+def drive_import_templates(owner: Recorder) -> None:
+    """Modèles et correspondance (H2) : le module Ventes est actif, rien n'est écrit."""
+    owner.get("/imports/templates", expect=200)
+    owner.get("/imports/templates/customers", expect=200)
+    body = {"template": "customers", "headers": ["Nom", "Nom", "Autre"], "choices": {"nif": 2}}
+    owner.post("/imports/mapping", json=body, expect=200)
 
 
 def drive_imports(owner: Recorder) -> None:

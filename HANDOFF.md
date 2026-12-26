@@ -699,3 +699,14 @@ Mesuré par Claude (copie du dépôt) : Vitest 864 tests ; Playwright 39 parcour
 Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. Source : journal D7 ; schéma Plateforme **3**, migration de contrôle **0010** (à appliquer avant de redémarrer, puis `migrate-tenants`).
 `default_projectors()` est vide : F2 y injecte le projecteur Ventes (paiement : `links` vers les factures imputées ; créances agrégées par échéance).
 <!-- F1-END -->
+
+<!-- H2-BEGIN -->
+## H2 — modèles et correspondance (ADR-045)
+
+- **Fait** : modèles `.xlsx` FR/EN clients, fournisseurs, articles ; correspondance des colonnes proposée et
+  modifiable ; trois routes sous `/api/v1/imports`. Aucune écriture.
+- **Pour H3** : `imports/mapping.propose` ; lire la première feuille seulement. **Pour H4** : exiger le droit de
+  création du module en plus de `plateforme.import`.
+- **Reste** : écran d'import ; essai des modèles dans Excel ou LibreOffice.
+- **Statut** : à valider par `verify_h2.sh`, non commité. Détail : `RAPPORT_H2.md`.
+<!-- H2-END -->

@@ -330,6 +330,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proposer ou vérifier la correspondance des colonnes
+         * @description Associe les en-têtes d'un fichier aux champs d'un modèle. `choices` impose les choix de l'utilisateur. Rien n'est écrit ni conservé.
+         */
+        post: operations["mapping_route_api_v1_imports_mapping_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/templates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les modèles d'import disponibles
+         * @description Modèles des modules actifs de l'entreprise de la session, avec leurs champs.
+         */
+        get: operations["list_templates_route_api_v1_imports_templates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/templates/{template_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Télécharger un modèle d'import (.xlsx)
+         * @description Classeur vide à remplir (première feuille) et feuille d'aide. `lang` : fr ou en.
+         */
+        get: operations["download_template_route_api_v1_imports_templates__template_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/invoice-summaries": {
         parameters: {
             query?: never;
@@ -1533,6 +1593,28 @@ export interface components {
              */
             status: "ok";
         };
+        /** ImportAmbiguityOut */
+        ImportAmbiguityOut: {
+            /** Columns */
+            columns: number[];
+            /** Field */
+            field: string;
+        };
+        /** ImportColumnOut */
+        ImportColumnOut: {
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
+        };
+        /** ImportFieldOut */
+        ImportFieldOut: {
+            /** Key */
+            key: string;
+            label: components["schemas"]["ImportLabelsOut"];
+            /** Required */
+            required: boolean;
+        };
         /** ImportInspectionOut */
         ImportInspectionOut: {
             /**
@@ -1545,6 +1627,64 @@ export interface components {
             /** Warnings */
             warnings: components["schemas"]["ImportWarningOut"][];
         };
+        /** ImportLabelsOut */
+        ImportLabelsOut: {
+            /** En */
+            en: string;
+            /** Fr */
+            fr: string;
+        };
+        /** ImportMappedFieldOut */
+        ImportMappedFieldOut: {
+            /** Column */
+            column: number | null;
+            /** Field */
+            field: string;
+            /** Header */
+            header: string | null;
+            /** Required */
+            required: boolean;
+            /** Source */
+            source: ("auto" | "manual") | null;
+        };
+        /**
+         * ImportMappingIn
+         * @description En-têtes d'une feuille (rendus par ``/imports/inspect``) et choix éventuels de l'utilisateur.
+         */
+        ImportMappingIn: {
+            /**
+             * Choices
+             * @description Champ -> position de la colonne (à partir de 0), ou null pour ne rien associer.
+             */
+            choices?: {
+                [key: string]: number | null;
+            };
+            /** Headers */
+            headers: string[];
+            /**
+             * Template
+             * @enum {string}
+             */
+            template: "customers" | "suppliers" | "articles";
+        };
+        /** ImportMappingOut */
+        ImportMappingOut: {
+            /** Ambiguous */
+            ambiguous: components["schemas"]["ImportAmbiguityOut"][];
+            /** Complete */
+            complete: boolean;
+            /** Fields */
+            fields: components["schemas"]["ImportMappedFieldOut"][];
+            /** Missing Required */
+            missing_required: string[];
+            /**
+             * Template
+             * @enum {string}
+             */
+            template: "customers" | "suppliers" | "articles";
+            /** Unmatched */
+            unmatched: components["schemas"]["ImportColumnOut"][];
+        };
         /** ImportSheetOut */
         ImportSheetOut: {
             /** Headers */
@@ -1555,6 +1695,22 @@ export interface components {
             preview_rows: string[][];
             /** Row Count */
             row_count: number;
+        };
+        /** ImportTemplateOut */
+        ImportTemplateOut: {
+            /** Fields */
+            fields: components["schemas"]["ImportFieldOut"][];
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "customers" | "suppliers" | "articles";
+            label: components["schemas"]["ImportLabelsOut"];
+        };
+        /** ImportTemplatesOut */
+        ImportTemplatesOut: {
+            /** Templates */
+            templates: components["schemas"]["ImportTemplateOut"][];
         };
         /** ImportWarningOut */
         ImportWarningOut: {
@@ -4941,6 +5097,265 @@ export interface operations {
             };
             /** @description Type de fichier refusé. */
             415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    mapping_route_api_v1_imports_mapping_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportMappingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportMappingOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_templates_route_api_v1_imports_templates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportTemplatesOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    download_template_route_api_v1_imports_templates__template_id__get: {
+        parameters: {
+            query?: {
+                lang?: "fr" | "en";
+            };
+            header?: never;
+            path: {
+                template_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Classeur modèle. */
+            200: {
+                headers: {
+                    /** @description attachment; filename="..." (nom assaini). */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet": string;
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

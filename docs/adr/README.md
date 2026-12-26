@@ -50,3 +50,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [041](ADR-041.md) | Restauration vérifiée : base neuve, contrôles bloquants, bascule par renommage, ancienne base conservée | brique G4, §5.9 | proposé |
 | [042](ADR-042.md) | Packaging et déploiement VPS : compose, HTTPS automatique, administrateur non superutilisateur, base de contrôle sauvegardée | brique G6 | proposé |
 | [044](ADR-044.md) | Cadre de projection du tableau de bord (brique F1) | brique F1, §5.7 | proposé |
+| [045](ADR-045.md) | Modèles d'import et correspondance des colonnes : déterministe, modifiable, sans écriture | brique H2 | proposé |
