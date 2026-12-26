@@ -158,7 +158,7 @@ def test_up_to_date_company_is_unchanged_and_exactly_tracked(
     found = rows(migrated, acme)
     assert [r.module for r in found] == ["plateforme", "ventes", "comptabilite", "suivi_changements"] * 2
     assert {r.statut for r in found} == {"inchangee"}
-    assert [(r.version_avant, r.version_apres) for r in found[:3]] == [(2, 2), (3, 3), (1, 1)]
+    assert [(r.version_avant, r.version_apres) for r in found[:3]] == [(3, 3), (3, 3), (1, 1)]
     assert all(r.fin_le is not None and r.erreur is None for r in found)
     assert len({r.execution_id for r in found}) == 2
     after = company(migrated, acme)
@@ -192,7 +192,7 @@ def test_old_database_is_migrated_without_loss(
 
     assert result.outcome == "migree", result.line()
     versions = {r.module: (r.version_avant, r.version_apres) for r in rows(migrated, acme)}
-    assert versions["plateforme"] == (1, 2)
+    assert versions["plateforme"] == (1, 3)
     assert versions["ventes"] == (1, 3)
     engine = tenant_db(strategy, "acme")
     with engine.connect() as conn:
@@ -216,7 +216,7 @@ def test_replay_after_a_cut_between_platform_step_and_its_version(
         apply_schema(engine)  # le piège : l'étape 1 n'est pas rejouable
     [result] = make(migrated, strategy, box).migrate()
     assert result.outcome == "migree", result.line()
-    assert read_versions(engine)["plateforme"] == 2
+    assert read_versions(engine)["plateforme"] == 3
     engine.dispose()
 
 
@@ -432,7 +432,7 @@ def test_status_writes_nothing(migrated: Engine, strategy: Strategy, box: Secret
     states = {s.slug: s for s in make(migrated, strategy, box).status()}
     assert snapshot() == before
     assert states["acme"].maintenance is True and states["nue"].versions == {}
-    assert states["acme"].versions == {"plateforme": 2, "ventes": 3, "comptabilite": 1}
+    assert states["acme"].versions == {"plateforme": 3, "ventes": 3, "comptabilite": 1}
     assert states["acme"].derniere_execution == {} and company(migrated, bare).maintenance is False
     assert strategy.alive == 0
 
@@ -474,7 +474,7 @@ def test_control_migration_up_and_down_keeps_data(engine: Engine) -> None:
     with engine.connect() as conn:
         assert conn.execute(text("SELECT slug FROM entreprises")).scalar_one() == "ancienne"
     migrate.upgrade(engine)
-    assert migrate.current_revision(engine) == "0009"
+    assert migrate.current_revision(engine) == "0010"
 
 
 def test_cli_requires_a_confirmed_backup(
@@ -592,6 +592,6 @@ def test_postgres_tenants_through_the_command_line(
     assert (report["outcome"], report["maintenance"]) == ("inchangee", False)
     assert main(["status", *common]) == 0
     [state] = json.loads(capsys.readouterr().out)
-    assert state["versions"] == {"plateforme": 2, "ventes": 3, "comptabilite": 1}
+    assert state["versions"] == {"plateforme": 3, "ventes": 3, "comptabilite": 1}
     assert {r.statut for r in rows(control, acme)} == {"inchangee"}
     control.dispose()
