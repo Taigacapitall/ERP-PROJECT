@@ -22,6 +22,7 @@ from vorpal.core.events import Event
 from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.comptabilite.adapters.core_poster import CoreLedgerPoster
 from vorpal.modules.comptabilite.adapters.persistence.sql import MIGRATIONS, SqlLedgerUnitOfWork
+from vorpal.modules.comptabilite.api_facade import AccountingApi
 from vorpal.modules.comptabilite.domain.entries import PostedEntry
 from vorpal.modules.comptabilite.events import (
     CLASSIC_CREDIT_NOTE_ISSUED,
@@ -65,6 +66,7 @@ class ComptabiliteModule(BaseModule):
         self.closing: ClosingService | None = None
         self.service: AccountingService | None = None
         self.handlers: AccountingEventHandlers | None = None
+        self.api: AccountingApi | None = None
 
     def _deps(self, ctx: AppContext) -> AccountingDependencies:
         if self._session_factory is None:
@@ -123,8 +125,17 @@ class ComptabiliteModule(BaseModule):
         ctx.event_bus.subscribe(PAYMENT_RECEIVED, handlers.on_payment_received)
         ctx.event_bus.subscribe(PAYMENT_CANCELLED, handlers.on_payment_cancelled)
         self.handlers = handlers
+        assert self._session_factory is not None
+        self.api = AccountingApi(
+            self.service,
+            deps.uow_factory,
+            self._session_factory,
+            self._settings.company_currency,
+            ctx.clock,
+        )
 
     def stop(self) -> None:
+        self.api = None
         self.chart = self.posting = self.reports = self.closing = self.service = self.handlers = None
 
     def healthcheck(self) -> bool:

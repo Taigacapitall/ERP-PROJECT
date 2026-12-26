@@ -719,3 +719,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] `verify_j2.sh` : typage, lint, Vitest, build, pytest et Playwright NON exécutés par Claude.
 - [ ] Essai manuel ; avis d'un comptable sur la numérotation ; J3 : écran des opérations « à revoir ».
 <!-- J2-END -->
+
+<!-- I3-BEGIN -->
+## I3 — Comptabilité native connectée (26/12/2026, à valider par Josh)
+
+**État : livré dans `vorpal_i3_delivery.zip`, non commité.** Branche `feature/i3-comptabilite`. Décision : `docs/adr/ADR-046.md`. Rapport : `RAPPORT_I3.md`.
+
+- Routes `/api/v1/accounting/*` ; écrans `/comptabilite/{ecritures,etats,parametrage}`.
+- **Avant le 1er janvier : créer l'exercice suivant** (Paramétrage comptable), sinon toute écriture datée de la nouvelle année est refusée.
+- Reste : validation OHADA par un comptable ; séparation des tâches (B7) sur les écritures ; Achats et Paie ; clôture non protégée contre une saisie simultanée.
+<!-- I3-END -->
