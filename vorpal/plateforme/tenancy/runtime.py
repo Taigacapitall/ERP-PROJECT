@@ -236,7 +236,9 @@ class TenantRuntime:
         base_config: AppConfig | None = None,
         clock: Callable[[], datetime] = _utc_now,
         logger: logging.Logger | None = None,
+        bus_listeners: Sequence[Callable[[str, EventBus], None]] = (),
     ) -> None:
+        self._bus_listeners = tuple(bus_listeners)
         self._control = control_engine
         self._strategy = strategy
         self._box = secret_box
@@ -368,6 +370,8 @@ class TenantRuntime:
             audit = PersistentAuditLog(engine)
             events = SqlEventStore(engine)
             app = self._app_context(engine, audit, events)
+            for listen in self._bus_listeners:  # F1 : avant le démarrage des modules
+                listen(company.entreprise_id, app.event_bus)
             registry, instances, skipped = self._start_modules(app, company.modules)
             return TenantContext(
                 entreprise_id=company.entreprise_id,
