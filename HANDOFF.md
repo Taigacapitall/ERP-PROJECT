@@ -729,3 +729,9 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Avant le 1er janvier : créer l'exercice suivant** (Paramétrage comptable), sinon toute écriture datée de la nouvelle année est refusée.
 - Reste : validation OHADA par un comptable ; séparation des tâches (B7) sur les écritures ; Achats et Paie ; clôture non protégée contre une saisie simultanée.
 <!-- I3-END -->
+
+<!-- J3-BEGIN -->
+## J3 : conflits et historique (statut : à valider)
+- Journal dans la file J2, écran `/synchronisation`, correction et renvoi (ADR-047). Reste : voir `RAPPORT_J3.md`.
+- [ ] Essai manuel avec conflit réel ; parcours Playwright J3 et ADR non écrits.
+<!-- J3-END -->

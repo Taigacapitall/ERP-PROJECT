@@ -2,12 +2,15 @@
 import { dependencyOf, type Operation } from "@vorpal/offline-core";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
 import { FormDialog } from "@/features/ventes/components/FormDialog";
 import { useSession } from "@/features/auth/session/context";
 import { formatDateTime } from "@/lib/format";
 
+import { Correction } from "./Correction";
+import { codeKey } from "./fields";
 import { useQueueService, useQueueSnapshot } from "./context";
 
 const KINDS = { "customer.create": "customer", "payment.create": "payment", "invoice.draft": "invoice" } as const;
@@ -25,7 +28,10 @@ export function QueueStatus() {
   const mine = operations.filter((item) => item.owner.userId === userId && item.owner.companyId === companyId);
 
   const state = (item: Operation): string => {
-    if (item.status === "review") return t("queue.review", { code: item.problem?.code ?? "" });
+    if (item.status === "review") {
+      const code = item.problem?.code ?? "";
+      return t(codeKey(code), { code });
+    }
     if (dependencyOf(item, operations) !== undefined) return t("queue.waitingCustomer");
     return item.attempts > 0 ? t("queue.retrying", { total: item.attempts }) : t("queue.pending");
   };
@@ -54,6 +60,11 @@ export function QueueStatus() {
           )}
         </div>
       )}
+      <Link to="/synchronisation" className="mx-3 text-t-legende underline">
+        {t("queue.history.title")}
+        {mine.some((item) => item.status === "review") &&
+          ` · ${t("queue.history.count", { total: mine.filter((item) => item.status === "review").length })}`}
+      </Link>
       {open && (
         <FormDialog
           title={t("queue.title")}
@@ -77,6 +88,7 @@ export function QueueStatus() {
                   {" · "}
                   {state(item)}
                 </p>
+                {item.status === "review" && <Correction operation={item} onSend={(body) => void service.correct(item.entityId, body)} />}
                 <div className="flex flex-wrap gap-2">
                   {item.status === "review" && (
                     <Button variant="contour" onClick={() => void service.retry(item.entityId)}>

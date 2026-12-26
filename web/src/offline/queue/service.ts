@@ -32,7 +32,7 @@ export function createQueueService(api: ApiClient, queryClient: QueryClient, sto
   const exclusive = webLock();
   const queue = store === null ? null : createWriteQueue(store, exclusive === undefined ? {} : { exclusive });
   const listeners = new Set<() => void>();
-  let snapshot: QueueSnapshot = { operations: [], readable: true, sending: false, stopped: null, saved: 0, leaving: null };
+  let snapshot: QueueSnapshot = { operations: [], history: [], readable: true, sending: false, stopped: null, saved: 0, leaving: null };
   let timer: ReturnType<typeof setTimeout> | undefined;
   let running: Promise<void> | null = null;
   let again = false;
@@ -169,6 +169,11 @@ export function createQueueService(api: ApiClient, queryClient: QueryClient, sto
     flush: now,
     async retry(entityId: string): Promise<void> {
       await queue?.retry(entityId);
+      await refresh(true);
+      await flush();
+    },
+    async correct(entityId: string, body: Readonly<Record<string, unknown>>): Promise<void> {
+      await queue?.correct(entityId, body, crypto.randomUUID());
       await refresh(true);
       await flush();
     },
