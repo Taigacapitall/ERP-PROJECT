@@ -29,6 +29,7 @@ from vorpal.core.audit import GENESIS_HASH
 from vorpal.core.db import MigrationStep, SchemaMigrationManager
 from vorpal.plateforme.audit.changes import changes_step_2
 from vorpal.plateforme.dashboard.schema import projection_step_3
+from vorpal.plateforme.imports.schema import imports_step_4
 
 MODULE_NAME = "plateforme"
 BigId = BigInteger().with_variant(Integer(), "sqlite")
@@ -114,7 +115,7 @@ def _step_1(engine: Engine) -> None:
             raise NotImplementedError(f"Moteur SQL non pris en charge : {engine.dialect.name}")
 
 
-TENANT_MIGRATIONS: dict[int, MigrationStep] = {1: _step_1, 2: changes_step_2, 3: projection_step_3}
+TENANT_MIGRATIONS: dict[int, MigrationStep] = {1: _step_1, 2: changes_step_2, 3: projection_step_3, 4: imports_step_4}
 #: Version du schéma Plateforme exigée par ``TenantRuntime`` (D7 : journal des changements).
 LATEST_TENANT_VERSION = max(TENANT_MIGRATIONS)
 
