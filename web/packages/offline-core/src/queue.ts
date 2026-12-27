@@ -57,7 +57,23 @@ export interface QueueStore {
   update(change: (current: unknown) => unknown): Promise<void>;
 }
 
+export interface HistoryEntry {
+  readonly entityId: string;
+  readonly kind: OperationKind;
+  readonly label: string;
+  readonly owner: QueueOwner;
+  readonly at: number;
+  readonly event: "queued" | "sending" | "sent" | "refused" | "retried" | "discarded";
+  readonly body?: Operation["body"];
+  readonly code?: string;
+}
+
+/** C-7 : seules les réussites sont purgées, 30 jours après. */
+export const SENT_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
+
 export interface QueueView {
+  /** Journal J3, écrit dans le même bloc que le changement qu'il décrit. */
+  readonly history: readonly HistoryEntry[];
   readonly operations: readonly Operation[];
   /** Faux : document écrit par une version plus récente, laissé intact. */
   readonly readable: boolean;
@@ -72,6 +88,7 @@ interface QueueState {
   readonly schema: typeof QUEUE_SCHEMA;
   readonly operations: readonly Operation[];
   readonly lease: Lease | null;
+  readonly history?: readonly HistoryEntry[];
 }
 
 export type AddResult = "added" | "storage" | "format" | "forbidden";
@@ -102,6 +119,14 @@ function isOperation(value: unknown): value is Operation {
     isRecord(value.body) &&
     (value.status === "pending" || value.status === "review")
   );
+}
+
+function log(state: QueueState, item: Operation, at: number, event: HistoryEntry["event"], code?: string): QueueState {
+  const { entityId, kind, label, owner } = item;
+  const entry: HistoryEntry = { entityId, kind, label, owner, at, event, body: item.body, ...(code === undefined ? {} : { code }) };
+  const all = [...(state.history ?? []), entry];
+  const done = new Set(all.filter((e) => e.event === "sent" && at - e.at > SENT_KEEP_MS).map((e) => e.entityId));
+  return { ...state, history: all.filter((e) => !done.has(e.entityId)) };
 }
 
 /** `null` : format inconnu. Contrairement au cache J1, on n'efface JAMAIS ce qu'on ne sait pas lire. */
@@ -138,9 +163,9 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
   async function view(): Promise<QueueView> {
     try {
       const state = parse(await store.read());
-      return state === null ? { operations: [], readable: false } : { operations: state.operations, readable: true };
+      return state === null ? { operations: [], history: [], readable: false } : { operations: state.operations, history: state.history ?? [], readable: true };
     } catch {
-      return { operations: [], readable: false };
+      return { operations: [], history: [], readable: false };
     }
   }
 
@@ -159,15 +184,18 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
     return seen.readable ? "ok" : "format";
   }
 
-  const patch = (entityId: string, change: (operation: Operation) => Operation | null) =>
-    mutate((state) => ({
-      ...state,
-      operations: state.operations.flatMap((operation) => {
-        if (operation.entityId !== entityId) return [operation];
-        const next = change(operation);
+  const patch = (entityId: string, change: (operation: Operation) => Operation | null, event?: HistoryEntry["event"], code?: string) =>
+    mutate((state) => {
+      const found = state.operations.find((item) => item.entityId === entityId);
+      if (found === undefined) return state;
+      const operations = state.operations.flatMap((item) => {
+        if (item !== found) return [item];
+        const next = change(item);
         return next === null ? [] : [next];
-      }),
-    }));
+      });
+      const next = { ...state, operations };
+      return event === undefined ? next : log(next, found, now(), event, code);
+    });
 
   async function add(input: NewOperation): Promise<AddResult> {
     if (!OPERATION_KINDS.includes(input.kind) || FORBIDDEN_KEYS.some((key) => key in input.body)) return "forbidden";
@@ -175,7 +203,7 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
     const written = await mutate((state) =>
       state.operations.some((other) => other.entityId === input.entityId)
         ? state
-        : { ...state, operations: [...state.operations, operation] },
+        : log({ ...state, operations: [...state.operations, operation] }, operation, now(), "queued"),
     );
     return written === "ok" ? "added" : written;
   }
@@ -215,7 +243,7 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
       if (operation.nextAttemptAt > now()) return stop("wait", operation.nextAttemptAt);
       tried.add(operation.entityId);
       // Écrit AVANT l'envoi : un onglet fermé pendant la requête relira l'entité avant de renvoyer.
-      if ((await patch(operation.entityId, (item) => ({ ...item, sent: true }))) !== "ok") return stop("storage");
+      if ((await patch(operation.entityId, (item) => ({ ...item, sent: true }), "sending")) !== "ok") return stop("storage");
       let result: SendResult;
       try {
         result = await send(operation);
@@ -225,10 +253,10 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
       if (result.type === "pause") return stop(result.reason);
       if (result.type === "done") {
         sent += 1;
-        if ((await patch(operation.entityId, () => null)) !== "ok") return stop("storage");
+        if ((await patch(operation.entityId, () => null, "sent")) !== "ok") return stop("storage");
       } else if (result.type === "refused") {
         const { problem } = result;
-        await patch(operation.entityId, (item) => ({ ...item, status: "review", problem }));
+        await patch(operation.entityId, (item) => ({ ...item, status: "review", problem }), "refused", problem.code);
       } else {
         const attempts = operation.attempts + 1;
         const nextAttemptAt = now() + (result.retryAfterMs ?? retryDelay(attempts));
@@ -266,21 +294,29 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
         operations: state.operations.map((item) => (item.problem?.status === 429 ? item : { ...item, nextAttemptAt: 0 })),
       })),
     retry: (entityId: string) =>
-      patch(entityId, (item) => ({ ...item, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null })),
+      patch(entityId, (item) => ({ ...item, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null }), "retried"),
+    /** C-4 : saisie corrigée d'une opération « à revoir », avec une nouvelle clé. */
+    correct: (entityId: string, body: Operation["body"], idempotencyKey: string) =>
+      patch(
+        entityId,
+        (item) =>
+          item.status !== "review" || FORBIDDEN_KEYS.some((key) => key in body)
+            ? item
+            : { ...item, body, idempotencyKey, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null },
+        "retried",
+      ),
     /** Suppression demandée par la personne ; les opérations qui en dépendaient passent « à revoir ». */
     discard: (entityId: string) =>
       mutate((state) => {
         const removed = state.operations.find((item) => item.entityId === entityId);
-        return {
-          ...state,
-          operations: state.operations
-            .filter((item) => item.entityId !== entityId)
-            .map((item) =>
-              removed !== undefined && dependencyOf(item, [removed]) !== undefined
-                ? { ...item, status: "review" as const, problem: { status: 0, code: "dependency_removed" } }
-                : item,
-            ),
-        };
+        if (removed === undefined) return state;
+        const orphan = (item: Operation) => dependencyOf(item, [removed]) !== undefined;
+        const operations = state.operations
+          .filter((item) => item !== removed)
+          .map((item) => (orphan(item) ? { ...item, status: "review" as const, problem: { status: 0, code: "dependency_removed" } } : item));
+        return state.operations
+          .filter(orphan)
+          .reduce((next, item) => log(next, item, now(), "refused", "dependency_removed"), log({ ...state, operations }, removed, now(), "discarded"));
       }),
   };
 }

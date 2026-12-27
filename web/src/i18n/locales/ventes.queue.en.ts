@@ -22,6 +22,9 @@ export const enQueue = {
     auth: "Sending paused: sign in again with the same account and company.",
     blocked: "Sending paused: the company does not accept writes at the moment.",
   },
+  correct: "Correct the entry", resend: "Send again",
+  codes: { validation_error: "Entry refused: check the values.", conflict: "The record changed on the server.", not_found: "Item not found on the server.", forbidden: "Insufficient rights.", dependency_removed: "The customer creation was discarded.", approval_required: "Approval required.", self_approval_forbidden: "You cannot approve your own request.", maintenance: "Maintenance in progress.", other: "Refused by the server (reference: {{code}})." },
+  history: { count: "{{total}} to review", entry: "View entry", title: "Sync history", empty: "No operation yet.", serverWins: "Refused by the server: its version is kept. Open the queue to retry or discard your entry.", event: { queued: "Queued", sending: "Sending", sent: "Sent", refused: "Refused: needs review", retried: "Retry requested", discarded: "Discarded by you" } },
   leave: {
     title: "Some operations have not been sent",
     body: "{{total}} operation(s) stay on this device, not encrypted. They will only be sent if you sign in again with this account and the same company.",

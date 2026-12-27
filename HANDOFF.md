@@ -735,9 +735,9 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
 - [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
 <!-- C6-END -->
-<!-- C6-BEGIN -->
-## C6 : cycle de vie d'une entreprise (statut : à valider)
-- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-048. Aucune migration.
-- Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
-- [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
-<!-- C6-END -->
+
+<!-- J3-BEGIN -->
+## J3 : conflits et historique (statut : à valider)
+- Journal dans la file J2, écran `/synchronisation`, correction et renvoi (ADR-047). Reste : voir `RAPPORT_J3.md`.
+- [ ] Essai manuel avec conflit réel ; parcours Playwright J3 et ADR non écrits.
+<!-- J3-END -->
