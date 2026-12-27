@@ -107,5 +107,8 @@ class ProjectorRegistry:
 
 
 def default_projectors() -> ProjectorRegistry:
-    """Projecteurs de production. Vide en F1 : F2 ajoute l'adaptateur Ventes."""
-    return ProjectorRegistry()
+    """Projecteurs de production : Ventes (F2), s'il est présent dans le dépôt."""
+    from vorpal.plateforme.dashboard.aggregates import load_ventes_projector  # évite un cycle
+
+    ventes = load_ventes_projector()
+    return ProjectorRegistry([ventes] if ventes is not None else [])
