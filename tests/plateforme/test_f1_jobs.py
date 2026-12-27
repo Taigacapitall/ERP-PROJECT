@@ -19,7 +19,7 @@ from tests.plateforme.f1_helpers import FakeProjector, make_tenant, save_doc
 from tests.plateforme.test_runtime import RecordingStrategy, add_light_company, make_runtime
 from vorpal.core.events import Event, EventBus
 from vorpal.plateforme.control.models import Entreprise, ProjectionEtat
-from vorpal.plateforme.dashboard.contract import ProjectorRegistry, default_projectors
+from vorpal.plateforme.dashboard.contract import ProjectorRegistry
 from vorpal.plateforme.dashboard.jobs import (
     DASHBOARD_PROJECT,
     DASHBOARD_REBUILD,
@@ -103,7 +103,7 @@ def test_bus_trigger_is_deduplicated(migrated: Engine) -> None:
 
 
 def test_no_projector_means_no_schedule() -> None:
-    assert dashboard_schedules(default_projectors()) == []
+    assert dashboard_schedules(ProjectorRegistry()) == []
     assert dashboard_schedules(ProjectorRegistry([FakeProjector()]))[0].portee == "par_entreprise"
 
 

@@ -741,3 +741,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - Journal dans la file J2, écran `/synchronisation`, correction et renvoi (ADR-047). Reste : voir `RAPPORT_J3.md`.
 - [ ] Essai manuel avec conflit réel ; parcours Playwright J3 et ADR non écrits.
 <!-- J3-END -->
+
+<!-- F2-BEGIN -->
+## F2 : agrégats Ventes (statut : à valider)
+
+- Code : `vorpal/plateforme/dashboard/aggregates.py`, `vorpal/modules/ventes/{ports,adapters/persistence}/aggregates.py`. ADR-049, `RAPPORT_F2.md`.
+- Pour F3 : `daily_totals`, `receivables_aging` ; CA net = CA − avoirs ; jamais d'addition entre devises.
+- Pour F4 : comparer à `InvoiceQueryService` (voir `test_f2_aggregates.py`).
+- [ ] Reconstruction lente (101 s pour 10 000 factures sur la machine de test).
+- [ ] Écriture comptable CDF en échec sans taux de change (hors F2).
+<!-- F2-END -->
