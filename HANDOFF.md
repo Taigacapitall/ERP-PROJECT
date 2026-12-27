@@ -731,13 +731,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 <!-- I3-END -->
 <!-- C6-BEGIN -->
 ## C6 : cycle de vie d'une entreprise (statut : à valider)
-- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-047. Aucune migration.
+- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-048. Aucune migration.
 - Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
 - [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
 <!-- C6-END -->
 <!-- C6-BEGIN -->
 ## C6 : cycle de vie d'une entreprise (statut : à valider)
-- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-047. Aucune migration.
+- Code : `tenancy/{lifecycle,lifecycle_rules}.py`, `scripts/c6_lifecycle.py`, ADR-048. Aucune migration.
 - Écrit mais NON exécuté par Claude (SQLAlchemy et PostgreSQL absents), sauf les règles pures.
 - [ ] pytest tests/plateforme/test_c6_lifecycle.py, ruff, mypy. [ ] Essai réel sur une entreprise jetable (PostgreSQL 16).
 <!-- C6-END -->
