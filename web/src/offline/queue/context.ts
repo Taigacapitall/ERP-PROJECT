@@ -4,7 +4,7 @@ import type { QueueService, QueueSnapshot } from "./service";
 
 export const QueueContext = createContext<QueueService | null>(null);
 
-const EMPTY: QueueSnapshot = { operations: [], readable: true, sending: false, stopped: null, saved: 0, leaving: null };
+const EMPTY: QueueSnapshot = { operations: [], history: [], readable: true, sending: false, stopped: null, saved: 0, leaving: null };
 
 export function useQueueService(): QueueService | null {
   const service = useContext(QueueContext);
