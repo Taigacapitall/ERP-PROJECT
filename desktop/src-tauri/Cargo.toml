@@ -1,0 +1,36 @@
+[package]
+name = "vorpal-desktop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "vorpal_desktop"
+path = "src/lib.rs"
+doctest = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.37", features = ["bundled-sqlcipher-vendored-openssl"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-native-roots"] }
+getrandom = "0.3"
+url = "2"
+
+[target.'cfg(target_os = "linux")'.dependencies]
+keyring = { version = "3", features = ["sync-secret-service", "crypto-rust"] }
+[target.'cfg(target_os = "windows")'.dependencies]
+keyring = { version = "3", features = ["windows-native"] }
+[target.'cfg(target_os = "macos")'.dependencies]
+keyring = { version = "3", features = ["apple-native"] }
+
+[dev-dependencies]
+rusqlite = { version = "0.37", features = ["bundled-sqlcipher-vendored-openssl"] }
+tokio = { version = "1", features = ["macros", "rt"] }
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]

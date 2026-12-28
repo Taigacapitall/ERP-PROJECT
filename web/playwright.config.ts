@@ -7,7 +7,7 @@ import { defineConfig, devices } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
-  testIgnore: ["pwa/**", "design/**", "offline/**"], // E5 : voir playwright.pwa.config.ts ; J1 : playwright.j1.config.ts
+  testIgnore: ["pwa/**", "design/**", "offline/**", "desktop/**"], // E5 : voir playwright.pwa.config.ts ; J1 : playwright.j1.config.ts
   fullyParallel: false,
   workers: 1,
   retries: 0,

@@ -13,8 +13,9 @@ const proxy = { "/api": apiUrl, "/healthz": apiUrl, "/readyz": apiUrl };
 // Port du serveur de développement (5173 par défaut) ; les parcours de bout en bout en prennent un autre.
 const webPort = Number(process.env.VORPAL_WEB_PORT ?? "5173");
 
-export default defineConfig({
-  plugins: [react(), tailwindcss(), vorpalPwa()],
+export default defineConfig(({ mode }) => ({
+  // J4 : le bureau n'a pas de service worker et se construit à part.
+  plugins: [react(), tailwindcss(), ...(mode === "desktop" ? [] : [vorpalPwa()])],
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
@@ -24,7 +25,7 @@ export default defineConfig({
   server: { host: "127.0.0.1", port: webPort, strictPort: true, proxy },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, proxy },
   // E3 : Radix (menus, tiroir) fait passer le bundle au-dessus de 500 kB ; seuil relevé, à relire avec le découpage (E5).
-  build: { sourcemap: false, chunkSizeWarningLimit: 650 },
+  build: { sourcemap: false, chunkSizeWarningLimit: 650, outDir: mode === "desktop" ? "dist-desktop" : "dist" },
   test: {
     environment: "node",
     include: ["tests/**/*.test.{ts,tsx}"],
@@ -32,4 +33,4 @@ export default defineConfig({
     unstubGlobals: true,
     testTimeout: 15000,
   },
-});
+}));

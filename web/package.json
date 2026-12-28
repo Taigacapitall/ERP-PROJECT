@@ -11,6 +11,8 @@
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc -p tsconfig.app.json && tsc -p tsconfig.node.json && tsc -p packages/offline-core/tsconfig.json",
+    "build:desktop": "vite build --mode desktop",
+    "e2e:desktop": "playwright test -c playwright.desktop.config.ts",
     "e2e:j1": "playwright test -c playwright.j1.config.ts",
     "lint": "eslint . --max-warnings 0",
     "test": "vitest run",
