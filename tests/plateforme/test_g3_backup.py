@@ -9,7 +9,7 @@ import uuid
 import zipfile
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -264,7 +264,7 @@ def test_failure_leaves_no_file_and_is_reported(
     assert not files(world, "distant")
     assert not [p for p in files(world, "local") if failure != "offsite" or p.suffix == ".partial"]
     with Session(world.control) as db:
-        assert stale_companies(db, world.clock.now + timedelta(days=30))[0] == sorted(world.slugs)
+        assert stale_companies(db, datetime.now(UTC) + timedelta(days=30))[0] == sorted(world.slugs)
 
 
 def test_unmounted_offsite_fails_and_keeps_one_local_rescue_copy(world: World) -> None:

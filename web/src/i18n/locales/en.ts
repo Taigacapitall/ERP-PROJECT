@@ -8,6 +8,12 @@ export const en: Translation = {
   app: {
     title: "Vorpal Business Management",
   },
+  desktop: {
+    title: "Desktop application",
+    config: "Server address missing or refused (HTTPS required). Write it in the file below, then restart.",
+    keyring: "The system keyring is unavailable or the key is lost. No data was erased.",
+    database: "The local database cannot be read. No data was erased.",
+  },
   language: {
     label: "Language",
     fr: "Français",
