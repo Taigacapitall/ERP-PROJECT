@@ -619,6 +619,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dashboard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Tableau de bord de l'entreprise de la session
+         * @description Indicateurs de vente par devise, sans conversion. `etat` distingue des chiffres disponibles, un calcul en cours et une source absente. `ventes` vaut `null` sans le droit de consultation.
+         */
+        get: operations["get_dashboard_api_v1_dashboard_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/batches": {
         parameters: {
             query?: never;
@@ -1635,6 +1655,21 @@ export interface components {
             /** Next Cursor */
             next_cursor: string | null;
         };
+        /** AgingOut */
+        AgingOut: {
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "non_echu" | "1_30" | "31_60" | "61_90" | "plus_90";
+            /**
+             * Montant
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            montant: string;
+            /** Nombre */
+            nombre: number;
+        };
         /** AllocateIn */
         AllocateIn: {
             /** Allocated At */
@@ -2057,6 +2092,13 @@ export interface components {
             preferred_currency?: string | null;
             /** Rccm */
             rccm?: string | null;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Entreprise */
+            entreprise: string;
+            periode: components["schemas"]["PeriodOut"];
+            ventes: components["schemas"]["SalesOut"] | null;
         };
         /** DepositIn */
         DepositIn: {
@@ -3183,6 +3225,16 @@ export interface components {
              */
             currency: "USD" | "CDF";
         };
+        /** MonthOut */
+        MonthOut: {
+            /**
+             * Ca Net Ht
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            ca_net_ht: string;
+            /** Mois */
+            mois: string;
+        };
         /** NavigationItemOut */
         NavigationItemOut: {
             label: components["schemas"]["LabelsOut"];
@@ -3483,6 +3535,24 @@ export interface components {
             /** Label */
             label: string;
         };
+        /** PeriodOut */
+        PeriodOut: {
+            /**
+             * Au
+             * Format: date
+             */
+            au: string;
+            /**
+             * Code
+             * @enum {string}
+             */
+            code: "jour" | "semaine" | "mois" | "annee";
+            /**
+             * Du
+             * Format: date
+             */
+            du: string;
+        };
         /** PeriodsOut */
         PeriodsOut: {
             /**
@@ -3733,6 +3803,23 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** ReceivablesOut */
+        ReceivablesOut: {
+            /**
+             * Echu
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            echu: string;
+            /** Nombre */
+            nombre: number;
+            /**
+             * Total
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            total: string;
+            /** Tranches */
+            tranches: components["schemas"]["AgingOut"][];
+        };
         /** ReverseIn */
         ReverseIn: {
             /** On Date */
@@ -3765,6 +3852,76 @@ export interface components {
             id: string;
             /** Nom */
             nom: string;
+        };
+        /** SalesOut */
+        SalesOut: {
+            /** A Jour */
+            a_jour: boolean;
+            /** Devises */
+            devises: components["schemas"]["SalesTotalsOut"][];
+            /** En Erreur */
+            en_erreur: boolean;
+            /**
+             * Etat
+             * @enum {string}
+             */
+            etat: "disponible" | "en_calcul" | "non_disponible";
+            /** Incomplet */
+            incomplet: boolean;
+            /** Mis A Jour Le */
+            mis_a_jour_le: string | null;
+        };
+        /** SalesTotalsOut */
+        SalesTotalsOut: {
+            /**
+             * Avoirs Ht
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            avoirs_ht: string;
+            /**
+             * Avoirs Ttc
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            avoirs_ttc: string;
+            /**
+             * Ca Ht
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            ca_ht: string;
+            /**
+             * Ca Net Ht
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            ca_net_ht: string;
+            /**
+             * Ca Net Ttc
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            ca_net_ttc: string;
+            /**
+             * Ca Ttc
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            ca_ttc: string;
+            creances: components["schemas"]["ReceivablesOut"];
+            /**
+             * Devise
+             * @enum {string}
+             */
+            devise: "USD" | "CDF";
+            /**
+             * Encaissements
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            encaissements: string;
+            /** Mensuel */
+            mensuel: components["schemas"]["MonthOut"][];
+            /** Nombre Avoirs */
+            nombre_avoirs: number;
+            /** Nombre Factures */
+            nombre_factures: number;
+            /** Nombre Paiements */
+            nombre_paiements: number;
         };
         /** SessionOut */
         SessionOut: {
@@ -8047,6 +8204,91 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerStatementOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_dashboard_api_v1_dashboard_get: {
+        parameters: {
+            query?: {
+                period?: "jour" | "semaine" | "mois" | "annee";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
             /** @description Authentification requise ou identifiants invalides. */

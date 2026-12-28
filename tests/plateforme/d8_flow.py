@@ -32,7 +32,15 @@ from tests.plateforme.api_world import (
 from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
-from vorpal.plateforme.api.routes import approvals, company, imports, navigation, support, users
+from vorpal.plateforme.api.routes import (
+    approvals,
+    company,
+    dashboard,
+    imports,
+    navigation,
+    support,
+    users,
+)
 from vorpal.plateforme.api.routes.import_batches import router as import_batches_router
 from vorpal.plateforme.api.routes.import_templates import router as import_templates_router
 from vorpal.plateforme.audit.changes import install_change_tracking
@@ -56,6 +64,7 @@ def full_app(world: World) -> FastAPI:
         approvals.router, support.router,
         import_templates_router,
         import_batches_router,
+        dashboard.router,
     )
 
 
@@ -299,6 +308,7 @@ def drive_platform(owner: Recorder, roles: dict[str, str]) -> None:
     on = owner.post(f"/users/{uid}/reactivate", headers=_if_match(off), expect=200)
     owner.post(f"/users/{uid}/reset-password", headers=_if_match(on), expect=200)
     owner.get("/changes", expect=200)
+    owner.get("/dashboard", expect=200)
     drive_imports(owner)
     drive_import_templates(owner)
     drive_import_batches(owner)

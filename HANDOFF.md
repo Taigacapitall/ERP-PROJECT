@@ -764,3 +764,11 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Reste** : écran ; essai avec de vrais fichiers Excel.
 - **Statut** : à valider par `verify_h3.sh`, non commité. Détail : `RAPPORT_H3.md`.
 <!-- H3-END -->
+
+<!-- F3-BEGIN -->
+## F3 : API et widgets du tableau de bord (statut : à valider)
+
+- Route `GET /api/v1/dashboard` (`api/routes/dashboard.py`, `dashboard/summary.py`), écran : `web/src/features/dashboard/` sur l'Accueil. ADR-050, `RAPPORT_F3.md`.
+- Pour F4 : comparer la réponse de la route à `InvoiceQueryService` ; aucune mention « réconcilié » à l'écran avant cela.
+- [ ] `ventes-j1` « J1 nominal » (PDF vide) échoue sur la machine de développement, avec et sans F3 : à vérifier en CI.
+<!-- F3-END -->

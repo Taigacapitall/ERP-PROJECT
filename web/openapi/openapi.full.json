@@ -150,6 +150,39 @@
         "title": "AccountPage",
         "type": "object"
       },
+      "AgingOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "non_echu",
+              "1_30",
+              "31_60",
+              "61_90",
+              "plus_90"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "montant": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Montant",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "code",
+          "montant",
+          "nombre"
+        ],
+        "title": "AgingOut",
+        "type": "object"
+      },
       "AllocateIn": {
         "additionalProperties": false,
         "properties": {
@@ -1427,6 +1460,35 @@
           }
         },
         "title": "CustomerUpdate",
+        "type": "object"
+      },
+      "DashboardOut": {
+        "additionalProperties": false,
+        "properties": {
+          "entreprise": {
+            "title": "Entreprise",
+            "type": "string"
+          },
+          "periode": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "ventes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SalesOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "entreprise",
+          "periode",
+          "ventes"
+        ],
+        "title": "DashboardOut",
         "type": "object"
       },
       "DepositIn": {
@@ -4508,6 +4570,27 @@
         "title": "MoneyOut",
         "type": "object"
       },
+      "MonthOut": {
+        "additionalProperties": false,
+        "properties": {
+          "ca_net_ht": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Ca Net Ht",
+            "type": "string"
+          },
+          "mois": {
+            "title": "Mois",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mois",
+          "ca_net_ht"
+        ],
+        "title": "MonthOut",
+        "type": "object"
+      },
       "NavigationItemOut": {
         "properties": {
           "label": {
@@ -5387,6 +5470,40 @@
         "title": "PaymentTermsOut",
         "type": "object"
       },
+      "PeriodOut": {
+        "additionalProperties": false,
+        "properties": {
+          "au": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Au",
+            "type": "string"
+          },
+          "code": {
+            "enum": [
+              "jour",
+              "semaine",
+              "mois",
+              "annee"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "du": {
+            "format": "date",
+            "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+            "title": "Du",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "du",
+          "au"
+        ],
+        "title": "PeriodOut",
+        "type": "object"
+      },
       "PeriodsOut": {
         "additionalProperties": false,
         "properties": {
@@ -6042,6 +6159,42 @@
         "title": "ReasonIn",
         "type": "object"
       },
+      "ReceivablesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "echu": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Echu",
+            "type": "string"
+          },
+          "nombre": {
+            "title": "Nombre",
+            "type": "integer"
+          },
+          "total": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Total",
+            "type": "string"
+          },
+          "tranches": {
+            "items": {
+              "$ref": "#/components/schemas/AgingOut"
+            },
+            "title": "Tranches",
+            "type": "array"
+          }
+        },
+        "required": [
+          "total",
+          "echu",
+          "nombre",
+          "tranches"
+        ],
+        "title": "ReceivablesOut",
+        "type": "object"
+      },
       "ReverseIn": {
         "additionalProperties": false,
         "properties": {
@@ -6136,6 +6289,156 @@
           "assignable"
         ],
         "title": "RoleOut",
+        "type": "object"
+      },
+      "SalesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "a_jour": {
+            "title": "A Jour",
+            "type": "boolean"
+          },
+          "devises": {
+            "items": {
+              "$ref": "#/components/schemas/SalesTotalsOut"
+            },
+            "title": "Devises",
+            "type": "array"
+          },
+          "en_erreur": {
+            "title": "En Erreur",
+            "type": "boolean"
+          },
+          "etat": {
+            "enum": [
+              "disponible",
+              "en_calcul",
+              "non_disponible"
+            ],
+            "title": "Etat",
+            "type": "string"
+          },
+          "incomplet": {
+            "title": "Incomplet",
+            "type": "boolean"
+          },
+          "mis_a_jour_le": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Mis A Jour Le"
+          }
+        },
+        "required": [
+          "etat",
+          "mis_a_jour_le",
+          "a_jour",
+          "incomplet",
+          "en_erreur",
+          "devises"
+        ],
+        "title": "SalesOut",
+        "type": "object"
+      },
+      "SalesTotalsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "avoirs_ht": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Avoirs Ht",
+            "type": "string"
+          },
+          "avoirs_ttc": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Avoirs Ttc",
+            "type": "string"
+          },
+          "ca_ht": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Ca Ht",
+            "type": "string"
+          },
+          "ca_net_ht": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Ca Net Ht",
+            "type": "string"
+          },
+          "ca_net_ttc": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Ca Net Ttc",
+            "type": "string"
+          },
+          "ca_ttc": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Ca Ttc",
+            "type": "string"
+          },
+          "creances": {
+            "$ref": "#/components/schemas/ReceivablesOut"
+          },
+          "devise": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Devise",
+            "type": "string"
+          },
+          "encaissements": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Encaissements",
+            "type": "string"
+          },
+          "mensuel": {
+            "items": {
+              "$ref": "#/components/schemas/MonthOut"
+            },
+            "title": "Mensuel",
+            "type": "array"
+          },
+          "nombre_avoirs": {
+            "title": "Nombre Avoirs",
+            "type": "integer"
+          },
+          "nombre_factures": {
+            "title": "Nombre Factures",
+            "type": "integer"
+          },
+          "nombre_paiements": {
+            "title": "Nombre Paiements",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "devise",
+          "ca_ht",
+          "ca_ttc",
+          "avoirs_ht",
+          "avoirs_ttc",
+          "ca_net_ht",
+          "ca_net_ttc",
+          "encaissements",
+          "nombre_factures",
+          "nombre_avoirs",
+          "nombre_paiements",
+          "creances",
+          "mensuel"
+        ],
+        "title": "SalesTotalsOut",
         "type": "object"
       },
       "SessionOut": {
@@ -11855,6 +12158,116 @@
         "summary": "Customer Statement",
         "tags": [
           "Ventes"
+        ]
+      }
+    },
+    "/api/v1/dashboard": {
+      "get": {
+        "description": "Indicateurs de vente par devise, sans conversion. `etat` distingue des chiffres disponibles, un calcul en cours et une source absente. `ventes` vaut `null` sans le droit de consultation.",
+        "operationId": "get_dashboard_api_v1_dashboard_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "period",
+            "required": false,
+            "schema": {
+              "default": "mois",
+              "enum": [
+                "jour",
+                "semaine",
+                "mois",
+                "annee"
+              ],
+              "title": "Period",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DashboardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Authentification requise ou identifiants invalides."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Accès refusé (permission manquante, entreprise suspendue...)."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Ressource introuvable."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Trop de requêtes ou de tentatives (voir l'en-tête Retry-After)."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Erreur interne (le détail est dans les journaux, retrouvable par request_id)."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service temporairement indisponible."
+          }
+        },
+        "summary": "Tableau de bord de l'entreprise de la session",
+        "tags": [
+          "Tableau de bord"
         ]
       }
     },
