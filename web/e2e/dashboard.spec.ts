@@ -30,8 +30,11 @@ test("entreprise avec Ventes : état réel, aucune valeur fictive, clavier, acce
   await expect(year).toHaveAttribute("aria-pressed", "true");
 
   await page.setViewportSize({ width: 390, height: 844 });
-  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
-  expect(overflow).toBeLessThanOrEqual(0);
+  // La coquille passe au tiroir après un rendu React : mesurer avant donne la largeur de l'ancienne mise en page.
+  await expect(page.getByRole("navigation")).toHaveCount(0);
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(0);
 });
 
 test("entreprise sans Ventes : « non disponible », sans montant", async ({ page }) => {

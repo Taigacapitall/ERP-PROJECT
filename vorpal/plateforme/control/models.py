@@ -597,6 +597,25 @@ class ProjectionEtat(ControlBase):
     mesure_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
+class ReconciliationEtat(ControlBase):
+    """Dernier contrôle des agrégats d'une entreprise (F4) : des compteurs, jamais de donnée métier."""
+
+    __tablename__ = "reconciliations_etat"
+
+    entreprise_id: Mapped[str] = mapped_column(
+        String(36),
+        ForeignKey("entreprises.id", name="fk_reconciliations_etat_entreprise_id", ondelete="CASCADE"),
+        primary_key=True,
+    )
+    projecteur: Mapped[str] = mapped_column(String(64), primary_key=True)
+    statut: Mapped[str] = mapped_column(String(16), nullable=False)
+    ecarts: Mapped[int] = mapped_column(Integer, nullable=False)
+    empreinte: Mapped[str | None] = mapped_column(String(64), nullable=True)
+    tente_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    verifie_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    dernier_ecart_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class CodeSecours(ControlBase):
     """Code de secours à usage unique (B5) : seule l'empreinte SHA-256 est conservée."""
 
