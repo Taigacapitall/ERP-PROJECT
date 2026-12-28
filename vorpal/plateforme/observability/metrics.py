@@ -30,6 +30,7 @@ from vorpal.plateforme.backup.policy import stale_companies
 from vorpal.plateforme.backup.verification import failed_verifications
 from vorpal.plateforme.control.models import TACHE_STATUTS
 from vorpal.plateforme.dashboard.jobs import projection_summary
+from vorpal.plateforme.dashboard.reconcile import reconcile_summary
 from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.security.clock import utc_now
 
@@ -50,7 +51,7 @@ class _StateCollector(Collector):
 
     def collect(self) -> Iterator[Metric]:
         errors = GaugeMetricFamily("vorpal_scrape_errors", "Sources illisibles à cette collecte", labels=["source"])
-        for source, read in (("tenants", self._tenants), ("jobs", self._jobs), ("disk", self._disk), ("backup", self._backup), ("projection", self._projection)):
+        for source, read in (("tenants", self._tenants), ("jobs", self._jobs), ("disk", self._disk), ("backup", self._backup), ("projection", self._projection), ("reconcile", self._reconcile)):
             try:
                 metrics = list(read())
             except Exception as exc:
@@ -111,6 +112,20 @@ class _StateCollector(Collector):
             "vorpal_projection_oldest_measure_age_seconds", "Âge de la plus ancienne mesure de projection",
             value=found.oldest_measure_seconds,
         )
+
+    def _reconcile(self) -> Iterator[Metric]:  # F4 : aucune étiquette par entreprise
+        services = getattr(self._state, "services", None)
+        if services is None:
+            return
+        with Session(services.control_engine) as db:
+            found = reconcile_summary(db, utc_now())
+        for name, help_text, value in (
+            ("unresolved", "Entreprises avec un écart d'agrégats non corrigé", found.unresolved),
+            ("failing", "Entreprises dont la réconciliation échoue", found.failing),
+            ("recent_gap", "Entreprises avec un écart depuis 24 h", found.recent_gaps),
+            ("overdue", "Entreprises sans réconciliation aboutie depuis 36 h", found.overdue),
+        ):
+            yield GaugeMetricFamily(f"vorpal_reconcile_{name}_companies", help_text, value=value)
 
     def _disk(self) -> Iterator[Metric]:
         usage = shutil.disk_usage(self._disk_path)

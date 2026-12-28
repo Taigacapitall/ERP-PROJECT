@@ -26,6 +26,7 @@ from vorpal.plateforme.backup.jobs import backup_schedules, verification_schedul
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.dashboard.contract import default_projectors
 from vorpal.plateforme.dashboard.jobs import dashboard_schedules
+from vorpal.plateforme.dashboard.reconcile import reconcile_schedules
 from vorpal.plateforme.jobs.compose import JobsServices, build_services
 from vorpal.plateforme.jobs.handlers import default_schedules
 from vorpal.plateforme.jobs.worker import Worker
@@ -56,6 +57,7 @@ def _run(services: JobsServices, args: argparse.Namespace) -> int:
     if scheduler is not None:
         scheduler.sync(default_schedules(services.settings) + backup_schedules() + verification_schedules())
         scheduler.sync(dashboard_schedules(default_projectors()))  # F1
+        scheduler.sync(reconcile_schedules(default_projectors()))  # F4
     worker = Worker(
         control=services.control, queue=services.queue, registry=services.registry, tenants=services.tenants,
         settings=services.settings, scheduler=scheduler, stop=stop,

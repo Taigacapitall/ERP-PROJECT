@@ -153,6 +153,44 @@ class ProjectionRunner:
             self._remember_error(exc)
             raise
 
+    @contextmanager
+    def consistent_position(self) -> Iterator[tuple[Connection, int]]:
+        """F4 : (connexion, rejets) où agrégats et sources correspondent à la MÊME tête du journal.
+
+        Instantané unique (REPEATABLE READ) pris après le verrou des projecteurs ; les changements pas
+        encore projetés sont appliqués dans cette transaction, qui est TOUJOURS annulée."""
+        with self._engine.connect() as conn:
+            if self._engine.dialect.name == "sqlite":
+                conn.exec_driver_sql("BEGIN IMMEDIATE")
+            else:
+                conn.execute(text("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ"))
+                # LOCK TABLE ne fige pas l'instantané : il sera pris après l'attente du verrou.
+                conn.execute(text("LOCK TABLE plateforme_projecteurs IN EXCLUSIVE MODE"))
+            try:
+                state = self._lock(conn)
+                head, purges, horizon = self._head(conn)
+                if self._needs_rebuild(state, head, purges, horizon):
+                    raise ProjectionError("Projection à reconstruire avant toute comparaison.")
+                pending = conn.execute(
+                    select(ChangeRow.seq, ChangeRow.entity_type, ChangeRow.entity_id)
+                    .where(
+                        ChangeRow.seq > state.curseur,
+                        ChangeRow.seq <= head,
+                        ChangeRow.entity_type.in_(sorted(self._projector.entity_types)),
+                    )
+                    .order_by(ChangeRow.seq)
+                ).all()
+                for row in pending:
+                    self._check()
+                    ref = ChangeRef(f"d7:{row.seq}", row.seq, EntityKey(row.entity_type, row.entity_id))
+                    self._receive(conn, ref)
+                rejects = conn.execute(
+                    select(func.count()).select_from(Reject).where(Reject.projecteur == self._name)
+                ).scalar_one()
+                yield conn, int(rejects)
+            finally:
+                conn.rollback()
+
     def status(self) -> ProjectorStatus:
         with self._engine.connect() as conn:
             state = conn.execute(

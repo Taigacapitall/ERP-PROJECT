@@ -26,6 +26,7 @@ from vorpal.plateforme.backup.jobs import register_backup, register_verification
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.dashboard.contract import default_projectors
 from vorpal.plateforme.dashboard.jobs import register_dashboard
+from vorpal.plateforme.dashboard.reconcile import register_reconcile
 from vorpal.plateforme.jobs.context import HandlerRegistry, PermanentTaskError, TaskError
 from vorpal.plateforme.jobs.handlers import default_registry, default_schedules
 from vorpal.plateforme.jobs.queue import RetryPolicy, TaskQueue
@@ -94,6 +95,7 @@ def build_services(env: Mapping[str, str]) -> JobsServices:
     strategy = PostgresDedicatedStrategy(require_setting(env, ADMIN_URL_VARIABLE))
     registry = default_registry()
     register_dashboard(registry, default_projectors())  # F1
+    register_reconcile(registry, default_projectors())  # F4
     register_backup(registry, env, require_setting(env, ADMIN_URL_VARIABLE), box)  # G3
     register_verification(registry, env, require_setting(env, ADMIN_URL_VARIABLE), box)  # G4
     # Base de contrôle : thread principal + pulsation (+ 1 de débordement), jamais davantage.

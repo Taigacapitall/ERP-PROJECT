@@ -56,3 +56,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [047](ADR-047.md) | Conflits et historique hors ligne | brique J3 | proposé |
 | [050](ADR-050.md) | API et widgets du tableau de bord | brique F3 | proposé |
 | [052](ADR-052.md) | Validation et aperçu d'un import : zone d'attente, aucune écriture métier | brique H3 | proposé |
+| [051](ADR-051.md) | Réconciliation nocturne des agrégats : recalcul indépendant, correction, alerte | brique F4 | proposé |

@@ -772,3 +772,15 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - Pour F4 : comparer la réponse de la route à `InvoiceQueryService` ; aucune mention « réconcilié » à l'écran avant cela.
 - [ ] `ventes-j1` « J1 nominal » (PDF vide) échoue sur la machine de développement, avec et sans F3 : à vérifier en CI.
 <!-- F3-END -->
+
+<!-- F4-BEGIN -->
+## F4 — réconciliation des agrégats (ADR-051, à valider par Josh)
+
+- **Fait** : tâche nocturne `dashboard.reconcile` (04:00 UTC) : tout l'historique comparé à un recalcul
+  indépendant (`ventes/adapters/persistence/control_totals.py`), reconstruction, vérification, alerte.
+- **Déploiement** : migration de contrôle **0011** (`alembic upgrade head` habituel), puis redémarrer API et worker.
+  Jusqu'au premier contrôle, les entreprises de plus de 36 h sont signalées « sans contrôle ».
+- **Alertes** : `g5_status.py --watch` (ligne `reconciliation`) ; métriques `vorpal_reconcile_*`.
+- **Si la définition d'un indicateur change** (F2), changer aussi `control_totals.py`, sinon alerte.
+- Détail : `RAPPORT_F4.md`.
+<!-- F4-END -->
