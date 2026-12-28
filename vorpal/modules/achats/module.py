@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from vorpal.core.context import AppContext
 from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.achats.adapters.events import EventBusPurchasePublisher
+from vorpal.modules.achats.adapters.persistence.import_reader import SupplierImportReader
 from vorpal.modules.achats.adapters.persistence.migrations import apply_achats_migrations
 from vorpal.modules.achats.adapters.persistence.unit_of_work import SqlPurchaseUnitOfWork
 from vorpal.modules.achats.manifest import ACHATS_MANIFEST
@@ -39,6 +40,7 @@ class AchatsModule(BaseModule):
         self.goods_receipt_service: GoodsReceiptService | None = None
         self.landed_cost_service: LandedCostService | None = None
         self.supplier_invoice_import_service: SupplierInvoiceImportService | None = None
+        self.import_reader: SupplierImportReader | None = None  # H3 : aperçu d'un import
 
     def install(self, ctx: AppContext) -> None:
         self._settings = PurchaseSettings.from_json_file(self._settings_path)
@@ -107,8 +109,11 @@ class AchatsModule(BaseModule):
             clock=ctx.clock,
         )
 
+        self.import_reader = SupplierImportReader(factory)
+
     def stop(self) -> None:
         self.supplier_service = None
+        self.import_reader = None
         self.purchase_order_service = None
         self.goods_receipt_service = None
         self.landed_cost_service = None

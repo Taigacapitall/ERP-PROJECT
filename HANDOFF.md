@@ -751,12 +751,24 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] Reconstruction lente (101 s pour 10 000 factures sur la machine de test).
 - [ ] Écriture comptable CDF en échec sans taux de change (hors F2).
 <!-- F2-END -->
+<!-- H3-BEGIN -->
+## H3 — validation et aperçu d'un import (ADR-052, à valider par Josh)
+
+- **Fait** : zone d'attente par entreprise, validation, doublons, modes « ajouter seulement » / « mettre à jour »,
+  différences, rapport CSV, annulation, expiration, purge G2. Six routes sous `/api/v1/imports/batches`. Aucune
+  écriture métier, aucun écran.
+- **Déploiement** : version 4 du schéma `plateforme` dans les bases d'entreprise. Arrêter API et worker,
+  `python -m vorpal.plateforme.tenancy.migrator migrate-tenants --sauvegarde-confirmee`, puis redémarrer.
+  Sans cela, les entreprises existantes sont refusées.
+- **Pour H4** : contrat dans ADR-052 ; `donnees` de chaque ligne, empreinte à revérifier, droit de création.
+- **Reste** : écran ; essai avec de vrais fichiers Excel.
+- **Statut** : à valider par `verify_h3.sh`, non commité. Détail : `RAPPORT_H3.md`.
+<!-- H3-END -->
 
 <!-- F3-BEGIN -->
 ## F3 : API et widgets du tableau de bord (statut : à valider)
 
 - Route `GET /api/v1/dashboard` (`api/routes/dashboard.py`, `dashboard/summary.py`), écran : `web/src/features/dashboard/` sur l'Accueil. ADR-050, `RAPPORT_F3.md`.
 - Pour F4 : comparer la réponse de la route à `InvoiceQueryService` ; aucune mention « réconcilié » à l'écran avant cela.
-- [ ] Construite sur la branche F2 : fusionner F2 avant la pull request F3.
 - [ ] `ventes-j1` « J1 nominal » (PDF vide) échoue sur la machine de développement, avec et sans F3 : à vérifier en CI.
 <!-- F3-END -->
