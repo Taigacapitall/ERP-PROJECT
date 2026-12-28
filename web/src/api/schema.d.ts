@@ -619,6 +619,104 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/imports/batches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lister les imports en attente et récents
+         * @description 50 lots au plus, les plus récents d'abord, limités aux modèles que l'utilisateur peut voir.
+         */
+        get: operations["list_batches_route_api_v1_imports_batches_get"];
+        put?: never;
+        /**
+         * Préparer un import (aperçu, sans écriture métier)
+         * @description Lit la PREMIÈRE feuille d'un fichier et met ses lignes en zone d'attente pour 24 heures, avec pour chacune l'action prévue, les différences et les erreurs. `mode` : add_only (défaut) ou update. `choices` : objet JSON champ -> position de colonne, par exemple {"name":1}. Aucune donnée métier n'est écrite.
+         */
+        post: operations["create_batch_route_api_v1_imports_batches_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches/{batch_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Lire le résumé d'un lot d'import */
+        get: operations["get_batch_route_api_v1_imports_batches__batch_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches/{batch_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Annuler un lot d'import
+         * @description Efface les lignes en attente. Sans effet sur un lot déjà annulé.
+         */
+        post: operations["cancel_route_api_v1_imports_batches__batch_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches/{batch_id}/lines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lire les lignes d'un lot, par pages
+         * @description `after` : dernier numéro de ligne reçu ; `next_after` vaut null à la dernière page.
+         */
+        get: operations["lines_route_api_v1_imports_batches__batch_id__lines_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/imports/batches/{batch_id}/report.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Télécharger le rapport CSV d'un lot */
+        get: operations["report_route_api_v1_imports_batches__batch_id__report_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/imports/inspect": {
         parameters: {
             query?: never;
@@ -2284,12 +2382,98 @@ export interface components {
             /** Field */
             field: string;
         };
+        /** ImportBatchListOut */
+        ImportBatchListOut: {
+            /** Batches */
+            batches: components["schemas"]["ImportBatchOut"][];
+        };
+        /** ImportBatchOut */
+        ImportBatchOut: {
+            counts: components["schemas"]["ImportCountsOut"];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** File Fingerprint */
+            file_fingerprint: string;
+            /** File Warnings */
+            file_warnings: string[];
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "xlsx" | "xlsm" | "csv";
+            /** Id */
+            id: string;
+            /** Mapping */
+            mapping: components["schemas"]["ImportMappedColumnOut"][];
+            /**
+             * Mode
+             * @enum {string}
+             */
+            mode: "add_only" | "update";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "validating" | "ready" | "cancelled" | "expired";
+            /**
+             * Template
+             * @enum {string}
+             */
+            template: "customers" | "suppliers" | "articles";
+            /** Unmatched */
+            unmatched: components["schemas"]["ImportUnmatchedOut"][];
+        };
         /** ImportColumnOut */
         ImportColumnOut: {
             /** Header */
             header: string;
             /** Index */
             index: number;
+        };
+        /** ImportContactOut */
+        ImportContactOut: {
+            /** Email */
+            email: string | null;
+            /** Name */
+            name: string | null;
+            /** Phone */
+            phone: string | null;
+            /** Role */
+            role: string | null;
+        };
+        /** ImportCountsOut */
+        ImportCountsOut: {
+            /** Blank Lines */
+            blank_lines: number;
+            /** Create */
+            create: number;
+            /** Reject */
+            reject: number;
+            /** Skip */
+            skip: number;
+            /** Total */
+            total: number;
+            /** Update */
+            update: number;
+            /** With Warnings */
+            with_warnings: number;
+        };
+        /** ImportDifferenceOut */
+        ImportDifferenceOut: {
+            /** After */
+            after: string | null;
+            /** Before */
+            before: string | null;
+            /** Field */
+            field: string;
         };
         /** ImportFieldOut */
         ImportFieldOut: {
@@ -2317,6 +2501,48 @@ export interface components {
             en: string;
             /** Fr */
             fr: string;
+        };
+        /** ImportLineOut */
+        ImportLineOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "create" | "update" | "skip" | "reject";
+            /** Code */
+            code: string;
+            /** Contacts */
+            contacts: components["schemas"]["ImportContactOut"][];
+            /** Differences */
+            differences: components["schemas"]["ImportDifferenceOut"][];
+            /** Existing Id */
+            existing_id: string | null;
+            /** Line */
+            line: number;
+            /** Name */
+            name: string;
+            /** Problems */
+            problems: components["schemas"]["ImportProblemOut"][];
+            /** Values */
+            values: {
+                [key: string]: string;
+            };
+        };
+        /** ImportLinesOut */
+        ImportLinesOut: {
+            /** Items */
+            items: components["schemas"]["ImportLineOut"][];
+            /** Next After */
+            next_after: number | null;
+        };
+        /** ImportMappedColumnOut */
+        ImportMappedColumnOut: {
+            /** Column */
+            column: number;
+            /** Field */
+            field: string;
+            /** Header */
+            header: string;
         };
         /** ImportMappedFieldOut */
         ImportMappedFieldOut: {
@@ -2369,6 +2595,20 @@ export interface components {
             /** Unmatched */
             unmatched: components["schemas"]["ImportColumnOut"][];
         };
+        /** ImportProblemOut */
+        ImportProblemOut: {
+            /** Code */
+            code: string;
+            /** Field */
+            field: string | null;
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "error" | "warning";
+        };
         /** ImportSheetOut */
         ImportSheetOut: {
             /** Headers */
@@ -2395,6 +2635,13 @@ export interface components {
         ImportTemplatesOut: {
             /** Templates */
             templates: components["schemas"]["ImportTemplateOut"][];
+        };
+        /** ImportUnmatchedOut */
+        ImportUnmatchedOut: {
+            /** Header */
+            header: string;
+            /** Index */
+            index: number;
         };
         /** ImportWarningOut */
         ImportWarningOut: {
@@ -7822,6 +8069,610 @@ export interface operations {
             };
             /** @description Ressource introuvable. */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_batches_route_api_v1_imports_batches_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchListOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    create_batch_route_api_v1_imports_batches_post: {
+        parameters: {
+            query: {
+                template: string;
+                mode?: "add_only" | "update";
+                choices?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Envoi du fichier trop lent. */
+            408: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Fichier trop volumineux (10 Mo au plus). */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Type de fichier refusé. */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    get_batch_route_api_v1_imports_batches__batch_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancel_route_api_v1_imports_batches__batch_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportBatchOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Curseur expiré : repartir d'une synchronisation complète. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lines_route_api_v1_imports_batches__batch_id__lines_get: {
+        parameters: {
+            query?: {
+                after?: number;
+                limit?: number;
+                action?: ("create" | "update" | "skip" | "reject") | null;
+            };
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImportLinesOut"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Curseur expiré : repartir d'une synchronisation complète. */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    report_route_api_v1_imports_batches__batch_id__report_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                batch_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Rapport complet, séparateur « ; », UTF-8. */
+            200: {
+                headers: {
+                    /** @description attachment; filename="..." (nom assaini). */
+                    "Content-Disposition"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflit avec l'état de la ressource (règle métier, identifiant déjà utilisé, clé d'idempotence en cours). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Curseur expiré : repartir d'une synchronisation complète. */
+            410: {
                 headers: {
                     [name: string]: unknown;
                 };

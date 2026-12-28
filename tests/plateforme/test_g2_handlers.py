@@ -28,6 +28,7 @@ from vorpal.plateforme.jobs.context import (
 from vorpal.plateforme.jobs.handlers import (
     CHANGES_COMPACT,
     IDEMPOTENCY_PURGE,
+    IMPORTS_PURGE,
     TASKS_PURGE,
     default_registry,
     default_schedules,
@@ -211,9 +212,10 @@ def test_finished_task_purge_applies_the_retention_and_is_replayable(migrated: E
 # -- registre et planifications par défaut ---------------------------------------------------------------------
 def test_default_registry_and_schedules_match() -> None:
     registry = default_registry()
-    assert set(registry.types()) == {IDEMPOTENCY_PURGE, CHANGES_COMPACT, TASKS_PURGE}
+    assert set(registry.types()) == {IDEMPOTENCY_PURGE, CHANGES_COMPACT, TASKS_PURGE, IMPORTS_PURGE}
     definitions = default_schedules(JobsSettings())
     assert {d.type_tache for d in definitions} == set(registry.types())
     assert {d.nom: d.portee for d in definitions} == {
         IDEMPOTENCY_PURGE: "plateforme", CHANGES_COMPACT: "par_entreprise", TASKS_PURGE: "plateforme",
+        IMPORTS_PURGE: "par_entreprise",
     }

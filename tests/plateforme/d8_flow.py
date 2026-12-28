@@ -33,6 +33,7 @@ from tests.plateforme.conftest import GOOD_PASSWORD
 from tests.plateforme.d3_world import activate_sales
 from vorpal.plateforme.api.modules.ventes import router as ventes_router
 from vorpal.plateforme.api.routes import approvals, company, imports, navigation, support, users
+from vorpal.plateforme.api.routes.import_batches import router as import_batches_router
 from vorpal.plateforme.api.routes.import_templates import router as import_templates_router
 from vorpal.plateforme.audit.changes import install_change_tracking
 from vorpal.plateforme.control.models import Utilisateur
@@ -54,6 +55,7 @@ def full_app(world: World) -> FastAPI:
         world, ventes_router, users.router, company.router, navigation.router, imports.router,
         approvals.router, support.router,
         import_templates_router,
+        import_batches_router,
     )
 
 
@@ -299,6 +301,24 @@ def drive_platform(owner: Recorder, roles: dict[str, str]) -> None:
     owner.get("/changes", expect=200)
     drive_imports(owner)
     drive_import_templates(owner)
+    drive_import_batches(owner)
+
+
+def drive_import_batches(owner: Recorder) -> None:
+    """Zone d'attente (H3) : créer, lister, lire, rapporter, annuler. Aucune écriture métier."""
+    path = f"{BASE}/imports/batches"
+    response = owner.client.post(
+        path, params={"template": "customers"}, files={"file": ("essai.csv", b"Nom;Autre\nA;1\n;2\n")},
+        headers=csrf_headers(owner.csrf),
+    )
+    owner._sink.append(Exchange("POST", path, response))
+    assert response.status_code == 201, response.text
+    batch = response.json()["id"]
+    owner.get("/imports/batches", expect=200)
+    owner.get(f"/imports/batches/{batch}", expect=200)
+    owner.get(f"/imports/batches/{batch}/lines", expect=200)
+    owner.get(f"/imports/batches/{batch}/report.csv", expect=200)
+    owner.post(f"/imports/batches/{batch}/cancel", expect=200)
 
 
 def drive_import_templates(owner: Recorder) -> None:

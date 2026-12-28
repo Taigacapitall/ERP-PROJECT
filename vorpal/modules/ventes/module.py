@@ -13,6 +13,7 @@ from vorpal.core.contracts.events import INVOICE_CERTIFIED, INVOICE_REJECTED
 from vorpal.core.db import SchemaMigrationManager
 from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.ventes.adapters.events import EventBusSalesPublisher
+from vorpal.modules.ventes.adapters.persistence.import_reader import CustomerImportReader
 from vorpal.modules.ventes.adapters.persistence.migrations import MIGRATIONS
 from vorpal.modules.ventes.adapters.persistence.queries import (
     build_document_queries,
@@ -66,6 +67,8 @@ class VentesModule(BaseModule):
         self.doc_queries: DocumentQueries | None = None
         #: D5 : facade a types simples appelee par la couche HTTP de la Plateforme.
         self.api: SalesApi | None = None
+        #: H3 : lecture de l'existant pour l'aperçu d'un import.
+        self.import_reader: CustomerImportReader | None = None
         self.settings: SalesSettings | None = None
         self.result_handlers: CertificationResultHandlers | None = None
 
@@ -125,6 +128,7 @@ class VentesModule(BaseModule):
         )
         self.settings = settings
         self.result_handlers = handlers
+        self.import_reader = CustomerImportReader(factory, settings)
 
     def stop(self) -> None:
         self.invoice_service = None
@@ -138,6 +142,7 @@ class VentesModule(BaseModule):
         self.unpaid = None
         self.doc_queries = None
         self.api = None
+        self.import_reader = None
         self.settings = None
         self.result_handlers = None
         self.uow_factory = None

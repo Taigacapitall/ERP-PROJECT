@@ -54,3 +54,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [045](ADR-045.md) | Modèles d'import et correspondance des colonnes : déterministe, modifiable, sans écriture | brique H2 | proposé |
 | [046](ADR-046.md) | Comptabilité native exposée : routes, écrans, exports, clôture confirmée | brique I3 | proposé |
 | [047](ADR-047.md) | Conflits et historique hors ligne | brique J3 | proposé |
+| [052](ADR-052.md) | Validation et aperçu d'un import : zone d'attente, aucune écriture métier | brique H3 | proposé |

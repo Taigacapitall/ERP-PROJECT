@@ -24,6 +24,7 @@ from vorpal.core.db import SchemaMigrationManager
 from vorpal.plateforme.audit.changes import compact_changes
 from vorpal.plateforme.audit.schema import LATEST_TENANT_VERSION, MODULE_NAME
 from vorpal.plateforme.control.models import CleIdempotence
+from vorpal.plateforme.imports import staging as import_staging
 from vorpal.plateforme.jobs.context import HandlerRegistry, JobContext, TaskError
 from vorpal.plateforme.jobs.queue import TaskQueue
 from vorpal.plateforme.jobs.scheduler import Schedule, ScheduleDefinition
@@ -33,6 +34,7 @@ from vorpal.plateforme.settings import JobsSettings
 IDEMPOTENCY_PURGE = "idempotency.purge"
 CHANGES_COMPACT = "changes.compact"
 TASKS_PURGE = "jobs.purge"
+IMPORTS_PURGE = "imports.purge"
 
 
 def purge_idempotency_keys(ctx: JobContext) -> dict[str, int]:
@@ -93,11 +95,25 @@ def purge_finished_tasks(ctx: JobContext) -> dict[str, int]:
             return {"supprimees": total}
 
 
+def purge_import_batches(ctx: JobContext) -> dict[str, int]:
+    """H3 : expiration et effacement des lots d'import de l'entreprise de la tâche."""
+    with ctx.tenant_engine() as engine:
+        version = _schema_version(engine)
+        if version < LATEST_TENANT_VERSION:
+            raise TaskError(
+                f"Schéma Plateforme de l'entreprise en retard (v{version}, attendu v{LATEST_TENANT_VERSION}) : "
+                "exécuter la migration des entreprises puis relancer la tâche.",
+                code="tenant_schema_outdated",
+            )
+        return import_staging.purge(engine, as_utc(ctx.clock()))
+
+
 def default_registry() -> HandlerRegistry:
     registry = HandlerRegistry()
     registry.register(IDEMPOTENCY_PURGE, purge_idempotency_keys)
     registry.register(CHANGES_COMPACT, compact_company_changes)
     registry.register(TASKS_PURGE, purge_finished_tasks)
+    registry.register(IMPORTS_PURGE, purge_import_batches)
     return registry
 
 
@@ -106,4 +122,5 @@ def default_schedules(settings: JobsSettings) -> list[ScheduleDefinition]:
         ScheduleDefinition(IDEMPOTENCY_PURGE, IDEMPOTENCY_PURGE, "plateforme", Schedule(every=settings.idempotency_purge_every)),
         ScheduleDefinition(CHANGES_COMPACT, CHANGES_COMPACT, "par_entreprise", Schedule(daily_at=settings.compact_at)),
         ScheduleDefinition(TASKS_PURGE, TASKS_PURGE, "plateforme", Schedule(daily_at=settings.task_purge_at)),
+        ScheduleDefinition(IMPORTS_PURGE, IMPORTS_PURGE, "par_entreprise", Schedule(daily_at=settings.task_purge_at)),
     ]
