@@ -35,3 +35,8 @@ rapport_depot.txt
 web/e2e-report/
 web/test-results/
 web/e2e/.credentials.json
+
+# J4 : coque bureau
+web/dist-desktop/
+desktop/src-tauri/target/
+desktop/src-tauri/gen/

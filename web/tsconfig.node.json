@@ -10,6 +10,7 @@
     "src",
     "packages/offline-core/src",
     "playwright.j1.config.ts",
+    "playwright.desktop.config.ts",
     "tests",
     "e2e",
     "pwa",

@@ -7,6 +7,12 @@ export const fr = {
   app: {
     title: "Vorpal Business Management",
   },
+  desktop: {
+    title: "Application de bureau",
+    config: "Adresse du serveur absente ou refusée (HTTPS obligatoire). Écrivez-la dans le fichier ci-dessous puis redémarrez.",
+    keyring: "Le coffre du système est indisponible ou la clé est perdue. Aucune donnée n'a été effacée.",
+    database: "La base locale est illisible. Aucune donnée n'a été effacée.",
+  },
   language: {
     label: "Langue",
     fr: "Français",

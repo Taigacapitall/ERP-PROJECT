@@ -784,3 +784,11 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Si la définition d'un indicateur change** (F2), changer aussi `control_totals.py`, sinon alerte.
 - Détail : `RAPPORT_F4.md`.
 <!-- F4-END -->
+
+<!-- J4-BEGIN -->
+## J4 : coque bureau (statut : partielle, à valider)
+
+- Code : `desktop/`, `web/src/desktop/`. ADR-057, `RAPPORT_J4.md`, `desktop/README.md`.
+- [ ] `verify_j4.sh`. [ ] Workflow `desktop` : installeur Windows à essayer. [ ] Suite Playwright avec API réelle.
+- J5 : la base est dans `desktop/src-tauri/src/db.rs`. J6 : signature et mises à jour.
+<!-- J4-END -->
