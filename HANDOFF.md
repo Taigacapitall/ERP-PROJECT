@@ -784,3 +784,9 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Si la définition d'un indicateur change** (F2), changer aussi `control_totals.py`, sinon alerte.
 - Détail : `RAPPORT_F4.md`.
 <!-- F4-END -->
+<!-- J3b-BEGIN -->
+## J3b : conflits et historique, complément (statut : partiel, à valider)
+- `/synchronisation` : saisie à côté de l'état du serveur, correction sûre, libellés lisibles (ADR-047 amendé). Voir `RAPPORT_J3b.md`.
+- [ ] Définir J1b et ajouter son parcours hors ligne complet ; essai manuel avec conflit réel.
+- [ ] Décider : le serveur doit-il refuser un brouillon ou un paiement pour un client désactivé ?
+<!-- J3b-END -->

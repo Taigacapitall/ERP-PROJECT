@@ -1,6 +1,6 @@
 // Branche la file sur l'application : quand envoyer, au nom de qui, et l'avertissement à la déconnexion.
 import type { QueryClient } from "@tanstack/react-query";
-import { createWriteQueue, type AddResult, type NewOperation, type QueueOwner, type QueueStore, type QueueView } from "@vorpal/offline-core";
+import { createWriteQueue, type AddResult, type NewOperation, type ReviveResult, type QueueOwner, type QueueStore, type QueueView } from "@vorpal/offline-core";
 
 import type { ApiClient } from "@/api/client";
 import { SESSION_KEY, type SessionState } from "@/features/auth/session/state";
@@ -167,15 +167,17 @@ export function createQueueService(api: ApiClient, queryClient: QueryClient, sto
       return result;
     },
     flush: now,
-    async retry(entityId: string): Promise<void> {
-      await queue?.retry(entityId);
+    async retry(entityId: string): Promise<ReviveResult> {
+      const result = (await queue?.retry(entityId)) ?? "storage";
       await refresh(true);
       await flush();
+      return result;
     },
-    async correct(entityId: string, body: Readonly<Record<string, unknown>>): Promise<void> {
-      await queue?.correct(entityId, body, crypto.randomUUID());
+    async correct(entityId: string, body: Readonly<Record<string, unknown>>): Promise<ReviveResult | "forbidden"> {
+      const result = (await queue?.correct(entityId, body, crypto.randomUUID())) ?? "storage";
       await refresh(true);
       await flush();
+      return result;
     },
     async discard(entityId: string): Promise<void> {
       await queue?.discard(entityId);
