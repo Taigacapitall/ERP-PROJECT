@@ -751,3 +751,12 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] Reconstruction lente (101 s pour 10 000 factures sur la machine de test).
 - [ ] Écriture comptable CDF en échec sans taux de change (hors F2).
 <!-- F2-END -->
+
+<!-- F3-BEGIN -->
+## F3 : API et widgets du tableau de bord (statut : à valider)
+
+- Route `GET /api/v1/dashboard` (`api/routes/dashboard.py`, `dashboard/summary.py`), écran : `web/src/features/dashboard/` sur l'Accueil. ADR-050, `RAPPORT_F3.md`.
+- Pour F4 : comparer la réponse de la route à `InvoiceQueryService` ; aucune mention « réconcilié » à l'écran avant cela.
+- [ ] Construite sur la branche F2 : fusionner F2 avant la pull request F3.
+- [ ] `ventes-j1` « J1 nominal » (PDF vide) échoue sur la machine de développement, avec et sans F3 : à vérifier en CI.
+<!-- F3-END -->

@@ -70,6 +70,10 @@ export function createFakeApi() {
   const handlers = new Map<string, Handler>();
   // La coquille lit la navigation après la connexion : sans modules par défaut (chaque test peut la remplacer).
   handlers.set("GET /api/v1/navigation", () => json({ modules: [] }));
+  // F3 : l'accueil lit le tableau de bord ; sans droit sur les ventes par défaut (rien à afficher).
+  handlers.set("GET /api/v1/dashboard", () =>
+    json({ entreprise: "acme", periode: { code: "mois", du: "2026-12-01", au: "2026-12-27" }, ventes: null }),
+  );
   const calls: Call[] = [];
   return {
     calls,
