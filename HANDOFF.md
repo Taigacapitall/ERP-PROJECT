@@ -784,7 +784,6 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Si la définition d'un indicateur change** (F2), changer aussi `control_totals.py`, sinon alerte.
 - Détail : `RAPPORT_F4.md`.
 <!-- F4-END -->
-feature/j3b-conflits-complement
 <!-- J3b-BEGIN -->
 ## J3b : conflits et historique, complément (statut : partiel, à valider)
 - `/synchronisation` : saisie à côté de l'état du serveur, correction sûre, libellés lisibles (ADR-047 amendé). Voir `RAPPORT_J3b.md`.
@@ -799,7 +798,10 @@ feature/j3b-conflits-complement
 - [ ] `verify_j4.sh`. [ ] Workflow `desktop` : installeur Windows à essayer. [ ] Suite Playwright avec API réelle.
 - J5 : la base est dans `desktop/src-tauri/src/db.rs`. J6 : signature et mises à jour.
 <!-- J4-END -->
-feature/i4-statut-dgi
+
+<!-- H4-BEGIN -->
+## H4 : partie 1, moteur seul (voir RAPPORT_H4.md)
+<!-- H4-END -->
 
 <!-- I4-BEGIN -->
 ## I4 — Statut DGI en simulateur (29/12/2026, à valider par Josh)
