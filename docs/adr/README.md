@@ -58,6 +58,7 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [052](ADR-052.md) | Validation et aperçu d'un import : zone d'attente, aucune écriture métier | brique H3 | proposé |
 | [051](ADR-051.md) | Réconciliation nocturne des agrégats : recalcul indépendant, correction, alerte | brique F4 | proposé |
 | [057](ADR-057.md) | Coque bureau et base locale chiffrée | brique J4 | proposé |
+| [058](ADR-058.md) | Moteur de synchronisation : reprise, contrôle d’intégrité, conflits | brique J5 | proposé |
 | [053](ADR-053.md) | Exécution idempotente des imports | brique H4 | proposé |
 | [056](ADR-056.md) | Statut DGI exposé en simulateur | brique I4 | proposé |
 | [059](ADR-059.md) | Licence du bureau et mises à jour signées | brique J6 | proposé |

@@ -815,6 +815,7 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 
  main
  main
+HEAD
 
 <!-- J6-BEGIN -->
 ## J6 : licence et mises à jour du bureau (statut : partielle, à valider)
@@ -823,3 +824,11 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] `verify_j6.sh`. [ ] Créer les clés (`desktop/README.md`). [ ] Installeur Windows et mise à jour réelle.
 - J5 : appeler `licence::sync` avant et après la synchronisation.
 <!-- J6-END -->
+
+<!-- J5-BEGIN -->
+## J5 : moteur de synchronisation (statut : partielle, à valider)
+
+- Code : `web/packages/offline-core/src/{sync,cache,integrity}.ts`, `web/src/offline/service.ts`. ADR-058, `RAPPORT_J5.md`.
+- [ ] Stock par mouvements : attend I2. [ ] `verify_j5.sh`, PostgreSQL, Playwright, essai réel à deux postes.
+<!-- J5-END -->
+origin/main

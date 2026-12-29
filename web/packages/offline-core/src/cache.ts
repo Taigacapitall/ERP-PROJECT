@@ -21,6 +21,8 @@ export interface SyncChanges {
   readonly cursor: string | null;
   readonly caughtUp: boolean;
   readonly derivedStale: boolean;
+  /** J5 : une ligne inconnue a été ignorée pendant le parcours initial. */
+  readonly skipped?: boolean;
 }
 
 export interface CacheOptions {
@@ -166,8 +168,22 @@ export function createOfflineCache(store: LocalStore, options: CacheOptions = {}
           lists,
           cursor: changes.cursor,
           caughtUp: changes.caughtUp,
+          // Écrit avec le curseur : une coupure ne fait pas oublier la ligne ignorée (ADR-058).
+          refill: state.refill === true || changes.skipped === true,
           derivedStale: state.derivedStale || changes.derivedStale,
         };
+      });
+    },
+
+    /** J5 : remplace d'un bloc les listes relues sur le serveur (rattrapage, contrôle d'intégrité). */
+    applyRefill(epoch: string, lists: Partial<Record<ListName, readonly CachedRow[]>>): Promise<boolean> {
+      return mutateEpoch(epoch, (state) => {
+        const next = { ...state.lists };
+        for (const list of LISTS) {
+          const rows = lists[list];
+          if (rows !== undefined && next[list] !== undefined) next[list] = { rows: capped(list, rows), updatedAt: now() };
+        }
+        return { ...state, lists: next, refill: false, derivedStale: true };
       });
     },
 

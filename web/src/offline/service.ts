@@ -5,6 +5,7 @@ import {
   offlineAccess,
   rightsFingerprint,
   synchronize,
+  checkIntegrity,
   LISTS,
   type CacheState,
   type ListName,
@@ -102,6 +103,7 @@ export function createOfflineService(api: ApiClient, queryClient: QueryClient, o
   let expired = false;
   let lastSync = -Infinity;
   let syncing: Promise<void> | null = null;
+  let checkDue = false;
   const channel = cache === null || typeof BroadcastChannel === "undefined" ? null : new BroadcastChannel(CHANNEL);
   const pending = new Set<Promise<unknown>>();
 
@@ -131,7 +133,16 @@ export function createOfflineService(api: ApiClient, queryClient: QueryClient, o
     lastSync = now();
     // Chargé à la demande : ne pèse pas sur le démarrage.
     syncing = import("./source")
-      .then(({ createSyncSource }) => synchronize(cache, createSyncSource(api), owner))
+      .then(async ({ createSyncSource }) => {
+        const source = createSyncSource(api);
+        if (!checkDue) {
+          await synchronize(cache, source, owner);
+          return;
+        }
+        // Après une coupure : contrôle d'intégrité (ADR-058), à refaire tant qu'il échoue.
+        const { status } = await checkIntegrity(cache, source, owner);
+        checkDue = status === "failed";
+      })
       .catch(() => undefined)
       .then(() => {
       syncing = null;
@@ -170,6 +181,12 @@ export function createOfflineService(api: ApiClient, queryClient: QueryClient, o
   }
 
   if (cache !== null) {
+    if (typeof window !== "undefined") {
+      window.addEventListener("online", () => {
+        checkDue = true;
+        void sync(true);
+      });
+    }
     if (channel !== null) {
       channel.onmessage = () => {
         // Un autre onglet a effacé : ce qui n'est affiché que depuis le cache disparaît aussi.

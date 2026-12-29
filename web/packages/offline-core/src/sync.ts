@@ -43,6 +43,7 @@ async function applyPage(cache: OfflineCache, source: SyncSource, state: CacheSt
   const upserts: { list: ListName; row: CachedRow }[] = [];
   const removals: { list: ListName; id: string }[] = [];
   let derivedStale = false;
+  let skipped = false;
   for (const entry of last.values()) {
     const list = TRACKED[entry.entity_type];
     if (list === undefined) continue;
@@ -59,7 +60,12 @@ async function applyPage(cache: OfflineCache, source: SyncSource, state: CacheSt
     if (rows === undefined) continue;
     const known = rows.find((row) => row.id === entry.id);
     // Premier parcours : le flux rejoue tout l'existant ; on ne relit que ce qui est déjà en cache.
-    if (known === undefined ? !state.caughtUp : known.version >= entry.version) continue;
+    if (known === undefined && !state.caughtUp) {
+      // Peut être une création récente : la liste sera relue une fois le flux rattrapé.
+      skipped = true;
+      continue;
+    }
+    if (known !== undefined && known.version >= entry.version) continue;
     const row = await source.read(entry);
     if (row === null) remove();
     else upserts.push({ list, row });
@@ -70,6 +76,7 @@ async function applyPage(cache: OfflineCache, source: SyncSource, state: CacheSt
     cursor: page.next_cursor ?? state.cursor,
     caughtUp: state.caughtUp || !page.has_more,
     derivedStale,
+    skipped,
   });
 }
 
@@ -117,8 +124,15 @@ export async function synchronize(
       more = page.has_more;
       pages += 1;
     }
-    const after = await cache.read();
+    let after = await cache.read();
     if (!mine(after)) return "stopped";
+    if (!more && after.refill === true) {
+      const fresh: Partial<Record<ListName, readonly CachedRow[]>> = {};
+      for (const name of loadedLists(after)) fresh[name] = await source.fetchList(name);
+      if (!(await cache.applyRefill(after.epoch, fresh))) return "stopped";
+      after = await cache.read();
+      if (!mine(after)) return "stopped";
+    }
     if (after.derivedStale && !(await refreshDerived(cache, source, after))) return "stopped";
     return more ? "partial" : "done";
   } catch {
