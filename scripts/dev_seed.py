@@ -215,6 +215,14 @@ def reset_subscriptions(control: Engine, company_ids: dict[str, str], clock: Cal
             )
 
 
+def _activate_dgi(control: Engine, slug: str) -> None:
+    with Session(control) as db:
+        company = db.scalars(select(Entreprise).where(Entreprise.slug == slug)).one()
+        if "dgi" not in (company.modules_actifs or []):
+            company.modules_actifs = [*(company.modules_actifs or []), "dgi"]
+            db.commit()
+
+
 # -- comptes ----------------------------------------------------------------------------------------------
 def _role_id(db: Session, entreprise_id: str, code: str) -> str:
     role = db.scalar(select(Role).where(Role.entreprise_id == entreprise_id, Role.code == code))
@@ -320,6 +328,8 @@ def seed(
             admin_nom=owner.nom,
             modules=modules if company.modules is None else company.modules,
         )
+    if modules is None:
+        _activate_dgi(control, "acme")  # I4 : activation manuelle ; acme sert aux parcours du simulateur
     totp = TotpService(box, clock=clock)
     users: dict[str, Any] = {}
     now = clock()

@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session
 
 from tests.plateforme.conftest import FakeClock
 from tests.plateforme.tenancy_helpers import SqliteFileStrategy
+from tests.plateforme.test_runtime import catalog_with_factory_dgi
 from vorpal.core.errors import ConflictError, NotFoundError, ValidationError
 from vorpal.plateforme.audit.schema import LATEST_TENANT_VERSION
 from vorpal.plateforme.catalog import load_catalog
@@ -110,7 +111,7 @@ def test_provision_complete(
     assert result.admin_temporary_password
     assert result.admin_temporary_password not in repr(result)
     assert {"ventes", "achats", "stock", "comptabilite"} <= set(result.modules)
-    assert "dgi" not in result.modules  # constructeur à arguments : fabrique requise
+    assert "dgi" not in result.modules  # I4 : activation manuelle
     assert "comptabilite_odoo" not in result.modules  # archivé
 
     row = company(migrated, "acme")
@@ -454,7 +455,7 @@ def test_tenant_schema_is_applied_once(
 def test_module_needing_arguments_requires_a_factory(
     migrated: Engine, strategy: SqliteFileStrategy, box: SecretBox, hasher: PasswordService
 ) -> None:
-    prov = make(migrated, strategy, box, hasher)
+    prov = TenantProvisioner(migrated, strategy, box, hasher, catalog_with_factory_dgi())
     with pytest.raises(ProvisioningError) as caught:
         prov.provision_new("acme", "ACME", admin_email=ADMIN, admin_nom="Boss", modules=["dgi"])
     assert isinstance(caught.value.__cause__, ProvisioningError)
