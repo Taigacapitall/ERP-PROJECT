@@ -792,3 +792,7 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] `verify_j4.sh`. [ ] Workflow `desktop` : installeur Windows à essayer. [ ] Suite Playwright avec API réelle.
 - J5 : la base est dans `desktop/src-tauri/src/db.rs`. J6 : signature et mises à jour.
 <!-- J4-END -->
+
+<!-- H4-BEGIN -->
+## H4 : partie 1, moteur seul (voir RAPPORT_H4.md)
+<!-- H4-END -->
