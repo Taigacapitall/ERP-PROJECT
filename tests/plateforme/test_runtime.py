@@ -11,6 +11,7 @@ from __future__ import annotations
 import secrets
 import threading
 import time
+from dataclasses import replace
 from datetime import timedelta
 from pathlib import Path
 from typing import Any
@@ -126,6 +127,14 @@ def add_light_company(
         return company.id
 
 
+def catalog_with_factory_dgi() -> list[CatalogEntry]:
+    """Catalogue où ``dgi`` pointe la classe à client injecté (constructeur à arguments)."""
+    return [
+        replace(e, module_path="vorpal.modules.dgi.module", class_name="DgiModule") if e.name == "dgi" else e
+        for e in load_catalog()
+    ]
+
+
 def make_runtime(
     control: Engine,
     strategy: RecordingStrategy,
@@ -134,7 +143,8 @@ def make_runtime(
     **kwargs: Any,
 ) -> TenantRuntime:
     kwargs.setdefault("settings", RuntimeSettings(acquire_timeout=WAIT, close_wait=WAIT))
-    return TenantRuntime(control, strategy, box, load_catalog(), clock=clock, **kwargs)
+    entries = kwargs.pop("entries", None) or load_catalog()
+    return TenantRuntime(control, strategy, box, entries, clock=clock, **kwargs)
 
 
 def set_company(control: Engine, entreprise_id: str, **values: Any) -> None:
@@ -363,9 +373,9 @@ def test_module_problems_never_block_the_company(
         made.entreprise_id,
         modules_actifs=["ventes", "inconnu", "comptabilite_odoo", "dgi"],
     )
-    with make_runtime(migrated, strategy, box, clock) as runtime, runtime.acquire(
-        made.entreprise_id
-    ) as tenant:
+    with make_runtime(
+        migrated, strategy, box, clock, entries=catalog_with_factory_dgi()
+    ) as runtime, runtime.acquire(made.entreprise_id) as tenant:
         assert set(tenant.module_states) == {"ventes"}
         assert set(tenant.skipped) == {"inconnu", "comptabilite_odoo", "dgi"}
         assert tenant.skipped["comptabilite_odoo"] == "archivé"  # jamais importé

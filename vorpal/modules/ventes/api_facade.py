@@ -28,7 +28,7 @@ from importlib.util import find_spec
 from typing import Any
 
 from vorpal.core import Currency, Money, User
-from vorpal.core.errors import ExternalServiceError
+from vorpal.core.errors import ComplianceError, ExternalServiceError
 from vorpal.modules.ventes.api_summaries import InvoiceSummary, TaxGroupInfo, summarize
 from vorpal.modules.ventes.domain.customers import ContactPerson, Customer
 from vorpal.modules.ventes.domain.errors import (
@@ -474,6 +474,38 @@ class SalesApi:
     def invoice_view(self, actor: User, invoice_id: str, *, as_of: date | None) -> InvoiceView:
         self.get_versioned("invoices", invoice_id)
         return self._invoice_queries.get_invoice(actor, invoice_id, as_of=as_of)
+
+    # ------------------------------------------------------------------ port de lecture fiscale (I4)
+    def fiscal_source(self, actor: User, invoice_id: str) -> tuple[Any, bool]:
+        """Facture émise au format du noyau, et « annulée » (avoirs couvrant le total)."""
+        self._invoice_queries.ensure_can_view(actor)
+        self.get_versioned("invoices", invoice_id)  # 404 cohérent
+        with self._uow_factory() as uow:
+            return self._fiscal_view(uow, uow.invoices.get(invoice_id))
+
+    def fiscal_source_by_number(self, actor: User, number: str) -> tuple[Any, bool]:
+        self._invoice_queries.ensure_can_view(actor)
+        with self._uow_factory() as uow:
+            return self._fiscal_view(uow, uow.invoices.get_by_number(number))
+
+    def _fiscal_view(self, uow: Any, invoice: SalesInvoice | None) -> tuple[Any, bool]:
+        if invoice is None:
+            raise SalesNotFoundError("Facture introuvable.")
+        issued = invoice.status.value in ("VALIDATED", "CERTIFIED")
+        if not issued or invoice.invoice_type != "vente" or invoice.number is None:
+            raise ComplianceError("Seule une facture de vente émise peut être soumise.", code="dgi_invoice_not_issued")
+        customer = uow.customers.get(invoice.customer_id)
+        if customer is None:
+            raise SalesNotFoundError("Client introuvable.")
+        credited = sum(
+            (note.total_ttc.amount for note in uow.invoices.list_credit_notes_for_invoice(invoice.id)
+             if note.total_ttc is not None),
+            Decimal("0"),
+        )
+        dto = invoice.to_invoice_dto(
+            customer, self._settings.seller, decimals=self._settings.rounding.decimals_for(invoice.currency)
+        )
+        return dto, invoice.total_ttc is not None and abs(credited) >= invoice.total_ttc.amount
 
     # ------------------------------------------------------------------ résumés et taxes (E4a)
     def invoice_summaries(

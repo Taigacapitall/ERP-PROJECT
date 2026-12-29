@@ -59,3 +59,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [051](ADR-051.md) | Réconciliation nocturne des agrégats : recalcul indépendant, correction, alerte | brique F4 | proposé |
 | [057](ADR-057.md) | Coque bureau et base locale chiffrée | brique J4 | proposé |
 | [053](ADR-053.md) | Exécution idempotente des imports | brique H4 | proposé |
+| [056](ADR-056.md) | Statut DGI exposé en simulateur | brique I4 | proposé |

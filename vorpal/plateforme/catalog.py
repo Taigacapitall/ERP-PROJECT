@@ -32,7 +32,7 @@ _ID = re.compile(r"^[a-z][a-z0-9_]*$")
 _CLASS = re.compile(r"^[A-Za-z_][\w.]*:[A-Za-z_]\w*$")
 _PERMISSION = re.compile(r"^[a-z][a-z0-9_]*\.[a-z][a-z0-9_]*$")
 _ROUTE = re.compile(r"^/[a-z0-9_-]+(/[a-z0-9_-]+)*$")
-_ENTRY_KEYS = {"id", "label", "class", "maturity", "depends", "permissions", "navigation"}
+_ENTRY_KEYS = {"id", "label", "class", "maturity", "depends", "permissions", "manual_activation", "navigation"}
 _NAV_KEYS = {"route", "label"}
 
 
@@ -57,6 +57,7 @@ class CatalogEntry:
     depends: tuple[str, ...] = ()
     permissions: tuple[str, ...] = ()
     navigation: tuple[NavItem, ...] = ()
+    manual_activation: bool = False  # jamais activé par défaut à la création d'une entreprise
 
     @property
     def is_archived(self) -> bool:
@@ -104,6 +105,12 @@ def _string_list(raw: Any, where: str) -> list[str]:
     return list(raw)
 
 
+def _boolean(raw: Any, where: str) -> bool:
+    if not isinstance(raw, bool):
+        raise CatalogError(f"{where} : booléen attendu")
+    return raw
+
+
 def _parse_entry(raw: Any, index: int) -> CatalogEntry:
     if not isinstance(raw, dict):
         raise CatalogError(f"modules[{index}] : objet attendu")
@@ -141,6 +148,7 @@ def _parse_entry(raw: Any, index: int) -> CatalogEntry:
         depends=tuple(depends),
         permissions=tuple(permissions),
         navigation=navigation,
+        manual_activation=_boolean(raw.get("manual_activation", False), f"{where}.manual_activation"),
     )
 
 
