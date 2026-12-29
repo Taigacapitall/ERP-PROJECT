@@ -131,10 +131,13 @@ describe("synchronisation D7", () => {
     const cache = await opened();
     await cache.record(OWNER, "invoices", [row("a"), row("b")], false);
     await cache.record(OWNER, "unpaid", [row("b")], false);
-    const api = source([page([entry("invoice", "a"), entry("invoice", "b", "delete"), entry("invoice", "inconnue")], "k1")]);
+    const api = source([page([entry("invoice", "a"), entry("invoice", "b", "delete"), entry("invoice", "inconnue")], "k1")], {
+      // J5 : une ligne ignorée déclenche une relecture de la liste, sans relecture unitaire.
+      fetchList: () => Promise.resolve([row("a"), row("inconnue")]),
+    });
     expect(await synchronize(cache, api.value, OWNER)).toBe("done");
     expect(api.read).toEqual(["a"]);
-    expect(await ids(cache, "invoices")).toEqual(["a"]);
+    expect(await ids(cache, "invoices")).toEqual(["a", "inconnue"]);
     expect((await cache.read())?.cursor).toBe("k1");
   });
 

@@ -815,3 +815,9 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 
  main
  main
+<!-- J5-BEGIN -->
+## J5 : moteur de synchronisation (statut : partielle, à valider)
+
+- Code : `web/packages/offline-core/src/{sync,cache,integrity}.ts`, `web/src/offline/service.ts`. ADR-058, `RAPPORT_J5.md`.
+- [ ] Stock par mouvements : attend I2. [ ] `verify_j5.sh`, PostgreSQL, Playwright, essai réel à deux postes.
+<!-- J5-END -->

@@ -74,6 +74,8 @@ export interface CacheState {
   readonly caughtUp: boolean;
   /** Vrai tant que les données dérivées (impayés, soldes) doivent être relues. */
   readonly derivedStale: boolean;
+  /** J5 : des lignes ont été ignorées ; les listes chargées sont à relire une fois le flux rattrapé. */
+  readonly refill?: boolean;
 }
 
 export function rightsFingerprint(role: string | null, permissions: readonly string[]): string {
