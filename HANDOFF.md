@@ -784,6 +784,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - **Si la définition d'un indicateur change** (F2), changer aussi `control_totals.py`, sinon alerte.
 - Détail : `RAPPORT_F4.md`.
 <!-- F4-END -->
+feature/j3b-conflits-complement
+<!-- J3b-BEGIN -->
+## J3b : conflits et historique, complément (statut : partiel, à valider)
+- `/synchronisation` : saisie à côté de l'état du serveur, correction sûre, libellés lisibles (ADR-047 amendé). Voir `RAPPORT_J3b.md`.
+- [ ] Définir J1b et ajouter son parcours hors ligne complet ; essai manuel avec conflit réel.
+- [ ] Décider : le serveur doit-il refuser un brouillon ou un paiement pour un client désactivé ?
+<!-- J3b-END -->
 
 <!-- J4-BEGIN -->
 ## J4 : coque bureau (statut : partielle, à valider)
@@ -792,6 +799,7 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - [ ] `verify_j4.sh`. [ ] Workflow `desktop` : installeur Windows à essayer. [ ] Suite Playwright avec API réelle.
 - J5 : la base est dans `desktop/src-tauri/src/db.rs`. J6 : signature et mises à jour.
 <!-- J4-END -->
+feature/i4-statut-dgi
 
 <!-- I4-BEGIN -->
 ## I4 — Statut DGI en simulateur (29/12/2026, à valider par Josh)
@@ -802,3 +810,6 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - I4 se fusionne avant H4. Activation manuelle, entreprise par entreprise : `python scripts/i4_activer_dgi.py <slug>`, puis redémarrer l'API.
 - Reste : DGI réelle (I5), reprise automatique, correspondance des taxes A_VALIDER.
 <!-- I4-END -->
+
+ main
+ main

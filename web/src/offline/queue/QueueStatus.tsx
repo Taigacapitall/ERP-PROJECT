@@ -9,8 +9,8 @@ import { FormDialog } from "@/features/ventes/components/FormDialog";
 import { useSession } from "@/features/auth/session/context";
 import { formatDateTime } from "@/lib/format";
 
-import { Correction } from "./Correction";
-import { codeKey } from "./fields";
+import { codeMessage } from "./fields";
+import { Outcome, ReviewActions, type Asked } from "./ReviewActions";
 import { useQueueService, useQueueSnapshot } from "./context";
 
 const KINDS = { "customer.create": "customer", "payment.create": "payment", "invoice.draft": "invoice" } as const;
@@ -21,7 +21,7 @@ export function QueueStatus() {
   const service = useQueueService();
   const { operations, readable, sending, stopped, saved, leaving } = useQueueSnapshot();
   const [open, setOpen] = useState(false);
-  const [confirming, setConfirming] = useState<string | null>(null);
+  const [asked, setAsked] = useState<Asked | null>(null);
   if (service === null || session.status !== "authenticated") return null;
   const userId = session.me.utilisateur.id;
   const companyId = session.me.entreprise?.id;
@@ -29,10 +29,10 @@ export function QueueStatus() {
 
   const state = (item: Operation): string => {
     if (item.status === "review") {
-      const code = item.problem?.code ?? "";
-      return t(codeKey(code), { code });
+      return codeMessage(item.problem?.code ?? "", t);
     }
-    if (dependencyOf(item, operations) !== undefined) return t("queue.waitingCustomer");
+    const dependency = dependencyOf(item, operations);
+    if (dependency !== undefined) return t(dependency.status === "review" ? "queue.blocked" : "queue.waitingCustomer");
     return item.attempts > 0 ? t("queue.retrying", { total: item.attempts }) : t("queue.pending");
   };
 
@@ -75,6 +75,7 @@ export function QueueStatus() {
         >
           {stopped !== null && <p role="alert">{t(`queue.stopped.${stopped}`)}</p>}
           {mine.length === 0 && <p role="status">{t("queue.empty")}</p>}
+          <Outcome asked={asked} />
           <ul className="flex flex-col gap-3">
             {mine.map((item) => (
               <li key={item.entityId} className="flex flex-col gap-1 rounded-champ border border-filet p-3">
@@ -88,23 +89,7 @@ export function QueueStatus() {
                   {" · "}
                   {state(item)}
                 </p>
-                {item.status === "review" && <Correction operation={item} onSend={(body) => void service.correct(item.entityId, body)} />}
-                <div className="flex flex-wrap gap-2">
-                  {item.status === "review" && (
-                    <Button variant="contour" onClick={() => void service.retry(item.entityId)}>
-                      {t("queue.retry")}
-                    </Button>
-                  )}
-                  <Button
-                    variant="contour"
-                    onClick={() => {
-                      if (confirming !== item.entityId) setConfirming(item.entityId);
-                      else void service.discard(item.entityId);
-                    }}
-                  >
-                    {confirming === item.entityId ? t("queue.discardConfirm") : t("queue.discard")}
-                  </Button>
-                </div>
+                <ReviewActions operation={item} onAsked={setAsked} />
               </li>
             ))}
           </ul>
