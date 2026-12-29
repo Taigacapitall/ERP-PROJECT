@@ -502,7 +502,7 @@ class TenantProvisioner:
         wanted = [
             e.name
             for e in self._entries
-            if e.name in loaded and not e.is_archived and _instantiable(loaded[e.name])
+            if e.name in loaded and not e.is_archived and not e.manual_activation and _instantiable(loaded[e.name])
         ]
         changed = True
         while changed:

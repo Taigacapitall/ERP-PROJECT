@@ -27,6 +27,7 @@ from tests.plateforme import api_world
 from tests.plateforme.conftest import FakeClock
 from tests.plateforme.g2_helpers import make_queue
 from tests.plateforme.tenancy_helpers import SqliteFileStrategy
+from tests.plateforme.test_runtime import catalog_with_factory_dgi
 from vorpal.core.db import SchemaMigrationManager
 from vorpal.modules.ventes.adapters.persistence.migrations import (
     create_schema_v1,
@@ -313,8 +314,8 @@ def test_uninstallable_module_is_never_a_success(
     migrated: Engine, strategy: Strategy, box: SecretBox
 ) -> None:
     acme = provision(migrated, strategy, box, "acme")
-    set_company(migrated, acme, modules_actifs=["ventes", "dgi"])  # DGI exige une fabrique
-    [result] = make(migrated, strategy, box).migrate()
+    set_company(migrated, acme, modules_actifs=["ventes", "dgi"])  # DgiModule exige une fabrique
+    [result] = TenantMigrator(migrated, strategy, box, catalog_with_factory_dgi()).migrate()
     assert result.outcome == "echouee" and "non installable" in result.detail
     assert company(migrated, acme).maintenance is True
     by_module = {r.module: r.statut for r in rows(migrated, acme)}

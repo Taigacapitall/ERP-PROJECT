@@ -5,8 +5,10 @@ import { PATHS } from "@/features/auth/session/state";
 import { OfflineAware } from "@/offline/OfflineAware";
 import { VENTES_PATHS } from "@/features/ventes/paths";
 import { ACCOUNTING_PATHS } from "@/features/accounting/paths";
+import { DGI_PATHS } from "@/features/dgi/paths";
 
 import { deferred } from "./deferred";
+import { DgiScreen } from "./lazy-dgi";
 import { EntriesScreen, ReportsScreen, SetupScreen } from "./lazy-accounting";
 import { CustomersScreen, InvoicesScreen, PaymentsScreen, UnpaidScreen } from "./lazy-ventes";
 import { HomeScreen } from "./screens/HomeScreen";
@@ -35,6 +37,7 @@ export const SCREENS: readonly ScreenDef[] = [
   { path: ACCOUNTING_PATHS.entries, titleKey: "accounting.entries.title", element: deferred(EntriesScreen) },
   { path: ACCOUNTING_PATHS.reports, titleKey: "accounting.reports.title", element: deferred(ReportsScreen) },
   { path: ACCOUNTING_PATHS.setup, titleKey: "accounting.setup.title", element: deferred(SetupScreen) },
+  { path: DGI_PATHS.certification, titleKey: "dgi.certification.title", element: deferred(DgiScreen) },
 ];
 
 export const IMPLEMENTED_PATHS: ReadonlySet<string> = new Set(SCREENS.map((screen) => screen.path));

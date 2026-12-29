@@ -107,11 +107,11 @@ def test_archived_module_is_never_imported(monkeypatch: pytest.MonkeyPatch) -> N
     assert imported == []
 
 
-def test_default_catalog_only_exposes_ventes_and_accounting_navigation() -> None:
+def test_default_catalog_only_exposes_ventes_accounting_and_dgi_navigation() -> None:
     entries = load_catalog()
     everything = LoadResult(loaded=dict.fromkeys((e.name for e in entries), DummyModule))
     links = navigation(entries, everything, min_maturity="experimental")
-    assert {link.module for link in links} == {"ventes", "comptabilite"}
+    assert {link.module for link in links} == {"ventes", "comptabilite", "dgi"}
     assert [link.route for link in links][:2] == ["/ventes/clients", "/ventes/devis"]
 
 

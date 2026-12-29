@@ -53,11 +53,14 @@
     {
       "id": "dgi",
       "label": {"fr": "Conformité DGI", "en": "DGI compliance"},
-      "class": "vorpal.modules.dgi.module:DgiModule",
-      "maturity": "experimental",
+      "class": "vorpal.modules.dgi.simulator:DgiSimulatorModule",
+      "manual_activation": true,
+      "maturity": "beta",
       "depends": [],
       "permissions": ["dgi.view", "dgi.certify", "dgi.credit_note", "dgi.admin"],
-      "navigation": []
+      "navigation": [
+        {"route": "/dgi/certification", "label": {"fr": "Certification (simulateur)", "en": "Certification (simulator)"}}
+      ]
     },
     {
       "id": "comptabilite_odoo",

@@ -1,0 +1,41 @@
+export const enDgi = {
+  certification: { title: "DGI certification (simulator)" },
+  banner: "Simulator: nothing is sent to the DGI and no invoice is actually certified.",
+  invoice: "Issued invoice",
+  choose: "Choose…",
+  scenario: "Simulated scenario",
+  scenarios: { accept: "Accept", reject: "Reject", outage: "Device outage" },
+  submit: "Submit to simulator",
+  loading: "Loading…",
+  empty: "Nothing to show.",
+  groups: { queue: "Queue", rejected: "Rejections", certified: "Certified in simulation" },
+  number: "Number",
+  status: "Status",
+  attempts: "Attempts",
+  detail: "Detail",
+  action: "Action",
+  retry: "Retry",
+  retryOf: "Retry {{number}}",
+  statuses: {
+    pending: "Pending",
+    sent: "Sent to simulator",
+    retry: "To retry",
+    rejected: "Rejected",
+    certified: "Certified (SIMULATION)",
+  },
+  codes: {
+    validation_failed: "Mandatory field missing or inconsistent amounts (check the customer tax number).",
+    simulated_rejection: "Rejection requested by the simulation scenario.",
+    device_unavailable: "Fiscal device unavailable (simulation).",
+    invoice_cancelled: "Invoice cancelled while waiting.",
+    incomplete_stamp: "Incomplete device response.",
+    other: "Unlisted reason.",
+  },
+};
+
+export const enDgiErrors = {
+  dgi_invoice_not_issued: "Only an issued sales invoice can be submitted.",
+  dgi_invoice_cancelled: "Cancelled invoice: nothing to certify.",
+  dgi_not_transmittable: "Invoice cannot be sent: no tax mapping or inconsistent totals.",
+  dgi_entry_not_found: "No submission for this invoice.",
+};

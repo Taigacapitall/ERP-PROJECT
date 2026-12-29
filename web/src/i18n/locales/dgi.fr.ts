@@ -1,0 +1,41 @@
+export const frDgi = {
+  certification: { title: "Certification DGI (simulateur)" },
+  banner: "Simulateur : rien n'est envoyé à la DGI et aucune facture n'est réellement certifiée.",
+  invoice: "Facture émise",
+  choose: "Choisir…",
+  scenario: "Scénario simulé",
+  scenarios: { accept: "Acceptation", reject: "Rejet", outage: "Coupure du dispositif" },
+  submit: "Soumettre au simulateur",
+  loading: "Chargement…",
+  empty: "Rien à afficher.",
+  groups: { queue: "File d'attente", rejected: "Rejets", certified: "Certifiées en simulation" },
+  number: "Numéro",
+  status: "Statut",
+  attempts: "Tentatives",
+  detail: "Détail",
+  action: "Action",
+  retry: "Relancer",
+  retryOf: "Relancer {{number}}",
+  statuses: {
+    pending: "En attente",
+    sent: "Envoyée au simulateur",
+    retry: "À relancer",
+    rejected: "Rejetée",
+    certified: "Certifiée (SIMULATION)",
+  },
+  codes: {
+    validation_failed: "Mention obligatoire manquante ou montants incohérents (vérifiez le NIF du client).",
+    simulated_rejection: "Rejet demandé par le scénario de simulation.",
+    device_unavailable: "Dispositif fiscal indisponible (simulation).",
+    invoice_cancelled: "Facture annulée pendant l'attente.",
+    incomplete_stamp: "Réponse incomplète du dispositif.",
+    other: "Motif non répertorié.",
+  },
+};
+
+export const frDgiErrors = {
+  dgi_invoice_not_issued: "Seule une facture de vente émise peut être soumise.",
+  dgi_invoice_cancelled: "Facture annulée : rien à certifier.",
+  dgi_not_transmittable: "Facture non transmissible : aucune correspondance fiscale ou totaux incohérents.",
+  dgi_entry_not_found: "Aucune soumission pour cette facture.",
+};
