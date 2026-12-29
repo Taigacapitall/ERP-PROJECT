@@ -31,6 +31,8 @@ export interface Operation {
   readonly attempts: number;
   readonly nextAttemptAt: number;
   readonly problem: OperationProblem | null;
+  /** J3b : la saisie a été corrigée ; la présence de l'élément sur le serveur ne prouve plus rien. */
+  readonly corrected?: boolean;
 }
 
 export type NewOperation = Pick<Operation, "kind" | "entityId" | "idempotencyKey" | "owner" | "body" | "label" | "sent">;
@@ -63,7 +65,7 @@ export interface HistoryEntry {
   readonly label: string;
   readonly owner: QueueOwner;
   readonly at: number;
-  readonly event: "queued" | "sending" | "sent" | "refused" | "retried" | "discarded";
+  readonly event: "queued" | "sending" | "sent" | "refused" | "retried" | "corrected" | "discarded";
   readonly body?: Operation["body"];
   readonly code?: string;
 }
@@ -92,6 +94,8 @@ interface QueueState {
 }
 
 export type AddResult = "added" | "storage" | "format" | "forbidden";
+/** « stale » : l'opération n'est plus « à revoir » (autre onglet) ; rien n'a été écrit. */
+export type ReviveResult = "ok" | "stale" | "storage" | "format";
 
 const EMPTY: QueueState = { schema: QUEUE_SCHEMA, operations: [], lease: null };
 const LEASE_MS = 45_000;
@@ -197,6 +201,20 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
       return event === undefined ? next : log(next, found, now(), event, code);
     });
 
+  /** Remet en attente une opération « à revoir », et seulement elle. */
+  async function revive(entityId: string, change: (operation: Operation) => Operation, event: HistoryEntry["event"]): Promise<ReviveResult> {
+    const seen = { applied: false };
+    const written = await mutate((state) => {
+      const found = state.operations.find((item) => item.entityId === entityId && item.status === "review");
+      seen.applied = found !== undefined;
+      if (found === undefined) return state;
+      const next = change(found);
+      return log({ ...state, operations: state.operations.map((item) => (item === found ? next : item)) }, next, now(), event);
+    });
+    if (written !== "ok") return written;
+    return seen.applied ? "ok" : "stale";
+  }
+
   async function add(input: NewOperation): Promise<AddResult> {
     if (!OPERATION_KINDS.includes(input.kind) || FORBIDDEN_KEYS.some((key) => key in input.body)) return "forbidden";
     const operation: Operation = { ...input, createdAt: now(), status: "pending", attempts: 0, nextAttemptAt: 0, problem: null };
@@ -253,7 +271,11 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
       if (result.type === "pause") return stop(result.reason);
       if (result.type === "done") {
         sent += 1;
-        if ((await patch(operation.entityId, () => null, "sent")) !== "ok") return stop("storage");
+        // Journalisé même si un autre onglet l'a abandonnée pendant l'envoi : le serveur l'a reçue.
+        const written = await mutate((state) =>
+          log({ ...state, operations: state.operations.filter((item) => item.entityId !== operation.entityId) }, operation, now(), "sent"),
+        );
+        if (written !== "ok") return stop("storage");
       } else if (result.type === "refused") {
         const { problem } = result;
         await patch(operation.entityId, (item) => ({ ...item, status: "review", problem }), "refused", problem.code);
@@ -294,17 +316,16 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
         operations: state.operations.map((item) => (item.problem?.status === 429 ? item : { ...item, nextAttemptAt: 0 })),
       })),
     retry: (entityId: string) =>
-      patch(entityId, (item) => ({ ...item, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null }), "retried"),
+      revive(entityId, (item) => ({ ...item, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null }), "retried"),
     /** C-4 : saisie corrigée d'une opération « à revoir », avec une nouvelle clé. */
-    correct: (entityId: string, body: Operation["body"], idempotencyKey: string) =>
-      patch(
-        entityId,
-        (item) =>
-          item.status !== "review" || FORBIDDEN_KEYS.some((key) => key in body)
-            ? item
-            : { ...item, body, idempotencyKey, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null },
-        "retried",
-      ),
+    correct: (entityId: string, body: Operation["body"], idempotencyKey: string): Promise<ReviveResult | "forbidden"> =>
+      FORBIDDEN_KEYS.some((key) => key in body)
+        ? Promise.resolve("forbidden")
+        : revive(
+            entityId,
+            (item) => ({ ...item, body, idempotencyKey, corrected: true, status: "pending", attempts: 0, nextAttemptAt: 0, problem: null }),
+            "corrected",
+          ),
     /** Suppression demandée par la personne ; les opérations qui en dépendaient passent « à revoir ». */
     discard: (entityId: string) =>
       mutate((state) => {

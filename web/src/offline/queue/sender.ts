@@ -80,13 +80,17 @@ function bounded<T>(task: Promise<T>): Promise<T> {
 export function createSender(api: ApiClient, stillValid: () => boolean) {
   const attempt = async (operation: Operation): Promise<SendResult> => {
     if (!stillValid()) return { type: "pause", reason: "auth" };
-    if (operation.sent && (await exists(api, operation))) return { type: "done" };
+    // J3b-2 : après une correction, on envoie toujours (le rejeu de la même clé rend la réponse d'origine).
+    if (!operation.corrected && operation.sent && (await exists(api, operation))) return { type: "done" };
     if (!stillValid()) return { type: "pause", reason: "auth" };
     const result = await post(api, operation);
     if (result.ok) return { type: "done" };
     const outcome = classify(result.problem);
     // Après 24 h la clé a expiré : un paiement déjà reçu peut être refusé pour un motif métier. On vérifie.
-    if (outcome.type === "refused" && (await exists(api, operation))) return { type: "done" };
+    if (outcome.type === "refused" && (await exists(api, operation))) {
+      // Trouver l'élément ne prouve pas que LA CORRECTION a été appliquée : la personne doit comparer.
+      return operation.corrected ? { type: "refused", problem: { status: outcome.problem.status, code: "already_on_server" } } : { type: "done" };
+    }
     return outcome;
   };
   return async (operation: Operation): Promise<SendResult> => {
