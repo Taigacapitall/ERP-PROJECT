@@ -36,6 +36,7 @@ jobs:
           npx --yes @tauri-apps/cli@2.13.1 build "${extra[@]}" -- --locked
         env:
           VORPAL_SERVER_URL: ${{ inputs.server_url }}
+          OPENSSL_SRC_PERL: C:/Strawberry/perl/bin/perl.exe
           VORPAL_LICENCE_PUBLIC_KEY: ${{ vars.VORPAL_LICENCE_PUBLIC_KEY }}
           VORPAL_UPDATE_PUBLIC_KEY: ${{ vars.VORPAL_UPDATE_PUBLIC_KEY }}
           VORPAL_UPDATE_URL: ${{ vars.VORPAL_UPDATE_URL }}
