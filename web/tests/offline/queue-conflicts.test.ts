@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { createApiClient } from "@/api/client";
 import { codeMessage, fields, ownedBy, withField } from "@/offline/queue/fields";
 import { createSender } from "@/offline/queue/sender";
-import { readServerState } from "@/offline/queue/serverState";
+import { readServerState } from "@/offline/queue/readServerState";
 
 import { createFakeApi, json, problem } from "../auth/fake-api";
 

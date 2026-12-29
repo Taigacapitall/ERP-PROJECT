@@ -8,7 +8,7 @@ import { formatDate, formatMoney } from "@/lib/format";
 
 import { useOfflineMode } from "../context";
 
-import { readServerState, type Value } from "./serverState";
+import { readServerState, type Value } from "./readServerState";
 
 export function ServerState({ operation }: { readonly operation: Operation }) {
   const { t, i18n } = useTranslation();
