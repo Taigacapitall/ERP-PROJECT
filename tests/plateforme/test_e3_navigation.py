@@ -93,7 +93,7 @@ def ventes(body: Mapping[str, Any]) -> dict[str, Any]:
 
 # -- contrat de la réponse --------------------------------------------------------------------------------
 def test_admin_with_ventes_gets_the_six_entries_with_both_languages(world: World) -> None:
-    activate(world, acme=["ventes", "stock"], beta=["stock"])
+    activate(world, acme=["ventes", "achats"], beta=["achats"])
     response = fetch(build_app(world), ADMIN_A)
     assert response.status_code == 200, response.text
     body = response.json()
@@ -152,7 +152,7 @@ def test_the_role_file_matches_the_documented_expectations() -> None:
 def test_ventes_is_shown_exactly_to_the_roles_that_hold_ventes_view(
     world: World, code: str
 ) -> None:
-    activate(world, acme=["ventes", "stock"], beta=[])
+    activate(world, acme=["ventes", "achats"], beta=[])
     email = f"{code}@role.exemple.cd"
     with Session(world.control) as db:
         role = db.scalars(select(Role).where(Role.entreprise_id.is_(None), Role.code == code)).one()
@@ -167,7 +167,7 @@ def test_ventes_is_shown_exactly_to_the_roles_that_hold_ventes_view(
 
 
 def test_a_role_without_any_permission_sees_an_empty_navigation(world: World) -> None:
-    activate(world, acme=["ventes", "stock"], beta=[])
+    activate(world, acme=["ventes", "achats"], beta=[])
     response = fetch(build_app(world), NOBODY_A)
     assert response.status_code == 200
     assert response.json()["modules"] == []
@@ -181,12 +181,12 @@ def test_the_reader_sees_ventes_whatever_the_create_right(world: World) -> None:
 
 # -- activation par entreprise, isolation ----------------------------------------------------------------------
 def test_a_module_not_activated_for_the_company_has_no_entry(world: World) -> None:
-    activate(world, acme=["stock"], beta=["stock"])
+    activate(world, acme=["achats"], beta=["achats"])
     assert fetch(build_app(world), ADMIN_A).json() == {"entreprise": "acme", "modules": []}
 
 
 def test_two_companies_with_different_modules_get_different_results(world: World) -> None:
-    activate(world, acme=["ventes", "stock"], beta=["stock"])
+    activate(world, acme=["ventes", "achats"], beta=["achats"])
     app = build_app(world)
     assert ids(fetch(app, ADMIN_A).json()) == ["ventes"]
     assert fetch(app, ADMIN_B).json() == {"entreprise": "beta", "modules": []}
@@ -194,7 +194,7 @@ def test_two_companies_with_different_modules_get_different_results(world: World
 
 def test_the_same_user_gets_the_navigation_of_the_company_of_the_session(world: World) -> None:
     """Multi-entreprises : lecteur d'acme (avec Ventes), administrateur de beta (sans Ventes)."""
-    activate(world, acme=["ventes", "stock"], beta=["stock"])
+    activate(world, acme=["ventes", "achats"], beta=["achats"])
     app = build_app(world)
     client = new_client(app)
     csrf = login_ok(client, MULTI, entreprise="acme")
@@ -244,7 +244,7 @@ def test_a_module_that_failed_to_start_has_no_entry(
 
         return default_module_factory(entry, type("VentesEnPanne", (cls,), {"install": install}))
 
-    activate(world, acme=["ventes", "stock"], beta=[])
+    activate(world, acme=["ventes", "achats"], beta=[])
     runtime = make_runtime(world.control, strategy, box, world.clock, module_factory=failing)
     try:
         services = dataclasses.replace(world.services, runtime=runtime)
@@ -389,8 +389,8 @@ def test_maturity_and_archiving_are_still_decided_by_the_catalog() -> None:
 
 
 def test_a_module_without_navigation_entries_does_not_appear() -> None:
-    entries = [entry("stock", permissions=("stock.view",))]
-    assert run(entries, ["stock"], {"stock.view"}) == []
+    entries = [entry("achats", permissions=("stock.view",))]
+    assert run(entries, ["achats"], {"stock.view"}) == []
 
 
 def test_services_without_entries_give_an_empty_navigation_fail_closed(world: World) -> None:

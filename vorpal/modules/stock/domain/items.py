@@ -62,7 +62,7 @@ class StockItem:
 
     def ensure_active(self) -> None:
         if not self.is_active:
-            raise StockConflictError(f"L'article '{self.code}' est desactive.")
+            raise StockConflictError(f"L'article '{self.code}' est desactive.", code="stock_inactive")
 
     def update_details(
         self,

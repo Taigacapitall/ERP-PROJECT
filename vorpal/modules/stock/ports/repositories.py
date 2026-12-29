@@ -27,6 +27,14 @@ class StockItemRepository(ABC):
     def list_all(self) -> list[StockItem]:
         """Liste tous les articles."""
 
+    def get_shared(self, code: str) -> StockItem | None:
+        """Lecture avec verrou partagé : la fiche ne peut pas être désactivée avant le commit."""
+        return self.get(code)
+
+    def get_for_update(self, code: str) -> StockItem | None:
+        """Lecture avec verrou exclusif : avant de modifier la fiche."""
+        return self.get(code)
+
 
 class WarehouseRepository(ABC):
     """Port de persistance des entrepots."""
@@ -42,6 +50,14 @@ class WarehouseRepository(ABC):
     @abstractmethod
     def list_all(self) -> list[Warehouse]:
         """Liste tous les entrepots."""
+
+    def get_shared(self, code: str) -> Warehouse | None:
+        """Lecture avec verrou partagé : la fiche ne peut pas être désactivée avant le commit."""
+        return self.get(code)
+
+    def get_for_update(self, code: str) -> Warehouse | None:
+        """Lecture avec verrou exclusif : avant de modifier la fiche."""
+        return self.get(code)
 
 
 class StockLevelRepository(ABC):
@@ -120,6 +136,10 @@ class InventoryRepository(ABC):
     @abstractmethod
     def list_all(self) -> list[InventoryCount]:
         """Liste toutes les fiches."""
+
+    def get_for_update(self, count_id: str) -> InventoryCount | None:
+        """Lecture avec verrou exclusif : saisie, validation et annulation s'excluent."""
+        return self.get(count_id)
 
 
 class StockNumberSequence(ABC):

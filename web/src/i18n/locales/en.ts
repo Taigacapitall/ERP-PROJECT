@@ -1,5 +1,6 @@
 import { enAccounting, enAccountingErrors } from "./accounting.en";
 import { enDgi, enDgiErrors } from "./dgi.en";
+import { enStock, enStockErrors } from "./stock.en";
 import { enVentes, enVentesErrors } from "./ventes.en";
 import { enOffline } from "./ventes.offline.en";
 import { enQueue } from "./ventes.queue.en";
@@ -228,6 +229,7 @@ export const en: Translation = {
       ...enVentesErrors,
       ...enAccountingErrors,
       ...enDgiErrors,
+      ...enStockErrors,
       cache_closed: "The server is restarting. Try again shortly.",
       cache_saturated: "The server is very busy. Try again shortly.",
       company_not_provisionable: "This company cannot be opened right now.",
@@ -318,6 +320,7 @@ export const en: Translation = {
   ventes: enVentes,
   accounting: enAccounting,
   dgi: enDgi,
+  stock: enStock,
   dashboard: {
     refresh: "Refresh",
     sales: "Sales dashboard",

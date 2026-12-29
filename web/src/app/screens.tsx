@@ -6,10 +6,12 @@ import { OfflineAware } from "@/offline/OfflineAware";
 import { VENTES_PATHS } from "@/features/ventes/paths";
 import { ACCOUNTING_PATHS } from "@/features/accounting/paths";
 import { DGI_PATHS } from "@/features/dgi/paths";
+import { STOCK_PATHS } from "@/features/stock/paths";
 
 import { deferred } from "./deferred";
 import { DgiScreen } from "./lazy-dgi";
 import { EntriesScreen, ReportsScreen, SetupScreen } from "./lazy-accounting";
+import { AlertsScreen, CountsScreen, ItemsScreen, MovementsScreen } from "./lazy-stock";
 import { CustomersScreen, InvoicesScreen, PaymentsScreen, UnpaidScreen } from "./lazy-ventes";
 import { HomeScreen } from "./screens/HomeScreen";
 
@@ -34,6 +36,10 @@ export const SCREENS: readonly ScreenDef[] = [
   { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: <OfflineAware name="payments">{deferred(PaymentsScreen)}</OfflineAware> },
   { path: VENTES_PATHS.invoices, titleKey: "ventes.invoices.title", element: <OfflineAware name="invoices">{deferred(InvoicesScreen)}</OfflineAware> },
   { path: VENTES_PATHS.unpaid, titleKey: "ventes.unpaid.title", element: <OfflineAware name="unpaid">{deferred(UnpaidScreen)}</OfflineAware> },
+  { path: STOCK_PATHS.items, titleKey: "stock.items.title", element: deferred(ItemsScreen) },
+  { path: STOCK_PATHS.movements, titleKey: "stock.movements.title", element: deferred(MovementsScreen) },
+  { path: STOCK_PATHS.counts, titleKey: "stock.counts.title", element: deferred(CountsScreen) },
+  { path: STOCK_PATHS.alerts, titleKey: "stock.alerts.title", element: deferred(AlertsScreen) },
   { path: ACCOUNTING_PATHS.entries, titleKey: "accounting.entries.title", element: deferred(EntriesScreen) },
   { path: ACCOUNTING_PATHS.reports, titleKey: "accounting.reports.title", element: deferred(ReportsScreen) },
   { path: ACCOUNTING_PATHS.setup, titleKey: "accounting.setup.title", element: deferred(SetupScreen) },
