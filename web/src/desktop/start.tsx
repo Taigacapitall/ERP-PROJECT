@@ -6,6 +6,8 @@ import { App } from "@/app/App";
 import { createServices } from "@/app/services";
 import { createI18n } from "@/i18n";
 
+import { LICENCE_CHANGED } from "./events";
+import { LicenceBar } from "./LicenceBar";
 import { createDesktopCache, createDesktopFetch, createDesktopQueue, type DesktopStatus, type Invoke } from "./bridge";
 
 declare global {
@@ -32,12 +34,18 @@ export async function startDesktop(root: Root): Promise<void> {
     return;
   }
   const services = createServices({
-    fetch: createDesktopFetch(invoke),
+    fetch: async (request) => {
+      const response = await createDesktopFetch(invoke)(request);
+      // Connexion, changement d'entreprise ou refus : la licence a pu changer côté Rust.
+      if (request.method !== "GET") window.dispatchEvent(new Event(LICENCE_CHANGED));
+      return response;
+    },
     localStore: createDesktopCache(invoke),
     queueStore: createDesktopQueue(invoke),
   });
   root.render(
     <StrictMode>
+      <LicenceBar invoke={invoke} i18n={services.i18n} />
       <App {...services} />
     </StrictMode>,
   );

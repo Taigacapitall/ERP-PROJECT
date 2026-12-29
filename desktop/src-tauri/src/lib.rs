@@ -2,9 +2,16 @@
 
 pub mod api;
 pub mod db;
+pub mod licence;
+pub mod update;
 pub mod secret;
 
-use std::{fs, path::Path, sync::Mutex};
+use std::{
+    fs,
+    path::Path,
+    sync::Mutex,
+    time::{SystemTime, UNIX_EPOCH},
+};
 
 use serde::Serialize;
 use tauri::{webview::DownloadEvent, Manager, State, WebviewUrl, WebviewWindowBuilder};
@@ -17,6 +24,25 @@ struct Ready {
     db: Mutex<db::Db>,
     server: Url,
     client: reqwest::Client,
+}
+
+/// Clé publique des licences, fixée à la compilation (jamais dans le dépôt).
+fn licence_key() -> Option<ed25519_dalek::VerifyingKey> {
+    licence::public_key(option_env!("VORPAL_LICENCE_PUBLIC_KEY"))
+}
+
+fn now() -> i64 {
+    SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |elapsed| elapsed.as_secs() as i64)
+}
+
+impl Ready {
+    fn licence(&self) -> Result<licence::Status, String> {
+        licence::current(&self.db, licence_key().as_ref(), now())
+    }
+
+    async fn sync_licence(&self) -> Result<licence::Status, String> {
+        licence::sync(&self.client, &self.server, &self.db, licence_key().as_ref(), now()).await
+    }
 }
 
 struct Desktop {
@@ -51,14 +77,41 @@ fn store_read(desktop: State<'_, Desktop>, name: &str) -> Result<db::Document, S
 #[tauri::command]
 fn store_write(desktop: State<'_, Desktop>, name: &str, value: Option<String>, rev: Option<i64>) -> Result<bool, String> {
     allowed(name)?;
-    let mut db = desktop.ready()?.db.lock().map_err(|_| "database")?;
+    let ready = desktop.ready()?;
+    let status = ready.licence()?;
+    let mut db = ready.db.lock().map_err(|_| "database")?;
+    if name == "queue" && !status.write {
+        let old = db.read(name).map_err(|_| "database")?;
+        if licence::adds_operations(old.value.as_deref(), value.as_deref()) {
+            return Err("licence_read_only".into());
+        }
+    }
     db.write(name, value.as_deref(), rev).map_err(|_| "database".into())
 }
 
 #[tauri::command]
 async fn api_request(desktop: State<'_, Desktop>, request: api::Request) -> Result<api::Response, String> {
     let ready = desktop.ready()?;
-    api::forward(&ready.client, &ready.server, &ready.db, request).await
+    if !licence::request_allowed(&request.method, &request.path, &ready.licence()?) {
+        return Ok(api::read_only_response());
+    }
+    // Après une connexion ou un changement d'entreprise, le jeton suit la session.
+    let refresh = request.method == "POST" && licence::is_auth(&request.path);
+    let response = api::forward(&ready.client, &ready.server, &ready.db, request).await?;
+    if refresh && response.status < 300 {
+        ready.sync_licence().await?;
+    }
+    Ok(response)
+}
+
+#[tauri::command]
+fn licence_status(desktop: State<'_, Desktop>) -> Result<licence::Status, String> {
+    desktop.ready()?.licence()
+}
+
+#[tauri::command]
+async fn licence_sync(desktop: State<'_, Desktop>) -> Result<licence::Status, String> {
+    desktop.ready()?.sync_licence().await
 }
 
 fn allowed(name: &str) -> Result<(), String> {
@@ -98,8 +151,17 @@ fn start(data: &Path, config: &Path) -> Desktop {
 
 pub fn run() {
     tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![desktop_status, store_read, store_write, api_request])
+        .invoke_handler(tauri::generate_handler![
+            desktop_status,
+            store_read,
+            store_write,
+            api_request,
+            licence_status,
+            licence_sync,
+            update::update_install
+        ])
         .setup(|app| {
+            update::register(app.handle())?;
             let paths = app.path();
             app.manage(start(&paths.app_local_data_dir()?, &paths.app_config_dir()?));
             let downloads = paths.download_dir().ok();

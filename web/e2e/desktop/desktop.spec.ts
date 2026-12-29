@@ -24,7 +24,7 @@ const customers = {
 };
 
 /** Imite la coque : le « disque » survit au rechargement, `cut` fait tomber le réseau. */
-async function shell(context: BrowserContext, status = "ok") {
+async function shell(context: BrowserContext, status = "ok", licence = { write: true, reason: "ok" }) {
   const disk = new Map<string, { value: string | null; rev: number }>();
   const server = { cut: false };
   await context.exposeFunction("fakeInvoke", (command: string, args: Record<string, unknown>) => {
@@ -40,6 +40,8 @@ async function shell(context: BrowserContext, status = "ok") {
         body: Array.from(Buffer.from(JSON.stringify(data ?? { code: "not_found", status: 404 }))),
       };
     }
+    if (command === "licence_status" || command === "licence_sync") return licence;
+    if (command === "update_install") return "none";
     const name = args.name as string;
     const current = disk.get(name) ?? { value: null, rev: 0 };
     if (command === "store_read") return current;
@@ -77,4 +79,14 @@ test("coffre indisponible : message, aucun écran", async ({ page, context }) =>
   await shell(context, "keyring");
   await page.goto("/");
   await expect(page.getByRole("alert")).toHaveText(fr.desktop.keyring);
+});
+
+test("poste non payé : lecture seule annoncée, vérification au clavier", async ({ page, context }) => {
+  await shell(context, "ok", { write: false, reason: "expire" });
+  await page.goto("/ventes/clients");
+  await expect(page.getByText(fr.desktop.licence.expire)).toBeVisible();
+  await page.getByRole("button", { name: fr.desktop.check }).press("Enter");
+  await page.getByRole("button", { name: fr.desktop.update }).press("Enter");
+  await expect(page.getByText(fr.desktop.updates.none)).toBeVisible();
+  await expect(page.getByText("Alpha SARL").first()).toBeVisible();
 });

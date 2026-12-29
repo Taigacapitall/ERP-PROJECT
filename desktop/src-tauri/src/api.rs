@@ -33,6 +33,15 @@ struct Cookie {
     pair: String,
 }
 
+/// Réponse locale en lecture seule : la file J2 la traite comme une entreprise en lecture seule et se met en pause.
+pub fn read_only_response() -> Response {
+    Response {
+        status: 403,
+        headers: vec![("content-type".into(), "application/problem+json".into())],
+        body: br#"{"status":403,"code":"subscription_read_only","title":"Licence","detail":"Poste en lecture seule."}"#.to_vec(),
+    }
+}
+
 /// HTTPS obligatoire, sauf vers la machine elle-même (développement).
 pub fn server_url(raw: &str) -> Option<Url> {
     let url = Url::parse(raw.trim()).ok()?;

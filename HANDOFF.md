@@ -815,3 +815,11 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 
  main
  main
+
+<!-- J6-BEGIN -->
+## J6 : licence et mises à jour du bureau (statut : partielle, à valider)
+
+- Code : `vorpal/plateforme/{tenancy,api/routes}/licence.py`, `desktop/src-tauri/src/{licence,update}.rs`, `web/src/desktop/`. ADR-059, `RAPPORT_J6.md`.
+- [ ] `verify_j6.sh`. [ ] Créer les clés (`desktop/README.md`). [ ] Installeur Windows et mise à jour réelle.
+- J5 : appeler `licence::sync` avant et après la synchronisation.
+<!-- J6-END -->
