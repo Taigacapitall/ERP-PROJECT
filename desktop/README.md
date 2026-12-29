@@ -21,3 +21,32 @@ HTTPS est obligatoire, sauf pour `127.0.0.1` et `localhost`.
 
 Produit par GitHub Actions : onglet Actions, workflow `desktop`, « Run workflow » (ou automatiquement sur la PR).
 Télécharger l'artefact `vorpal-windows-installeur`. Il n'est pas signé : Windows SmartScreen affichera un avertissement.
+
+## Licence et mises à jour (J6, ADR-059)
+
+Sans clé publique de licence à la compilation, le poste reste **en lecture seule**.
+
+### Clé de licence (une seule fois)
+
+    python scripts/j6_licence.py keygen --sortie ~/cles-vorpal/licence.pem
+
+- Sur le serveur : `VORPAL_LICENCE_PRIVATE_KEY_FILE=/chemin/licence.pem` (et `VORPAL_LICENCE_JOURS_HORS_LIGNE`, 7 par défaut).
+- Dans GitHub, Settings > Secrets and variables > Actions > Variables : `VORPAL_LICENCE_PUBLIC_KEY`.
+- Révoquer un poste : `python scripts/j6_licence.py list`, puis `revoke --appareil bureau-...`.
+
+### Clé des mises à jour (une seule fois)
+
+    npx @tauri-apps/cli@2.13.1 signer generate -w ~/cles-vorpal/maj.key
+
+- Variables : `VORPAL_UPDATE_PUBLIC_KEY` (contenu de `maj.key.pub`), `VORPAL_UPDATE_URL` (adresse HTTPS de `latest.json`).
+- Secrets : `TAURI_SIGNING_PRIVATE_KEY` (contenu de `maj.key`), `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`.
+- Publier : déposer l'installeur à une adresse HTTPS et écrire `latest.json` :
+
+      {"version":"0.2.0","platforms":{"windows-x86_64":{"url":"https://…/installeur.exe","signature":"<contenu du .sig>"}}}
+
+  La version doit aussi être augmentée dans `tauri.conf.json`.
+
+### Garde des clés
+
+Deux copies hors ligne (deux supports), jamais dans le dépôt, qui est public, ni par messagerie. Clé perdue : il faut
+recompiler et réinstaller tous les postes. Clé volée : en créer une autre et recompiler.
