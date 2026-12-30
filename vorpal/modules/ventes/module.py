@@ -14,6 +14,7 @@ from vorpal.core.db import SchemaMigrationManager
 from vorpal.core.module import BaseModule, ModuleManifest
 from vorpal.modules.ventes.adapters.events import EventBusSalesPublisher
 from vorpal.modules.ventes.adapters.persistence.import_reader import CustomerImportReader
+from vorpal.modules.ventes.adapters.persistence.import_writer import CustomerImportWriterFactory
 from vorpal.modules.ventes.adapters.persistence.migrations import MIGRATIONS
 from vorpal.modules.ventes.adapters.persistence.queries import (
     build_document_queries,
@@ -69,6 +70,7 @@ class VentesModule(BaseModule):
         self.api: SalesApi | None = None
         #: H3 : lecture de l'existant pour l'aperçu d'un import.
         self.import_reader: CustomerImportReader | None = None
+        self.import_writer: CustomerImportWriterFactory | None = None  # H4
         self.settings: SalesSettings | None = None
         self.result_handlers: CertificationResultHandlers | None = None
 
@@ -129,6 +131,8 @@ class VentesModule(BaseModule):
         self.settings = settings
         self.result_handlers = handlers
         self.import_reader = CustomerImportReader(factory, settings)
+        assert self.customer_service is not None
+        self.import_writer = CustomerImportWriterFactory(self.customer_service, self.import_reader)
 
     def stop(self) -> None:
         self.invoice_service = None
@@ -143,6 +147,7 @@ class VentesModule(BaseModule):
         self.doc_queries = None
         self.api = None
         self.import_reader = None
+        self.import_writer = None
         self.settings = None
         self.result_handlers = None
         self.uow_factory = None

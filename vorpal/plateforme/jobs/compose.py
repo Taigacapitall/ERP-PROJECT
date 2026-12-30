@@ -3,7 +3,10 @@
 Le worker n'a PAS de ``TenantRuntime`` : un second runtime dans un autre processus ajouterait ses propres contextes
 (jusqu'à 6 x 6 connexions) à ceux de l'API et dépasserait le plafond de 40 connexions et la limite de 6 du rôle de chaque
 entreprise. Il ouvre à la place UN moteur d'entreprise à la fois (``strategy.connect`` : sans pool, une connexion à la
-fois), le ferme à la fin de la tâche, et n'exécute qu'une tâche à la fois. Il n'exécute donc ni module ni migration.
+fois), le ferme à la fin de la tâche, et n'exécute qu'une tâche à la fois.
+
+Exception H4 : ``imports.execute`` ouvre un ``TenantRuntime`` d'UNE entreprise (3 connexions au plus), libéré à la
+fin de la tâche, pour écrire par les services des modules. Aucune migration.
 """
 
 from __future__ import annotations
@@ -23,10 +26,12 @@ from vorpal.plateforme.api.bootstrap import (
     require_setting,
 )
 from vorpal.plateforme.backup.jobs import register_backup, register_verification
+from vorpal.plateforme.catalog import load_catalog
 from vorpal.plateforme.control.models import Entreprise
 from vorpal.plateforme.dashboard.contract import default_projectors
-from vorpal.plateforme.dashboard.jobs import register_dashboard
+from vorpal.plateforme.dashboard.jobs import projection_trigger, register_dashboard
 from vorpal.plateforme.dashboard.reconcile import register_reconcile
+from vorpal.plateforme.imports.job import import_runtime, register_import_execution
 from vorpal.plateforme.jobs.context import HandlerRegistry, PermanentTaskError, TaskError
 from vorpal.plateforme.jobs.handlers import default_registry, default_schedules
 from vorpal.plateforme.jobs.queue import RetryPolicy, TaskQueue
@@ -105,6 +110,12 @@ def build_services(env: Mapping[str, str]) -> JobsServices:
     )  # fmt: skip
     queue = TaskQueue(
         control, retry=RetryPolicy(settings.retry_base, settings.retry_cap), default_max_attempts=settings.max_attempts
+    )
+    # H4 : seul gestionnaire qui charge des modules (écriture par leurs services).
+    entries = load_catalog()
+    listeners = (projection_trigger(queue),) if len(default_projectors()) else ()
+    register_import_execution(
+        registry, import_runtime(control, strategy, box, entries, listeners), entries
     )
     return JobsServices(
         control, settings, queue, Scheduler(control, queue), registry, StrategyTenantEngines(control, strategy, box)

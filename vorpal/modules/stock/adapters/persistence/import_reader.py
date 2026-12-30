@@ -27,8 +27,15 @@ class ItemImportReader:
         self._sessions = session_factory
         self._settings = settings
 
-    def records(self) -> list[dict[str, Any]]:
+    def record(self, record_id: str) -> dict[str, Any] | None:
+        found = self.records(record_id)
+        return found[0] if found else None
+
+    def records(self, only: str | None = None) -> list[dict[str, Any]]:
         table = StockItemModel.__table__
+        query = select(table).order_by(table.c.code)
+        if only is not None:
+            query = query.where(table.c.code == only)
         with self._sessions() as session:
             return [
                 {
@@ -44,7 +51,7 @@ class ItemImportReader:
                     },
                     "contacts": [],
                 }
-                for row in session.execute(select(table).order_by(table.c.code))
+                for row in session.execute(query)
             ]
 
     def defaults(self) -> dict[str, str]:

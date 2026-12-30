@@ -8,7 +8,9 @@ from vorpal.plateforme.api.schemas.base import IsoDateTimeUtc, ResponseModel
 
 ImportModel = Literal["customers", "suppliers", "articles"]
 ImportModeCode = Literal["add_only", "update"]
-ImportStateCode = Literal["validating", "ready", "cancelled", "expired"]
+ImportStateCode = Literal[
+    "validating", "ready", "cancelled", "expired", "running", "succeeded", "partial", "failed"
+]
 ImportActionCode = Literal["create", "update", "skip", "reject"]
 
 

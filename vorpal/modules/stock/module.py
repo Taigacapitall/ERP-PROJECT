@@ -16,6 +16,7 @@ from vorpal.modules.stock.adapters.events import (
     LandedCostAllocatedHandler,
 )
 from vorpal.modules.stock.adapters.persistence.import_reader import ItemImportReader
+from vorpal.modules.stock.adapters.persistence.import_writer import ItemImportWriterFactory
 from vorpal.modules.stock.adapters.persistence.migrations import apply_stock_migrations
 from vorpal.modules.stock.adapters.persistence.unit_of_work import SqlStockUnitOfWork
 from vorpal.modules.stock.manifest import (
@@ -61,6 +62,7 @@ class StockModule(BaseModule):
         self.query_service: StockQueryService | None = None
         self.ingestion_service: PurchaseIngestionService | None = None
         self.import_reader: ItemImportReader | None = None  # H3 : aperçu d'un import
+        self.import_writer: ItemImportWriterFactory | None = None  # H4
 
     def install(self, ctx: AppContext) -> None:
         self._settings = StockSettings.from_json_file(self._settings_path)
@@ -110,6 +112,8 @@ class StockModule(BaseModule):
         ctx.event_bus.subscribe(EVENT_LANDED_COST_ALLOCATED, landed_handler)
         self._handlers = [receipt_handler, landed_handler]
         self.import_reader = ItemImportReader(factory, settings)
+        assert self.item_service is not None
+        self.import_writer = ItemImportWriterFactory(self.item_service, self.import_reader)
 
     def stop(self) -> None:
         for handler in self._handlers:
@@ -118,6 +122,7 @@ class StockModule(BaseModule):
         self.uow_factory = None
         self.item_service = None
         self.import_reader = None
+        self.import_writer = None
         self.warehouse_service = None
         self.movement_service = None
         self.inventory_service = None
