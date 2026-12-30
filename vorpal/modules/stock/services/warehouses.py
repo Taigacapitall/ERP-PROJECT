@@ -11,7 +11,7 @@ from vorpal.modules.stock.domain.errors import StockConflictError
 from vorpal.modules.stock.domain.values import ZERO
 from vorpal.modules.stock.domain.warehouses import Warehouse
 from vorpal.modules.stock.ports.unit_of_work import StockUnitOfWork
-from vorpal.modules.stock.services.common import load_warehouse, record_audit, require_permission
+from vorpal.modules.stock.services.common import lock_warehouse, record_audit, require_permission
 
 
 class WarehouseService:
@@ -51,7 +51,7 @@ class WarehouseService:
         """Desactive un entrepot ; refuse tant qu'il contient du stock."""
         require_permission(self._authz, actor, "stock.admin")
         with self._uow_factory() as uow:
-            warehouse = load_warehouse(uow, code)
+            warehouse = lock_warehouse(uow, code)
             remaining = sum((lv.quantity for lv in uow.levels.list_by_warehouse(warehouse.code)), ZERO)
             if remaining > ZERO:
                 raise StockConflictError(
@@ -74,7 +74,7 @@ class WarehouseService:
     def reactivate_warehouse(self, actor: User, code: str) -> Warehouse:
         require_permission(self._authz, actor, "stock.admin")
         with self._uow_factory() as uow:
-            warehouse = load_warehouse(uow, code)
+            warehouse = lock_warehouse(uow, code)
             warehouse.reactivate()
             uow.warehouses.add(warehouse)
         record_audit(

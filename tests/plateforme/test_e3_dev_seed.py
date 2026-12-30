@@ -111,20 +111,17 @@ def test_the_real_navigation_differs_by_company_and_by_role(
 ) -> None:
     _control, _app, credentials = seeded
     with_ventes = navigation_of(nav_app, credentials, "coq-api-ventes")
-    # I3 : la Comptabilité, active pour acme, a désormais des écrans.
-    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "comptabilite", "dgi"]
+    # I2, I3, I4 : Stock, Comptabilité et DGI, actifs pour acme, ont des écrans.
+    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "stock", "comptabilite", "dgi"]
     assert len(with_ventes["modules"][0]["items"]) == 6
-    assert navigation_of(nav_app, credentials, "coq-api-sans-ventes") == {
-        "entreprise": "gamma",
-        "modules": [],
-    }
-    assert navigation_of(nav_app, credentials, "coq-api-acheteur") == {
-        "entreprise": "acme",
-        "modules": [],
-    }
+    for key, company in (("coq-api-sans-ventes", "gamma"), ("coq-api-acheteur", "acme")):
+        body = navigation_of(nav_app, credentials, key)
+        assert body["entreprise"] == company
+        assert [m["id"] for m in body["modules"]] == ["stock"]
+        assert len(body["modules"][0]["items"]) == 4
 
 
-def test_the_switch_account_sees_ventes_in_acme_and_nothing_in_gamma(
+def test_the_switch_account_sees_ventes_in_acme_and_only_stock_in_gamma(
     nav_app: FastAPI,
     seeded: tuple[Engine, FastAPI, dict],  # noqa: F811
 ) -> None:
@@ -132,11 +129,9 @@ def test_the_switch_account_sees_ventes_in_acme_and_nothing_in_gamma(
     assert [
         m["id"]
         for m in navigation_of(nav_app, credentials, "coq-bascule", entreprise="acme")["modules"]
-    ] == ["ventes", "comptabilite", "dgi"]
-    assert navigation_of(nav_app, credentials, "coq-bascule", entreprise="gamma") == {
-        "entreprise": "gamma",
-        "modules": [],
-    }
+    ] == ["ventes", "stock", "comptabilite", "dgi"]
+    gamma = navigation_of(nav_app, credentials, "coq-bascule", entreprise="gamma")
+    assert [m["id"] for m in gamma["modules"]] == ["stock"]
 
 
 def test_running_the_script_again_keeps_the_three_companies_and_their_modules(

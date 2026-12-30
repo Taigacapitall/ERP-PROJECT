@@ -94,9 +94,25 @@ def load_item(uow: StockUnitOfWork, code: str) -> StockItem:
 
 
 def load_active_item(uow: StockUnitOfWork, code: str) -> StockItem:
-    item = load_item(uow, code)
+    item = uow.items.get_shared(normalize_code(code, "Le code article"))
+    if item is None:
+        raise StockNotFoundError(f"Article '{code}' introuvable.")
     item.ensure_active()
     return item
+
+
+def lock_item(uow: StockUnitOfWork, code: str) -> StockItem:
+    item = uow.items.get_for_update(normalize_code(code, "Le code article"))
+    if item is None:
+        raise StockNotFoundError(f"Article '{code}' introuvable.")
+    return item
+
+
+def lock_warehouse(uow: StockUnitOfWork, code: str) -> Warehouse:
+    warehouse = uow.warehouses.get_for_update(normalize_code(code, "Le code entrepot"))
+    if warehouse is None:
+        raise StockNotFoundError(f"Entrepot '{code}' introuvable.")
+    return warehouse
 
 
 def load_warehouse(uow: StockUnitOfWork, code: str) -> Warehouse:
@@ -107,7 +123,9 @@ def load_warehouse(uow: StockUnitOfWork, code: str) -> Warehouse:
 
 
 def load_active_warehouse(uow: StockUnitOfWork, code: str) -> Warehouse:
-    warehouse = load_warehouse(uow, code)
+    warehouse = uow.warehouses.get_shared(normalize_code(code, "Le code entrepot"))
+    if warehouse is None:
+        raise StockNotFoundError(f"Entrepot '{code}' introuvable.")
     warehouse.ensure_active()
     return warehouse
 

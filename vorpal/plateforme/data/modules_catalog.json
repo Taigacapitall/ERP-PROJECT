@@ -35,7 +35,12 @@
       "maturity": "beta",
       "depends": [],
       "permissions": ["stock.view", "stock.create", "stock.inventory", "stock.admin"],
-      "navigation": []
+      "navigation": [
+        { "route": "/stock/articles", "label": { "fr": "Articles et entrepôts", "en": "Items and warehouses" } },
+        { "route": "/stock/mouvements", "label": { "fr": "Mouvements", "en": "Movements" } },
+        { "route": "/stock/inventaires", "label": { "fr": "Inventaires", "en": "Stock counts" } },
+        { "route": "/stock/alertes", "label": { "fr": "Alertes de stock", "en": "Stock alerts" } }
+      ]
     },
     {
       "id": "comptabilite",

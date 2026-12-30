@@ -66,7 +66,8 @@ class StockLevel:
         if quantity > self.quantity:
             raise StockConflictError(
                 f"Stock insuffisant pour l'article '{self.item_code}' dans l'entrepot "
-                f"'{self.warehouse_code}' : disponible {self.quantity}, demande {quantity}."
+                f"'{self.warehouse_code}' : disponible {self.quantity}, demande {quantity}.",
+                code="insufficient_stock",
             )
         if quantity == self.quantity:
             value_out = self.value

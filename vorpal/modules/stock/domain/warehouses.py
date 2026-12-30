@@ -24,7 +24,7 @@ class Warehouse:
 
     def ensure_active(self) -> None:
         if not self.is_active:
-            raise StockConflictError(f"L'entrepot '{self.code}' est desactive.")
+            raise StockConflictError(f"L'entrepot '{self.code}' est desactive.", code="stock_inactive")
 
     def deactivate(self) -> None:
         self.is_active = False
