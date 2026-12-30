@@ -800,7 +800,12 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 <!-- J4-END -->
 
 <!-- H4-BEGIN -->
-## H4 : partie 1, moteur seul (voir RAPPORT_H4.md)
+## H4 : parties 1 et 2 (moteur et serveur), à valider par Josh
+
+**État : partiel. Partie 2 livrée dans `vorpal_h4_partie2.zip`, non commitée.** Branche `feature/h4-serveur`. Détails : `RAPPORT_H4.md`, `docs/adr/ADR-053.md`.
+
+- Après fusion : `python scripts/d7_migrate_tenants.py`, puis redémarrer l'API et le worker.
+- Reste : partie 3 (écran, Playwright). A_VALIDER : durée de conservation des lots exécutés.
 <!-- H4-END -->
 
 <!-- I4-BEGIN -->

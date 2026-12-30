@@ -286,14 +286,20 @@ def report_route(batch_id: str, access: Guarded, services: Services) -> Response
     response_model=None,
     summary="Annuler un lot d'import",
     description="Efface les lignes en attente. Sans effet sur un lot déjà annulé.",
-    responses=contract(ImportBatchOut, errors=(410,)),
+    responses=contract(ImportBatchOut, errors=(409, 410)),
 )
 def cancel_route(batch_id: str, access: Guarded, services: Services) -> ImportBatchOut:
     before = _find(services, access, batch_id)
     if before.state == staging.EXPIRED:
         raise ApiError(410, "batch_expired", "Ce lot a expiré.")
+    if before.state == "running":
+        raise ApiError(409, "batch_running", "L'import est en cours : il ne peut plus être annulé.")
+    if before.state in ("succeeded", "partial", "failed"):
+        raise ApiError(409, "batch_already_executed", "Ce lot a déjà été exécuté.")
     after = staging.cancel_batch(access.tenant.engine, before.id, _now(services))
     assert after is not None
+    if after.state not in (staging.CANCELLED, staging.EXPIRED):  # confirmé entre-temps
+        raise ApiError(409, "batch_running", "L'import est en cours : il ne peut plus être annulé.")
     if before.state != after.state:
         access.tenant.audit.record(access.user.username, "IMPORT_CANCEL", "import_batch", after.id)
     return _batch_out(after)

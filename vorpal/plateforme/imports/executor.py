@@ -9,17 +9,10 @@ import uuid
 from collections.abc import Callable, Iterable, Mapping
 from typing import Any, Protocol
 
+from vorpal.core.import_refusals import LineConflict, LineRejected
 from vorpal.plateforme.imports.validation import Line, fingerprint
 
 STARTED, DONE, CONFLICT, FAILED = "started", "done", "conflict", "failed"
-
-
-class LineRejected(Exception):
-    """Refus métier d'une ligne : ``code`` stable, jamais de donnée du fichier."""
-
-    def __init__(self, code: str) -> None:
-        super().__init__(code)
-        self.code = code
 
 
 class Writer(Protocol):
@@ -88,6 +81,8 @@ def execute(
         journal.put(key, STARTED)
         try:
             state, code = _apply(line, record_id(batch_id, line), writer, before == STARTED)
+        except LineConflict as conflict:
+            state, code = CONFLICT, conflict.code
         except LineRejected as refused:
             state, code = FAILED, refused.code
         journal.put(key, state, code)

@@ -56,3 +56,39 @@ class LineRow(ImportBase):
 def imports_step_4(engine: Engine) -> None:
     """Version 4 : zone d'attente des imports. Rejouable (``checkfirst``)."""
     ImportBase.metadata.create_all(engine)
+
+
+class ExecutionBase(DeclarativeBase):
+    """Version 5 (H4) : base séparée, la version 4 ne doit pas créer ces tables."""
+
+
+class ExecutionRow(ExecutionBase):
+    """Qui a confirmé un lot, quand, et comment l'exécution s'est terminée."""
+
+    __tablename__ = "plateforme_import_executions"
+
+    lot_id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    demande_par: Mapped[str] = mapped_column(String(64), nullable=False)
+    demande_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    debut_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    fin_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    code_arret: Mapped[str | None] = mapped_column(String(48), nullable=True)
+
+
+class JournalRow(ExecutionBase):
+    """Trace par ligne (port ``executor.Journal``) : aucune donnée du fichier."""
+
+    __tablename__ = "plateforme_import_journal"
+    __table_args__ = (Index("ix_plateforme_import_journal_lot", "lot_id", "numero"),)
+
+    cle: Mapped[str] = mapped_column(String(128), primary_key=True)
+    lot_id: Mapped[str] = mapped_column(String(36), nullable=False)
+    numero: Mapped[int] = mapped_column(Integer, nullable=False)
+    etat: Mapped[str] = mapped_column(String(16), nullable=False)
+    code: Mapped[str | None] = mapped_column(String(48), nullable=True)
+    maj_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+def imports_step_5(engine: Engine) -> None:
+    """Version 5 : suivi d'exécution et journal par ligne. Rejouable (``checkfirst``)."""
+    ExecutionBase.metadata.create_all(engine)

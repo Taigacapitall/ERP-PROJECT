@@ -115,6 +115,7 @@ FILES: dict[Operation, str] = {
     ("GET", "/api/v1/quotes/{quote_id}/pdf"): "application/pdf",
     ("GET", "/api/v1/invoices/{invoice_id}/pdf"): "application/pdf",
     ("GET", "/api/v1/invoices/export.csv"): "text/csv",
+    ("GET", "/api/v1/imports/batches/{batch_id}/results.csv"): "text/csv",
     ("GET", "/api/v1/invoices/export.xlsx"): "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ("GET", "/api/v1/imports/templates/{template_id}"): (
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"

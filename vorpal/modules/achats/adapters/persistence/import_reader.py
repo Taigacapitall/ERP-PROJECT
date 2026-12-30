@@ -21,8 +21,15 @@ class SupplierImportReader:
     def __init__(self, session_factory: sessionmaker[Session]) -> None:
         self._sessions = session_factory
 
-    def records(self) -> list[dict[str, Any]]:
+    def record(self, record_id: str) -> dict[str, Any] | None:
+        found = self.records(record_id)
+        return found[0] if found else None
+
+    def records(self, only: str | None = None) -> list[dict[str, Any]]:
         table = SupplierModel.__table__
+        query = select(table).order_by(table.c.id)
+        if only is not None:
+            query = query.where(table.c.id == only)
         with self._sessions() as session:
             return [
                 {
@@ -40,7 +47,7 @@ class SupplierImportReader:
                         for item in json.loads(row.contacts_json or "[]")
                     ],
                 }
-                for row in session.execute(select(table).order_by(table.c.id))
+                for row in session.execute(query)
             ]
 
     def defaults(self) -> dict[str, str]:
