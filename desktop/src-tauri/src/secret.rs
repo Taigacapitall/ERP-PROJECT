@@ -1,5 +1,8 @@
 //! Clé de la base, gardée dans le coffre du système (J4-3) : jamais dans le code ni à côté de la base.
 
+// L'erreur `()` est voulue : aucun détail du coffre ne doit remonter ni être journalisé.
+#![allow(clippy::result_unit_err)]
+
 use std::path::Path;
 
 pub trait Vault {

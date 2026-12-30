@@ -16,10 +16,18 @@ from sqlalchemy.orm import Session
 from scripts import j6_licence
 from tests.plateforme import api_world as aw
 from tests.plateforme.api_helpers import assert_problem
-from tests.plateforme.api_world import ADMIN_A, World, build_app
+from tests.plateforme.api_world import (
+    ADMIN_A,
+    ADMIN_B,
+    MULTI,
+    READER_A,
+    World,
+    build_app,
+    csrf_headers,
+)
 from tests.plateforme.test_c7_api import connect, put
 from vorpal.plateforme.api.routes import licence as routes
-from vorpal.plateforme.control.models import Appareil
+from vorpal.plateforme.control.models import Appareil, JournalControle
 from vorpal.plateforme.tenancy import licence
 
 box = aw.box
@@ -97,3 +105,47 @@ def test_without_a_server_key_nothing_is_signed(world: World, monkeypatch: pytes
     monkeypatch.delenv(licence.KEY_FILE_ENV, raising=False)
     client, _ = connect(build_app(world, routes.router), ADMIN_A)
     assert_problem(client.get(URL), 503, "licence_unavailable")
+
+
+def test_admin_revokes_a_device_with_audit(world: World, key: Ed25519PrivateKey) -> None:
+    client, csrf = connect(build_app(world, routes.router), ADMIN_A)
+    assert client.get(URL).status_code == 200
+    listed = client.get("/api/v1/licence/appareils").json()["items"]
+    assert [item["appareil"] for item in listed] == [DEVICE]
+    assert listed[0]["revoque_le"] is None
+    target = f"/api/v1/licence/appareils/{DEVICE}/revoke"
+    for _ in range(2):  # rejeu sans effet ni seconde trace
+        response = client.post(target, headers=csrf_headers(csrf))
+        assert response.status_code == 200, response.text
+    assert claims(client.get(URL).json()["jeton"], key)["statut"] == "revoque"
+    with Session(world.control) as db:
+        assert db.query(JournalControle).filter_by(action="device.revoke").count() == 1
+
+
+def test_revocation_is_isolated_and_needs_the_permission(
+    world: World, key: Ed25519PrivateKey
+) -> None:
+    app = build_app(world, routes.router)
+    admin_a, _ = connect(app, ADMIN_A)
+    assert admin_a.get(URL).status_code == 200
+    target = f"/api/v1/licence/appareils/{DEVICE}/revoke"
+    admin_b, csrf_b = connect(app, ADMIN_B)
+    assert admin_b.get("/api/v1/licence/appareils").json()["items"] == []
+    assert_problem(
+        admin_b.post(target, headers=csrf_headers(csrf_b)), 404, "device_not_found"
+    )
+    reader, csrf_r = connect(app, READER_A)
+    assert_problem(reader.get("/api/v1/licence/appareils"), 403, "permission_denied")
+    assert_problem(reader.post(target, headers=csrf_headers(csrf_r)), 403, "permission_denied")
+    assert claims(admin_a.get(URL).json()["jeton"], key)["statut"] == "ok"
+
+
+def test_a_device_used_by_a_shared_account_is_not_revoked_from_one_company(
+    world: World, key: Ed25519PrivateKey
+) -> None:
+    app = build_app(world, routes.router)
+    shared, _ = connect(app, MULTI, entreprise="acme")
+    assert shared.get(URL).status_code == 200
+    admin, csrf = connect(app, ADMIN_A)
+    target = f"/api/v1/licence/appareils/{DEVICE}/revoke"
+    assert_problem(admin.post(target, headers=csrf_headers(csrf)), 409, "user_shared")

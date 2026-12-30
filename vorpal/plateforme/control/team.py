@@ -38,6 +38,7 @@ from sqlalchemy.orm import Session
 
 from vorpal.core.errors import ConflictError, NotFoundError, ValidationError, VorpalError
 from vorpal.plateforme.control.models import (
+    Appareil,
     Appartenance,
     Entreprise,
     JournalControle,
@@ -641,3 +642,66 @@ def import_company_profile(
         action="company.import",
     )
     return result, ignored
+
+
+# -- postes de bureau (J6b, ADR-059) ----------------------------------------------------------
+DESKTOP_PREFIX = "bureau-"
+
+
+class DeviceNotFoundError(NotFoundError):
+    def __init__(self) -> None:
+        super().__init__("Poste introuvable.", code="device_not_found")
+
+
+def device_rows(
+    db: Session, entreprise_id: str, device_id: str | None = None
+) -> list[tuple[Appareil, Utilisateur, Role]]:
+    """Postes de bureau des membres (même désactivés) d'UNE entreprise."""
+    stmt = (
+        select(Appareil, Utilisateur, Role)
+        .join(Utilisateur, Utilisateur.id == Appareil.utilisateur_id)
+        .join(Appartenance, Appartenance.utilisateur_id == Utilisateur.id)
+        .join(Role, Role.id == Appartenance.role_id)
+        .where(
+            Appartenance.entreprise_id == entreprise_id,
+            Appareil.device_id.startswith(DESKTOP_PREFIX),
+        )
+        .order_by(Appareil.device_id, Utilisateur.email)
+    )
+    if device_id is not None:
+        stmt = stmt.where(Appareil.device_id == device_id)
+    return [(row[0], row[1], row[2]) for row in db.execute(stmt).all()]
+
+
+def revoke_device(
+    db: Session, *, entreprise_id: str, actor: Actor, device_id: str, now: datetime
+) -> bool:
+    """Révoque un poste pour cette entreprise ; ``False`` s'il l'était déjà.
+
+    Un compte partagé avec une autre entreprise bloque l'action (``user_shared``) : la ligne du
+    poste est commune, la révoquer agirait chez l'autre entreprise.
+    """
+    lock_company(db, entreprise_id, now)
+    rows = device_rows(db, entreprise_id, device_id)
+    if not rows:
+        raise DeviceNotFoundError()
+    for _device, user, role in rows:
+        _check_can_manage(actor, role.code)
+        other = db.scalar(
+            select(func.count())
+            .select_from(Appartenance)
+            .where(
+                Appartenance.utilisateur_id == user.id,
+                Appartenance.entreprise_id != entreprise_id,
+            )
+        )
+        if other:
+            raise UserSharedError()
+    active = [device for device, _user, _role in rows if device.revoque_le is None]
+    for device in active:
+        device.revoque_le = now
+    if active:
+        _journal(
+            db, actor.id, entreprise_id, "device.revoke", {"cible": device_id}, actor.request_id
+        )
+    return bool(active)

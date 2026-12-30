@@ -105,7 +105,7 @@ async fn relais_cookie_garde_en_base_et_chemins_hors_api_refuses() {
     drop(db);
     let db = Mutex::new(Db::open(&path, &[3; 32]).unwrap()); // redémarrage
     api::forward(&client, &server, &db, request("/api/v1/auth/me")).await.unwrap();
-    let seen = seen.lock().unwrap();
+    let seen = seen.lock().unwrap().clone(); // verrou relâché avant les await
     assert!(!seen[0].contains("cookie:"), "le cookie fourni par la page est ignoré");
     assert!(seen[1].contains("cookie: s=abc") && seen[1].contains("x-csrf-token: jeton"));
     for bad in ["/healthz", "/api/../admin", "/api/%2e%2e/admin", "//autre.exemple/api/x", "https://autre.exemple/api/x"] {
