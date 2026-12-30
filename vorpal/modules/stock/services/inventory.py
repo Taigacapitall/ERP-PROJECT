@@ -133,7 +133,9 @@ class InventoryService:
         """Saisit ou corrige le comptage d'un article (l'ajoute a la fiche si besoin)."""
         require_permission(self._authz, actor, "stock.inventory")
         with self._uow_factory() as uow:
-            count = uow.inventories.get(normalize_code(count_id, "L'identifiant de la fiche"))
+            count = uow.inventories.get_for_update(
+                normalize_code(count_id, "L'identifiant de la fiche")
+            )
             if count is None:
                 raise StockNotFoundError(f"Fiche d'inventaire '{count_id}' introuvable.")
             item = load_active_item(uow, item_code)
@@ -160,7 +162,9 @@ class InventoryService:
         posted: list[PostedMovement] = []
         variances: list[InventoryVariance] = []
         with self._uow_factory() as uow:
-            count = uow.inventories.get(normalize_code(count_id, "L'identifiant de la fiche"))
+            count = uow.inventories.get_for_update(
+                normalize_code(count_id, "L'identifiant de la fiche")
+            )
             if count is None:
                 raise StockNotFoundError(f"Fiche d'inventaire '{count_id}' introuvable.")
             if count.status != InventoryStatus.DRAFT:
@@ -168,7 +172,13 @@ class InventoryService:
                     f"Impossible de valider une fiche d'inventaire en etat {count.status.value}."
                 )
             warehouse = load_active_warehouse(uow, count.warehouse_code)
-            for line in sorted(count.counted_lines(), key=lambda ln: ln.item_code):
+            counted = sorted(count.counted_lines(), key=lambda ln: ln.item_code)
+            # Tous les soldes d'abord, puis la numérotation : même ordre que les mouvements
+            # unitaires, donc pas d'interblocage avec une sortie saisie pendant la validation.
+            for line in counted:
+                item = load_active_item(uow, line.item_code)
+                uow.levels.lock_and_get(item.code, warehouse.code, item.currency)
+            for line in counted:
                 assert line.counted_quantity is not None
                 item = load_active_item(uow, line.item_code)
                 current = uow.levels.get(item.code, warehouse.code)
@@ -256,7 +266,9 @@ class InventoryService:
     def cancel_count(self, actor: User, count_id: str) -> InventoryCount:
         require_permission(self._authz, actor, "stock.inventory")
         with self._uow_factory() as uow:
-            count = uow.inventories.get(normalize_code(count_id, "L'identifiant de la fiche"))
+            count = uow.inventories.get_for_update(
+                normalize_code(count_id, "L'identifiant de la fiche")
+            )
             if count is None:
                 raise StockNotFoundError(f"Fiche d'inventaire '{count_id}' introuvable.")
             count.cancel()

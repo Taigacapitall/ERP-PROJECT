@@ -11,9 +11,9 @@ from vorpal.core.money import Currency
 from vorpal.core.security import AuthorizationService, User
 from vorpal.modules.stock.domain.errors import StockConflictError
 from vorpal.modules.stock.domain.items import StockItem
-from vorpal.modules.stock.domain.values import ZERO, ensure_decimal, normalize_code
+from vorpal.modules.stock.domain.values import ZERO, ensure_decimal
 from vorpal.modules.stock.ports.unit_of_work import StockUnitOfWork
-from vorpal.modules.stock.services.common import load_item, record_audit, require_permission
+from vorpal.modules.stock.services.common import lock_item, record_audit, require_permission
 from vorpal.modules.stock.settings import StockSettings
 
 
@@ -89,7 +89,7 @@ class ItemService:
     ) -> StockItem:
         require_permission(self._authz, actor, "stock.create")
         with self._uow_factory() as uow:
-            item = load_item(uow, code)
+            item = lock_item(uow, code)
             before: dict[str, object] = {
                 "name": item.name,
                 "category": item.category,
@@ -117,7 +117,7 @@ class ItemService:
         """Desactive un article ; refuse tant qu'il reste du stock (quantite non nulle)."""
         require_permission(self._authz, actor, "stock.admin")
         with self._uow_factory() as uow:
-            item = load_item(uow, normalize_code(code, "Le code article"))
+            item = lock_item(uow, code)
             remaining = sum((lv.quantity for lv in uow.levels.list_by_item(item.code)), ZERO)
             if remaining > ZERO:
                 raise StockConflictError(
@@ -140,7 +140,7 @@ class ItemService:
     def reactivate_item(self, actor: User, code: str) -> StockItem:
         require_permission(self._authz, actor, "stock.admin")
         with self._uow_factory() as uow:
-            item = load_item(uow, code)
+            item = lock_item(uow, code)
             item.reactivate()
             uow.items.add(item)
         record_audit(

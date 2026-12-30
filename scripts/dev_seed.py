@@ -108,7 +108,7 @@ class DevUser:
 COMPANIES: tuple[DevCompany, ...] = (
     DevCompany("acme", "Acme Logistique"),
     DevCompany("beta", "Beta Services"),
-    # E3 : entreprise SANS Ventes (module absent = entrée absente). Stock n'a aucune entrée de navigation.
+    # E3 : entreprise SANS Ventes (module absent = entrée absente). Seul le Stock y apparaît (I2).
     DevCompany("gamma", "Gamma Négoce", modules=("stock",)),
 )
 
@@ -150,6 +150,7 @@ USERS: tuple[DevUser, ...] = (
     DevUser("coq-deconnexion", "Coquille déconnexion", (("acme", "lecteur"),)),
     DevUser("coq-langue", "Coquille langue", (("acme", "lecteur"),)),
     # -- E4d : un compte par parcours Ventes (Beta reste sans données : état « liste vide ») -----------------------
+    DevUser("stock-parcours", "Stock parcours", (("acme", "administrateur"),)),
     DevUser("ventes-j1", "Ventes parcours J1", (("acme", "administrateur"),)),
     DevUser("ventes-liste", "Ventes liste", (("acme", "administrateur"),)),
     DevUser("ventes-iso", "Ventes isolation", (("acme", "administrateur"), ("beta", "administrateur"))),

@@ -52,6 +52,19 @@ class SqlStockItemRepository(StockItemRepository):
         model = self._session.get(StockItemModel, code)
         return item_from_model(model) if model is not None else None
 
+    def get_shared(self, code: str) -> StockItem | None:
+        model = self._session.get(
+            StockItemModel, code, with_for_update={"read": True}, populate_existing=True
+        )
+        return item_from_model(model) if model is not None else None
+
+    def get_for_update(self, code: str) -> StockItem | None:
+        # FOR NO KEY UPDATE : compatible avec les contrôles de clé étrangère.
+        model = self._session.get(
+            StockItemModel, code, with_for_update={"key_share": True}, populate_existing=True
+        )
+        return item_from_model(model) if model is not None else None
+
     def add(self, item: StockItem) -> None:
         self._session.merge(item_to_model(item))
 
@@ -66,6 +79,19 @@ class SqlWarehouseRepository(WarehouseRepository):
 
     def get(self, code: str) -> Warehouse | None:
         model = self._session.get(StockWarehouseModel, code)
+        return warehouse_from_model(model) if model is not None else None
+
+    def get_shared(self, code: str) -> Warehouse | None:
+        model = self._session.get(
+            StockWarehouseModel, code, with_for_update={"read": True}, populate_existing=True
+        )
+        return warehouse_from_model(model) if model is not None else None
+
+    def get_for_update(self, code: str) -> Warehouse | None:
+        # FOR NO KEY UPDATE : compatible avec les contrôles de clé étrangère.
+        model = self._session.get(
+            StockWarehouseModel, code, with_for_update={"key_share": True}, populate_existing=True
+        )
         return warehouse_from_model(model) if model is not None else None
 
     def add(self, warehouse: Warehouse) -> None:
@@ -232,6 +258,15 @@ class SqlInventoryRepository(InventoryRepository):
 
     def get(self, count_id: str) -> InventoryCount | None:
         header = self._session.get(StockInventoryModel, count_id)
+        return self._load(header) if header is not None else None
+
+    def get_for_update(self, count_id: str) -> InventoryCount | None:
+        header = self._session.get(
+            StockInventoryModel,
+            count_id,
+            with_for_update={"key_share": True},
+            populate_existing=True,
+        )
         return self._load(header) if header is not None else None
 
     def add(self, count: InventoryCount) -> None:

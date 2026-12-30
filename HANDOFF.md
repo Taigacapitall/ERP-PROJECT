@@ -837,3 +837,11 @@ HEAD
 - [ ] Stock par mouvements : attend I2. [ ] `verify_j5.sh`, PostgreSQL, Playwright, essai réel à deux postes.
 <!-- J5-END -->
 origin/main
+
+<!-- I2-BEGIN -->
+## I2 — Stock : mouvements, inventaire, alertes (à valider par Josh)
+
+- Branche `feature/i2-stock`. ADR-055, `RAPPORT_I2.md`. Routes `/api/v1/stock/*`, écrans `/stock/*`.
+- [ ] `verify_i2.sh`. [ ] CI de la branche (dont `ventes-j1`, en échec dans l'environnement de livraison).
+- Reste : stock hors ligne (J5), réceptions d'achats (I1), valorisation comptable, widget du tableau de bord.
+<!-- I2-END -->
