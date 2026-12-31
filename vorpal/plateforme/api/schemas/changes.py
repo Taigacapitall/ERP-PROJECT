@@ -7,7 +7,7 @@ from typing import Literal
 from vorpal.plateforme.api.schemas.base import IsoDateTimeUtc, Page, ResponseModel
 
 #: Types d'entité suivis (``data/change_entities.json``) ; comparés à ce fichier par un test.
-ChangeEntityType = Literal["customer", "payment", "invoice", "quote", "order"]
+ChangeEntityType = Literal["customer", "payment", "invoice", "quote", "order", "supplier_invoice"]
 #: Opérations du journal (``audit.changes.OP_UPSERT`` et ``OP_DELETE``) ; comparées par un test.
 ChangeOp = Literal["upsert", "delete"]
 

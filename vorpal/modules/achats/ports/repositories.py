@@ -7,6 +7,7 @@ from abc import ABC, abstractmethod
 from vorpal.modules.achats.domain.landed_costs import LandedCostDocument
 from vorpal.modules.achats.domain.purchase_orders import PurchaseOrder
 from vorpal.modules.achats.domain.receipts import GoodsReceipt
+from vorpal.modules.achats.domain.supplier_invoices import SupplierInvoice
 from vorpal.modules.achats.domain.suppliers import Supplier
 
 
@@ -29,6 +30,10 @@ class SupplierRepository(ABC):
 class PurchaseOrderRepository(ABC):
     """Port de persistance des bons de commande."""
 
+    def lock(self, order_id: str) -> None:
+        """Verrouille la commande jusqu'à la fin de la transaction (sans effet en mémoire)."""
+        return None
+
     @abstractmethod
     def get(self, order_id: str) -> PurchaseOrder | None:
         """Retourne un bon de commande par identifiant ou None."""
@@ -44,6 +49,20 @@ class PurchaseOrderRepository(ABC):
     @abstractmethod
     def list_all(self) -> list[PurchaseOrder]:
         """Liste tous les bons de commande."""
+
+
+class SupplierInvoiceRepository(ABC):
+    @abstractmethod
+    def get(self, invoice_id: str) -> SupplierInvoice | None: ...
+
+    @abstractmethod
+    def add(self, invoice: SupplierInvoice) -> None: ...
+
+    @abstractmethod
+    def list_by_order(self, purchase_order_id: str) -> list[SupplierInvoice]: ...
+
+    @abstractmethod
+    def reference_used(self, supplier_id: str, reference: str) -> bool: ...
 
 
 class GoodsReceiptRepository(ABC):

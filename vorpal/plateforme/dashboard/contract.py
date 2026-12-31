@@ -108,7 +108,10 @@ class ProjectorRegistry:
 
 def default_projectors() -> ProjectorRegistry:
     """Projecteurs de production : Ventes (F2), s'il est présent dans le dépôt."""
-    from vorpal.plateforme.dashboard.aggregates import load_ventes_projector  # évite un cycle
+    from vorpal.plateforme.dashboard.aggregates import (  # évite un cycle
+        load_achats_projector,
+        load_ventes_projector,
+    )
 
-    ventes = load_ventes_projector()
-    return ProjectorRegistry([ventes] if ventes is not None else [])
+    found = (load_ventes_projector(), load_achats_projector())
+    return ProjectorRegistry([projector for projector in found if projector is not None])

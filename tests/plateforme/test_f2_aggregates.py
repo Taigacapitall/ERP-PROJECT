@@ -258,7 +258,7 @@ def test_platform_and_module_agree_on_measure_names() -> None:
 
 
 def test_production_registry_schedules_the_ventes_projector() -> None:
-    assert [p.name for p in default_projectors()] == ["ventes"]
+    assert [p.name for p in default_projectors()] == ["achats", "ventes"]  # triés par nom
     assert dashboard_schedules(default_projectors())[0].portee == "par_entreprise"
 
 
@@ -271,7 +271,11 @@ def test_unknown_measure_is_refused(shop: Shop) -> None:
 def test_only_an_absent_module_is_tolerated(
     monkeypatch: pytest.MonkeyPatch, missing: str
 ) -> None:
+    real = aggregates.importlib.import_module
+
     def fail(name: str) -> object:
+        if missing != "une_dependance" and not name.startswith(missing):
+            return real(name)  # les autres modules restent présents
         raise ModuleNotFoundError(name=missing)
 
     monkeypatch.setattr(aggregates.importlib, "import_module", fail)
@@ -279,4 +283,4 @@ def test_only_an_absent_module_is_tolerated(
         with pytest.raises(ModuleNotFoundError):
             aggregates.load_ventes_projector()
     else:
-        assert len(default_projectors()) == 0
+        assert [p.name for p in default_projectors()] == ["achats"]

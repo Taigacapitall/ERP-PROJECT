@@ -242,7 +242,7 @@ class ReconcileSummary:
 
 
 def reconcile_summary(
-    db: Session, now: datetime, projectors: tuple[str, ...] = ("ventes",)
+    db: Session, now: datetime, projectors: tuple[str, ...] = ("ventes", "achats")
 ) -> ReconcileSummary:
     """Totaux sur les entreprises actives et provisionnées, sans aucune identité."""
     now = as_utc(now)

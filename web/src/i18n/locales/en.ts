@@ -1,4 +1,5 @@
 import { enAccounting, enAccountingErrors } from "./accounting.en";
+import { enAchats, enAchatsErrors } from "./achats.en";
 import { enDgi, enDgiErrors } from "./dgi.en";
 import { enImports, enImportsErrors } from "./imports.en";
 import { enStock, enStockErrors } from "./stock.en";
@@ -229,6 +230,7 @@ export const en: Translation = {
     codes: {
       ...enVentesErrors,
       ...enAccountingErrors,
+      ...enAchatsErrors,
       ...enDgiErrors,
       ...enStockErrors,
       ...enImportsErrors,
@@ -321,6 +323,7 @@ export const en: Translation = {
   },
   ventes: enVentes,
   accounting: enAccounting,
+  achats: enAchats,
   dgi: enDgi,
   stock: enStock,
   imports: enImports,

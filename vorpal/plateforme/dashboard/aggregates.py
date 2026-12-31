@@ -59,19 +59,36 @@ class VentesProjector:
         )
 
 
-def load_ventes_projector() -> VentesProjector | None:
-    """``None`` si le module Ventes est absent ou archivé. Toute autre erreur d'import remonte."""
-    entry = next((e for e in load_catalog() if e.name == PROJECTOR_NAME), None)
+def _reader_module(name: str) -> Any:
+    """``None`` si le module est absent ou archivé. Toute autre erreur d'import remonte."""
+    entry = next((e for e in load_catalog() if e.name == name), None)
     if entry is None or entry.is_archived:
         return None
     package = entry.module_path.rpartition(".")[0]
     try:
-        module = importlib.import_module(f"{package}{_READER_SUFFIX}")
+        return importlib.import_module(f"{package}{_READER_SUFFIX}")
     except ModuleNotFoundError as exc:
         if exc.name is not None and package.startswith(exc.name):  # le module lui-même manque
             return None
         raise
-    return VentesProjector(module.build_sales_aggregate_reader)
+
+
+def load_ventes_projector() -> VentesProjector | None:
+    module = _reader_module(PROJECTOR_NAME)
+    return None if module is None else VentesProjector(module.build_sales_aggregate_reader)
+
+
+class AchatsProjector(VentesProjector):
+    """Dettes fournisseurs (I1) : même cadre, autre lecteur."""
+
+    name = "achats"
+    version = 1
+    entity_types = frozenset({"supplier_invoice"})
+
+
+def load_achats_projector() -> AchatsProjector | None:
+    module = _reader_module(AchatsProjector.name)
+    return None if module is None else AchatsProjector(module.build_payable_reader)
 
 
 # -- lectures (pour F3 et F4) ----------------------------------------------------------------

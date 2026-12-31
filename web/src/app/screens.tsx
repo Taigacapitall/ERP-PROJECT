@@ -5,6 +5,7 @@ import { PATHS } from "@/features/auth/session/state";
 import { OfflineAware } from "@/offline/OfflineAware";
 import { VENTES_PATHS } from "@/features/ventes/paths";
 import { ACCOUNTING_PATHS } from "@/features/accounting/paths";
+import { ACHATS_PATHS } from "@/features/achats/paths";
 import { DGI_PATHS } from "@/features/dgi/paths";
 import { STOCK_PATHS } from "@/features/stock/paths";
 import { IMPORT_PATHS } from "@/features/imports/paths";
@@ -12,6 +13,7 @@ import { IMPORT_PATHS } from "@/features/imports/paths";
 import { deferred } from "./deferred";
 import { DgiScreen } from "./lazy-dgi";
 import { EntriesScreen, ReportsScreen, SetupScreen } from "./lazy-accounting";
+import { DebtsScreen, PurchaseOrdersScreen, SupplierInvoicesScreen, SuppliersScreen } from "./lazy-achats";
 import { ImportsScreen } from "./lazy-imports";
 import { AlertsScreen, CountsScreen, ItemsScreen, MovementsScreen } from "./lazy-stock";
 import { CustomersScreen, InvoicesScreen, PaymentsScreen, UnpaidScreen } from "./lazy-ventes";
@@ -38,6 +40,10 @@ export const SCREENS: readonly ScreenDef[] = [
   { path: VENTES_PATHS.payments, titleKey: "ventes.payments.title", element: <OfflineAware name="payments">{deferred(PaymentsScreen)}</OfflineAware> },
   { path: VENTES_PATHS.invoices, titleKey: "ventes.invoices.title", element: <OfflineAware name="invoices">{deferred(InvoicesScreen)}</OfflineAware> },
   { path: VENTES_PATHS.unpaid, titleKey: "ventes.unpaid.title", element: <OfflineAware name="unpaid">{deferred(UnpaidScreen)}</OfflineAware> },
+  { path: ACHATS_PATHS.suppliers, titleKey: "achats.suppliers.title", element: deferred(SuppliersScreen) },
+  { path: ACHATS_PATHS.orders, titleKey: "achats.orders.title", element: deferred(PurchaseOrdersScreen) },
+  { path: ACHATS_PATHS.invoices, titleKey: "achats.invoices.title", element: deferred(SupplierInvoicesScreen) },
+  { path: ACHATS_PATHS.debts, titleKey: "achats.debts.title", element: deferred(DebtsScreen) },
   { path: STOCK_PATHS.items, titleKey: "stock.items.title", element: deferred(ItemsScreen) },
   { path: STOCK_PATHS.movements, titleKey: "stock.movements.title", element: deferred(MovementsScreen) },
   { path: STOCK_PATHS.counts, titleKey: "stock.counts.title", element: deferred(CountsScreen) },

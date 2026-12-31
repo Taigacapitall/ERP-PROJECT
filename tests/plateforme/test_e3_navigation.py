@@ -99,7 +99,7 @@ def test_admin_with_ventes_gets_the_six_entries_with_both_languages(world: World
     body = response.json()
     assert set(body) == {"entreprise", "modules"}
     assert body["entreprise"] == "acme"
-    assert ids(body) == ["ventes"]  # Stock est actif mais sans entrée de navigation
+    assert ids(body) == ["ventes", "achats"]
     module = ventes(body)
     assert set(module) == {"id", "label", "maturity", "items"}
     assert module["label"] == {"fr": "Ventes", "en": "Sales"}
@@ -182,14 +182,15 @@ def test_the_reader_sees_ventes_whatever_the_create_right(world: World) -> None:
 # -- activation par entreprise, isolation ----------------------------------------------------------------------
 def test_a_module_not_activated_for_the_company_has_no_entry(world: World) -> None:
     activate(world, acme=["achats"], beta=["achats"])
-    assert fetch(build_app(world), ADMIN_A).json() == {"entreprise": "acme", "modules": []}
+    assert ids(fetch(build_app(world), ADMIN_A).json()) == ["achats"]  # pas de Ventes
 
 
 def test_two_companies_with_different_modules_get_different_results(world: World) -> None:
     activate(world, acme=["ventes", "achats"], beta=["achats"])
     app = build_app(world)
-    assert ids(fetch(app, ADMIN_A).json()) == ["ventes"]
-    assert fetch(app, ADMIN_B).json() == {"entreprise": "beta", "modules": []}
+    assert ids(fetch(app, ADMIN_A).json()) == ["ventes", "achats"]
+    other = fetch(app, ADMIN_B).json()
+    assert other["entreprise"] == "beta" and ids(other) == ["achats"]
 
 
 def test_the_same_user_gets_the_navigation_of_the_company_of_the_session(world: World) -> None:
@@ -198,22 +199,20 @@ def test_the_same_user_gets_the_navigation_of_the_company_of_the_session(world: 
     app = build_app(world)
     client = new_client(app)
     csrf = login_ok(client, MULTI, entreprise="acme")
-    assert ids(client.get(NAVIGATION).json()) == ["ventes"]
+    assert ids(client.get(NAVIGATION).json()) == ["ventes", "achats"]
     switched = client.post(
         "/api/v1/auth/company", json={"entreprise": "beta"}, headers=csrf_headers(csrf)
     )
     assert switched.status_code == 200, switched.text
-    assert client.get(NAVIGATION).json() == {
-        "entreprise": "beta",
-        "modules": [],
-    }  # rien de l'entreprise précédente
+    other = client.get(NAVIGATION).json()  # rien de l'entreprise précédente
+    assert other["entreprise"] == "beta" and ids(other) == ["achats"]
     back = client.post(
         "/api/v1/auth/company",
         json={"entreprise": "acme"},
         headers=csrf_headers(switched.json()["csrf_token"]),
     )
     assert back.status_code == 200
-    assert ids(client.get(NAVIGATION).json()) == ["ventes"]
+    assert ids(client.get(NAVIGATION).json()) == ["ventes", "achats"]
 
 
 def test_a_company_cannot_be_designated_by_a_parameter(world: World) -> None:
@@ -257,7 +256,7 @@ def test_a_module_that_failed_to_start_has_no_entry(
             )  # la condition du test est bien remplie
         response = client.get(NAVIGATION)
         assert response.status_code == 200, response.text
-        assert response.json()["modules"] == []
+        assert ids(response.json()) == ["achats"]  # Ventes en panne : aucune entrée
     finally:
         runtime.close()
 
