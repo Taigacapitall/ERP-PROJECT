@@ -11,6 +11,7 @@ from vorpal.modules.achats.ports.repositories import (
     LandedCostRepository,
     PurchaseNumberSequence,
     PurchaseOrderRepository,
+    SupplierInvoiceRepository,
     SupplierRepository,
 )
 
@@ -22,6 +23,7 @@ class PurchaseUnitOfWork(ABC):
     purchase_orders: PurchaseOrderRepository
     goods_receipts: GoodsReceiptRepository
     landed_costs: LandedCostRepository
+    supplier_invoices: SupplierInvoiceRepository
     sequences: PurchaseNumberSequence
 
     def __enter__(self) -> Self:

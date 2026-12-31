@@ -821,6 +821,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 
  main
  main
+<!-- I1-BEGIN -->
+## I1 : Achats (statut : partielle, à valider)
+
+- API `/api/v1/purchases/*`, écrans `/achats/*`, facture fournisseur, agrégat `achats.dettes`. ADR-054, `RAPPORT_I1.md`.
+- **Au déploiement** : lancer la migration des bases d'entreprise (table `achats_supplier_invoices`, flux de changements).
+- Stock : créer l'article et l'entrepôt `MAIN` avant la réception, sinon aucun mouvement (non affiché). [ ] Frais d'approche et import de facture non exposés. [ ] Tableaux E7.
+<!-- I1-END -->
 
 <!-- J6-BEGIN -->
 ## J6 : licence et mises à jour du bureau (statut : partielle, à valider)

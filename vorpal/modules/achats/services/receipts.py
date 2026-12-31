@@ -132,6 +132,7 @@ class GoodsReceiptService:
             receipt = uow.goods_receipts.get(receipt_id)
             if receipt is None:
                 raise PurchaseNotFoundError(f"Bon de reception '{receipt_id}' introuvable.")
+            uow.purchase_orders.lock(receipt.purchase_order_id)  # double réception concurrente
             order = uow.purchase_orders.get(receipt.purchase_order_id)
             if order is None:
                 raise PurchaseNotFoundError(

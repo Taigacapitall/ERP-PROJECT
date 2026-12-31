@@ -20,13 +20,18 @@
       "id": "achats",
       "label": {"fr": "Achats", "en": "Purchases"},
       "class": "vorpal.modules.achats.module:AchatsModule",
-      "maturity": "experimental",
+      "maturity": "beta",
       "depends": [],
       "permissions": [
         "achats.view", "achats.create", "achats.approve",
         "achats.receive", "achats.landed_cost", "achats.admin"
       ],
-      "navigation": []
+      "navigation": [
+        {"route": "/achats/fournisseurs", "label": {"fr": "Fournisseurs", "en": "Suppliers"}},
+        {"route": "/achats/commandes", "label": {"fr": "Commandes d’achat", "en": "Purchase orders"}},
+        {"route": "/achats/factures", "label": {"fr": "Factures fournisseurs", "en": "Supplier invoices"}},
+        {"route": "/achats/dettes", "label": {"fr": "Dettes fournisseurs", "en": "Supplier debts"}}
+      ]
     },
     {
       "id": "stock",

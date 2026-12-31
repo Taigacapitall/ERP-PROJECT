@@ -7,12 +7,14 @@ from copy import deepcopy
 from vorpal.modules.achats.domain.landed_costs import LandedCostDocument
 from vorpal.modules.achats.domain.purchase_orders import PurchaseOrder
 from vorpal.modules.achats.domain.receipts import GoodsReceipt
+from vorpal.modules.achats.domain.supplier_invoices import SupplierInvoice
 from vorpal.modules.achats.domain.suppliers import Supplier
 from vorpal.modules.achats.ports.repositories import (
     GoodsReceiptRepository,
     LandedCostRepository,
     PurchaseNumberSequence,
     PurchaseOrderRepository,
+    SupplierInvoiceRepository,
     SupplierRepository,
 )
 from vorpal.modules.achats.ports.unit_of_work import PurchaseUnitOfWork
@@ -104,6 +106,23 @@ class InMemoryLandedCostRepository(LandedCostRepository):
         return [deepcopy(item) for item in self._items.values()]
 
 
+class InMemorySupplierInvoiceRepository(SupplierInvoiceRepository):
+    def __init__(self) -> None:
+        self._items: dict[str, SupplierInvoice] = {}
+
+    def get(self, invoice_id: str) -> SupplierInvoice | None:
+        return deepcopy(self._items.get(invoice_id))
+
+    def add(self, invoice: SupplierInvoice) -> None:
+        self._items[invoice.id] = deepcopy(invoice)
+
+    def list_by_order(self, purchase_order_id: str) -> list[SupplierInvoice]:
+        return [deepcopy(i) for i in self._items.values() if i.purchase_order_id == purchase_order_id]
+
+    def reference_used(self, supplier_id: str, reference: str) -> bool:
+        return any(i.supplier_id == supplier_id and i.reference == reference for i in self._items.values())
+
+
 class InMemoryPurchaseNumberSequence(PurchaseNumberSequence):
     def __init__(self) -> None:
         self._counters: dict[tuple[str, int], int] = {}
@@ -147,6 +166,8 @@ class InMemoryPurchaseUnitOfWork(PurchaseUnitOfWork):
         self.goods_receipts = self._goods_receipts_repo
         self.landed_costs = self._landed_costs_repo
         self.sequences = self._sequences_repo
+        self._invoices_repo = InMemorySupplierInvoiceRepository()
+        self.supplier_invoices = self._invoices_repo
 
         self._take_snapshot()
 
@@ -156,6 +177,7 @@ class InMemoryPurchaseUnitOfWork(PurchaseUnitOfWork):
         self._snapshot_receipts = deepcopy(self._goods_receipts_repo._items)
         self._snapshot_landed_costs = deepcopy(self._landed_costs_repo._items)
         self._snapshot_counters = deepcopy(self._sequences_repo._counters)
+        self._snapshot_invoices = deepcopy(self._invoices_repo._items)
 
     def commit(self) -> None:
         self._take_snapshot()
@@ -166,3 +188,4 @@ class InMemoryPurchaseUnitOfWork(PurchaseUnitOfWork):
         self._goods_receipts_repo._items = deepcopy(self._snapshot_receipts)
         self._landed_costs_repo._items = deepcopy(self._snapshot_landed_costs)
         self._sequences_repo._counters = deepcopy(self._snapshot_counters)
+        self._invoices_repo._items = deepcopy(self._snapshot_invoices)

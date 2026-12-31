@@ -55,8 +55,8 @@ FUTURE = datetime.now(UTC) + timedelta(days=3650)
 
 # -- registre et configuration -------------------------------------------------------------------------------
 class TestRegistry:
-    def test_the_five_entities_are_registered(self) -> None:
-        assert set(TABLES) == {"customer", "payment", "invoice", "quote", "order"}
+    def test_the_six_entities_are_registered(self) -> None:
+        assert set(TABLES) == {"customer", "payment", "invoice", "quote", "order", "supplier_invoice"}
 
     def test_permissions_exist_in_the_real_catalog(self) -> None:
         from vorpal.plateforme.catalog import load_catalog
@@ -770,12 +770,13 @@ class TestSchema:
 class TestWithRealVentes:
     def test_all_five_registered_tables_exist_with_the_sync_columns(self, ventes: Any) -> None:
         """Le mapping du registre correspond aux vrais modèles : tables et colonnes présentes, suivi installé."""
+        sales = {e.entity_type: e.table for e in load_entities() if e.module == "ventes"}  # Achats absent ici
         names = set(inspect(ventes.engine).get_table_names())
-        assert set(TABLES.values()) <= names
-        for table in TABLES.values():
+        assert set(sales.values()) <= names
+        for table in sales.values():
             columns = {c["name"] for c in inspect(ventes.engine).get_columns(table)}
             assert {"id", "version", "updated_at", "deleted_at"} <= columns
-        assert tracked_types(ventes.engine) == set(TABLES)
+        assert tracked_types(ventes.engine) == set(sales)
 
     def test_customer_service_writes_are_journalised(self, ventes: Any) -> None:
         customer_id = ventes.customer("Acme")

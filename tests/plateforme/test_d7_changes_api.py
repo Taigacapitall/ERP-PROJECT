@@ -129,7 +129,7 @@ class TestFeedRoute:
         from vorpal.plateforme.audit.changes import load_entities
 
         assert {e.read_path.split("/")[1] for e in load_entities()} == {
-            "customers", "payments", "invoices", "quotes", "orders",
+            "customers", "payments", "invoices", "quotes", "orders", "purchases",
         }
 
     def test_pagination_and_resume_after_interruption(self, world: World) -> None:

@@ -208,7 +208,8 @@ def test_persisting_gap_does_not_rebuild_in_a_loop(
         rows, unreadable = real(conn)
         return [(m, d, c, a + 1, n) for m, d, c, a, n in rows], unreadable
 
-    monkeypatch.setattr(reconcile, "load_control_reader", lambda name: wrong)
+    load = reconcile.load_control_reader
+    monkeypatch.setattr(reconcile, "load_control_reader", lambda name: wrong if name == "ventes" else load(name))
     ident = company(migrated, "a")
     for _ in range(3):
         run_task(migrated, {ident: shop.engine}, ident)
@@ -285,7 +286,7 @@ def test_two_companies_are_isolated(shop: Shop, migrated: Engine, tmp_path: Path
     corrupt(shop.engine, "montant")
     run_task(migrated, {ident: shop.engine, other: shop.engine}, ident)
     with Session(migrated) as db:
-        assert [r.entreprise_id for r in db.scalars(select(ReconciliationEtat))] == [ident]
+        assert {r.entreprise_id for r in db.scalars(select(ReconciliationEtat))} == {ident}
 
 
 def test_schedule_and_architecture() -> None:

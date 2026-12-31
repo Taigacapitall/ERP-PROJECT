@@ -35,6 +35,13 @@
       "table": "ventes_orders",
       "permission": "ventes.view",
       "read_path": "/orders/{id}"
+    },
+    {
+      "entity_type": "supplier_invoice",
+      "module": "achats",
+      "table": "achats_supplier_invoices",
+      "permission": "achats.view",
+      "read_path": "/purchases/invoices/{id}"
     }
   ]
 }

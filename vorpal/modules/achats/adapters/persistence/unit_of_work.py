@@ -12,6 +12,7 @@ from vorpal.modules.achats.adapters.persistence.sql_repositories import (
     SqlGoodsReceiptRepository,
     SqlLandedCostRepository,
     SqlPurchaseOrderRepository,
+    SqlSupplierInvoiceRepository,
     SqlSupplierRepository,
 )
 from vorpal.modules.achats.ports.unit_of_work import PurchaseUnitOfWork
@@ -31,6 +32,7 @@ class SqlPurchaseUnitOfWork(PurchaseUnitOfWork):
         self.purchase_orders = SqlPurchaseOrderRepository(session)
         self.goods_receipts = SqlGoodsReceiptRepository(session)
         self.landed_costs = SqlLandedCostRepository(session)
+        self.supplier_invoices = SqlSupplierInvoiceRepository(session)
         self.sequences = SqlPurchaseNumberSequence(session)
         return self
 

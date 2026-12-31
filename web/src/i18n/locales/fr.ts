@@ -1,4 +1,5 @@
 import { frAccounting, frAccountingErrors } from "./accounting.fr";
+import { frAchats, frAchatsErrors } from "./achats.fr";
 import { frDgi, frDgiErrors } from "./dgi.fr";
 import { frImports, frImportsErrors } from "./imports.fr";
 import { frStock, frStockErrors } from "./stock.fr";
@@ -228,6 +229,7 @@ export const fr = {
     codes: {
       ...frVentesErrors,
       ...frAccountingErrors,
+      ...frAchatsErrors,
       ...frDgiErrors,
       ...frStockErrors,
       ...frImportsErrors,
@@ -320,6 +322,7 @@ export const fr = {
   },
   ventes: frVentes,
   accounting: frAccounting,
+  achats: frAchats,
   dgi: frDgi,
   stock: frStock,
   imports: frImports,

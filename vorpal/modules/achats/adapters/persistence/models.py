@@ -2,10 +2,21 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import UTC, date, datetime
 from decimal import Decimal
 
-from sqlalchemy import Boolean, Date, ForeignKey, Index, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from vorpal.core.db import Base
@@ -166,3 +177,30 @@ class PurchaseSequenceModel(Base):
     sequence_key: Mapped[str] = mapped_column(String(64), primary_key=True)
     fiscal_year: Mapped[int] = mapped_column(Integer, primary_key=True)
     last_value: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+
+
+class SupplierInvoiceModel(Base):
+    __tablename__ = "achats_supplier_invoices"
+    __table_args__ = (
+        UniqueConstraint("supplier_id", "reference", name="uq_achats_si_reference"),
+        Index("ix_achats_si_order", "purchase_order_id"),
+    )
+
+    id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    supplier_id: Mapped[str] = mapped_column(String(64), ForeignKey("achats_suppliers.id"), nullable=False)
+    purchase_order_id: Mapped[str] = mapped_column(String(64), ForeignKey("achats_purchase_orders.id"), nullable=False)
+    reference: Mapped[str] = mapped_column(String(64), nullable=False)
+    invoice_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[date] = mapped_column(Date, nullable=False)
+    currency: Mapped[str] = mapped_column(String(8), nullable=False)
+    status: Mapped[str] = mapped_column(String(16), nullable=False)
+    total_ht: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
+    total_vat: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
+    total_ttc: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
+    lines_json: Mapped[str] = mapped_column(Text, nullable=False)
+    # Colonnes de synchronisation exigées par le flux de changements (D7).
+    version: Mapped[int] = mapped_column(Integer, nullable=False, default=1, server_default="1")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, default=lambda: datetime.now(UTC), server_default=func.now()
+    )
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

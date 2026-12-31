@@ -112,13 +112,16 @@ def test_the_real_navigation_differs_by_company_and_by_role(
     _control, _app, credentials = seeded
     with_ventes = navigation_of(nav_app, credentials, "coq-api-ventes")
     # I2, I3, I4 : Stock, Comptabilité et DGI, actifs pour acme, ont des écrans.
-    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "stock", "comptabilite", "dgi"]
+    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "achats", "stock", "comptabilite", "dgi"]
     assert len(with_ventes["modules"][0]["items"]) == 6
-    for key, company in (("coq-api-sans-ventes", "gamma"), ("coq-api-acheteur", "acme")):
+    for key, company, expected in (
+        ("coq-api-sans-ventes", "gamma", ["stock"]),
+        ("coq-api-acheteur", "acme", ["achats", "stock"]),  # I1 : l'acheteur voit les Achats
+    ):
         body = navigation_of(nav_app, credentials, key)
         assert body["entreprise"] == company
-        assert [m["id"] for m in body["modules"]] == ["stock"]
-        assert len(body["modules"][0]["items"]) == 4
+        assert [m["id"] for m in body["modules"]] == expected
+        assert all(len(m["items"]) == 4 for m in body["modules"])
 
 
 def test_the_switch_account_sees_ventes_in_acme_and_only_stock_in_gamma(
@@ -129,7 +132,7 @@ def test_the_switch_account_sees_ventes_in_acme_and_only_stock_in_gamma(
     assert [
         m["id"]
         for m in navigation_of(nav_app, credentials, "coq-bascule", entreprise="acme")["modules"]
-    ] == ["ventes", "stock", "comptabilite", "dgi"]
+    ] == ["ventes", "achats", "stock", "comptabilite", "dgi"]
     gamma = navigation_of(nav_app, credentials, "coq-bascule", entreprise="gamma")
     assert [m["id"] for m in gamma["modules"]] == ["stock"]
 

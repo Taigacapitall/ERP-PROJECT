@@ -14,11 +14,13 @@ from vorpal.modules.achats.adapters.persistence.import_reader import SupplierImp
 from vorpal.modules.achats.adapters.persistence.import_writer import SupplierImportWriterFactory
 from vorpal.modules.achats.adapters.persistence.migrations import apply_achats_migrations
 from vorpal.modules.achats.adapters.persistence.unit_of_work import SqlPurchaseUnitOfWork
+from vorpal.modules.achats.api_facade import AchatsApi
 from vorpal.modules.achats.manifest import ACHATS_MANIFEST
 from vorpal.modules.achats.ports.extensions import (
     StockReceiptNotifier,
     SupplierInvoiceTemplateImporter,
 )
+from vorpal.modules.achats.services.invoice_records import SupplierInvoiceService
 from vorpal.modules.achats.services.landed_costs import LandedCostService
 from vorpal.modules.achats.services.purchase_orders import PurchaseOrderService
 from vorpal.modules.achats.services.receipts import GoodsReceiptService
@@ -42,6 +44,7 @@ class AchatsModule(BaseModule):
         self.landed_cost_service: LandedCostService | None = None
         self.supplier_invoice_import_service: SupplierInvoiceImportService | None = None
         self.import_reader: SupplierImportReader | None = None  # H3 : aperçu d'un import
+        self.api: AchatsApi | None = None  # I1 : routes HTTP
         self.import_writer: SupplierImportWriterFactory | None = None  # H4
 
     def install(self, ctx: AppContext) -> None:
@@ -112,12 +115,20 @@ class AchatsModule(BaseModule):
         )
 
         self.import_reader = SupplierImportReader(factory)
+        self.api = AchatsApi(
+            factory,
+            self.supplier_service,
+            self.purchase_order_service,
+            self.goods_receipt_service,
+            SupplierInvoiceService(uow_factory, ctx.audit, ctx.authz, ctx.clock),
+        )
         assert self.supplier_service is not None
         self.import_writer = SupplierImportWriterFactory(self.supplier_service, self.import_reader)
 
     def stop(self) -> None:
         self.supplier_service = None
         self.import_reader = None
+        self.api = None
         self.import_writer = None
         self.purchase_order_service = None
         self.goods_receipt_service = None
