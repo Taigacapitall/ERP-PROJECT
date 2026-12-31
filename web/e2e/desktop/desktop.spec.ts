@@ -26,7 +26,7 @@ const customers = {
 /** Imite la coque : le « disque » survit au rechargement, `cut` fait tomber le réseau. */
 async function shell(context: BrowserContext, status = "ok", licence = { write: true, reason: "ok" }) {
   const disk = new Map<string, { value: string | null; rev: number }>();
-  const server = { cut: false };
+  const server = { cut: false, syncs: 0 };
   await context.exposeFunction("fakeInvoke", (command: string, args: Record<string, unknown>) => {
     if (command === "desktop_status") return { code: status, detail: "/chemin" };
     if (command === "api_request") {
@@ -40,7 +40,10 @@ async function shell(context: BrowserContext, status = "ok", licence = { write: 
         body: Array.from(Buffer.from(JSON.stringify(data ?? { code: "not_found", status: 404 }))),
       };
     }
-    if (command === "licence_status" || command === "licence_sync") return licence;
+    if (command === "licence_sync") {
+      server.syncs += 1;
+      return server.cut ? { failed: true } : licence;
+    }
     if (command === "update_install") return "none";
     const name = args.name as string;
     const current = disk.get(name) ?? { value: null, rev: 0 };
@@ -89,4 +92,34 @@ test("poste non payé : lecture seule annoncée, vérification au clavier", asyn
   await page.getByRole("button", { name: fr.desktop.update }).press("Enter");
   await expect(page.getByText(fr.desktop.updates.none)).toBeVisible();
   await expect(page.getByText("Alpha SARL").first()).toBeVisible();
+});
+
+test("J6c : retour sur la fenêtre, puis serveur injoignable", async ({ page, context }) => {
+  const licence = { write: true, reason: "ok" };
+  const { server } = await shell(context, "ok", licence);
+  await page.goto("/ventes/clients");
+  await page.getByRole("button", { name: fr.desktop.check }).click();
+  await expect(page.getByText(fr.desktop.licence.ok)).toBeVisible();
+  Object.assign(licence, { write: false, reason: "expire" });
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(page.getByText(fr.desktop.licence.expire)).toBeVisible();
+  server.cut = true;
+  const before = server.syncs;
+  await page.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect.poll(() => server.syncs).toBeGreaterThan(before);
+  await expect(page.getByText(fr.desktop.licence.expire)).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("J6c : une écriture relance la vérification", async ({ page, context }) => {
+  const licence = { write: true, reason: "ok" };
+  const { server } = await shell(context, "ok", licence);
+  await page.goto("/ventes/clients");
+  await expect(page.getByText("Alpha SARL").first()).toBeVisible();
+  await page.getByRole("button", { name: /^Profil/ }).click();
+  Object.assign(licence, { write: false, reason: "revoque" });
+  const before = server.syncs;
+  await page.getByText(fr.shell.profile.signOut).click();
+  await expect.poll(() => server.syncs).toBeGreaterThan(before);
+  await expect(page.getByText(fr.desktop.licence.revoque)).toBeVisible();
 });

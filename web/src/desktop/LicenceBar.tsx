@@ -1,5 +1,5 @@
 // J6 : état de la licence et mise à jour. L'interdiction d'écrire est faite par Rust, pas ici.
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { i18n as I18n } from "i18next";
 
 import { Button } from "@/components/ui/button";
@@ -20,35 +20,52 @@ export function LicenceBar({ invoke, i18n }: { readonly invoke: Invoke; readonly
   const [status, setStatus] = useState<LicenceStatus | null>(null);
   const [update, setUpdate] = useState<Update | null>(null);
   const [busy, setBusy] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
   const [, setLanguage] = useState(i18n.language);
+  const running = useRef<Promise<LicenceStatus | null> | null>(null);
+  const again = useRef(false);
 
-  const check = useCallback(
-    async (command: "licence_status" | "licence_sync") => {
-      try {
-        setStatus((await invoke(command)) as LicenceStatus);
-      } catch {
-        // Rust continue d'appliquer la règle : on garde le dernier état affiché.
+  // J6c : un seul appel à la fois. Une demande reçue pendant un appel en relance un seul après lui, pour ne pas
+  // manquer un changement survenu entre-temps.
+  const sync = useCallback(() => {
+    again.current = true;
+    running.current ??= (async () => {
+      let last: LicenceStatus | null = null;
+      while (again.current) {
+        again.current = false;
+        try {
+          // Appel différé d'un tour : `running` est toujours renseigné avant sa remise à zéro.
+          last = (await Promise.resolve().then(() => invoke("licence_sync"))) as LicenceStatus;
+          setStatus(last);
+        } catch {
+          // Rust continue d'appliquer la règle : on garde le dernier état affiché.
+          last = null;
+        }
       }
-    },
-    [invoke],
-  );
+      running.current = null;
+      return last;
+    })();
+    return running.current;
+  }, [invoke]);
 
   useEffect(() => {
-    const sync = () => void check("licence_sync");
-    // Aucun minuteur (règle du front) : on relit au retour sur la fenêtre et après chaque écriture.
-    const local = () => void check("licence_status");
-    window.addEventListener("focus", local);
-    window.addEventListener(LICENCE_CHANGED, local);
-    window.addEventListener("online", sync);
+    // Aucun minuteur (règle du front) : retour sur la fenêtre, après chaque écriture, retour du réseau.
+    const refresh = () => {
+      setConfirmed(false);
+      void sync();
+    };
+    window.addEventListener("focus", refresh);
+    window.addEventListener(LICENCE_CHANGED, refresh);
+    window.addEventListener("online", refresh);
     i18n.on("languageChanged", setLanguage);
-    sync();
+    refresh();
     return () => {
-      window.removeEventListener("focus", local);
-      window.removeEventListener(LICENCE_CHANGED, local);
-      window.removeEventListener("online", sync);
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener(LICENCE_CHANGED, refresh);
+      window.removeEventListener("online", refresh);
       i18n.off("languageChanged", setLanguage);
     };
-  }, [check, i18n]);
+  }, [sync, i18n]);
 
   const run = async (action: () => Promise<void>) => {
     setBusy(true);
@@ -63,9 +80,19 @@ export function LicenceBar({ invoke, i18n }: { readonly invoke: Invoke; readonly
           {i18n.t("desktop.readOnly")} {i18n.t(`desktop.licence.${status.reason}`)}
         </p>
       )}
-      <Button variant="contour" disabled={busy} onClick={() => void run(() => check("licence_sync"))}>
+      <Button
+        variant="contour"
+        disabled={busy}
+        onClick={() =>
+          void run(async () => {
+            setConfirmed(false);
+            setConfirmed((await sync())?.write === true);
+          })
+        }
+      >
         {i18n.t("desktop.check")}
       </Button>
+      {confirmed && status?.write === true && <p role="status">{i18n.t("desktop.licence.ok")}</p>}
       <Button
         variant="contour"
        
