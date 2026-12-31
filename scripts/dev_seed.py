@@ -151,6 +151,9 @@ USERS: tuple[DevUser, ...] = (
     DevUser("coq-langue", "Coquille langue", (("acme", "lecteur"),)),
     # -- E4d : un compte par parcours Ventes (Beta reste sans données : état « liste vide ») -----------------------
     DevUser("stock-parcours", "Stock parcours", (("acme", "administrateur"),)),
+    # -- H4 : parcours d'import (complet avec reprise, puis clavier et accessibilité) ----------------------------------
+    DevUser("import-parcours", "Import parcours", (("acme", "administrateur"),)),
+    DevUser("import-clavier", "Import clavier", (("acme", "administrateur"),)),
     DevUser("ventes-j1", "Ventes parcours J1", (("acme", "administrateur"),)),
     DevUser("ventes-liste", "Ventes liste", (("acme", "administrateur"),)),
     DevUser("ventes-iso", "Ventes isolation", (("acme", "administrateur"), ("beta", "administrateur"))),

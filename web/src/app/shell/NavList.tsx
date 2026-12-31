@@ -4,7 +4,9 @@ import { NavLink } from "react-router";
 import { translateError } from "@/i18n/apiErrors";
 import { pickLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
+import { useSession } from "@/features/auth/session/context";
 import { PATHS } from "@/features/auth/session/state";
+import { IMPORT_PATHS } from "@/features/imports/paths";
 
 import { displayableModules, useNavigation } from "../navigation/useNavigation";
 
@@ -30,6 +32,12 @@ export function NavList({
 }) {
   const { t, i18n } = useTranslation();
   const navigation = useNavigation(companySlug);
+  const session = useSession();
+  // H4 : l'import appartient à la Plateforme, il n'est pas dans le catalogue des modules. Le droit vient de la session.
+  const canImport =
+    session.status === "authenticated" &&
+    session.me.permissions.includes("plateforme.import") &&
+    implemented.has(IMPORT_PATHS.home);
   const modules = navigation.data === undefined ? [] : displayableModules(navigation.data, implemented);
   return (
     <div className="flex flex-col gap-3">
@@ -56,6 +64,13 @@ export function NavList({
             </ul>
           </li>
         ))}
+        {canImport && (
+          <li className="pt-2">
+            <NavLink to={IMPORT_PATHS.home} className={ITEM} onClick={onNavigate}>
+              <span>{t("imports.title")}</span>
+            </NavLink>
+          </li>
+        )}
       </ul>
       {navigation.isPending && (
         <p role="status" className="px-3 text-t-legende text-legende">

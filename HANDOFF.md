@@ -800,12 +800,13 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 <!-- J4-END -->
 
 <!-- H4-BEGIN -->
-## H4 : parties 1 et 2 (moteur et serveur), à valider par Josh
+## H4 : partie 3 (écran d'import), à valider par Josh
 
-**État : partiel. Partie 2 livrée dans `vorpal_h4_partie2.zip`, non commitée.** Branche `feature/h4-serveur`. Détails : `RAPPORT_H4.md`, `docs/adr/ADR-053.md`.
+**État : écran livré dans `vorpal_h4_partie3.zip`, non commité.** Branche `feature/h4-ecran`, base `origin/main` (`1580887`). Détails : `RAPPORT_H4.md`, `docs/adr/ADR-053.md`.
 
-- Après fusion : `python scripts/d7_migrate_tenants.py`, puis redémarrer l'API et le worker.
-- Reste : partie 3 (écran, Playwright). A_VALIDER : durée de conservation des lots exécutés.
+- Après fusion : reconstruire le web ; l'API et le worker ne changent pas. Le worker doit tourner pour qu'un import s'exécute.
+- Si la migration de la partie 2 n'a pas été faite : `python scripts/d7_migrate_tenants.py`, puis redémarrer l'API et le worker.
+- A_VALIDER : suivi automatique d'un import (exception à l'ADR-025) ; durée de conservation des lots exécutés.
 <!-- H4-END -->
 
 <!-- I4-BEGIN -->
