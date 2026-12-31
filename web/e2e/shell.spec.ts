@@ -92,7 +92,7 @@ test.describe("coquille", () => {
     expect(body.modules.map((m) => m.id)).toEqual(["ventes", "stock", "comptabilite", "dgi"]); // le serveur l'offre...
     const navigation = page.getByRole("navigation", { name: fr.shell.nav.label });
     await expect(navigation.getByRole("link", { name: fr.shell.nav.home })).toHaveAttribute("aria-current", "page");
-    await expect(navigation.getByRole("link")).toHaveCount(13); // ...la coquille ne montre rien qui mène nulle part
+    await expect(navigation.getByRole("link")).toHaveCount(14); // ...la coquille ne montre rien qui mène nulle part
     await expect(navigation.locator('a[href="/ventes/clients"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/factures"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/paiements"]')).toBeVisible();
@@ -104,6 +104,7 @@ test.describe("coquille", () => {
     await expect(navigation.locator('a[href="/comptabilite/etats"]')).toBeVisible();
     await expect(navigation.locator('a[href="/comptabilite/parametrage"]')).toBeVisible();
     await expect(navigation.locator('a[href="/dgi/certification"]')).toBeVisible();
+    await expect(navigation.locator('a[href="/imports"]')).toBeVisible(); // H4 : droit plateforme.import
     await expect(navigation.getByText("Ventes", { exact: true })).toBeVisible();
   });
 

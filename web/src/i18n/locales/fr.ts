@@ -1,5 +1,6 @@
 import { frAccounting, frAccountingErrors } from "./accounting.fr";
 import { frDgi, frDgiErrors } from "./dgi.fr";
+import { frImports, frImportsErrors } from "./imports.fr";
 import { frStock, frStockErrors } from "./stock.fr";
 import { frVentes, frVentesErrors } from "./ventes.fr";
 import { frOffline } from "./ventes.offline.fr";
@@ -229,6 +230,7 @@ export const fr = {
       ...frAccountingErrors,
       ...frDgiErrors,
       ...frStockErrors,
+      ...frImportsErrors,
       cache_closed: "Le serveur redémarre. Réessayez dans un instant.",
       cache_saturated: "Le serveur est très sollicité. Réessayez dans un instant.",
       company_not_provisionable: "Cette entreprise ne peut pas être ouverte pour le moment.",
@@ -320,6 +322,7 @@ export const fr = {
   accounting: frAccounting,
   dgi: frDgi,
   stock: frStock,
+  imports: frImports,
   dashboard: {
     refresh: "Actualiser",
     sales: "Tableau de bord des ventes",

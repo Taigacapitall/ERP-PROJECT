@@ -1,4 +1,4 @@
-# RAPPORT H4 (statut : partiel, parties 1 et 2 livrées)
+# RAPPORT H4 (statut : parties 1 à 3 livrées, partie 3 à valider)
 
 ## Partie 1
 Moteur `imports/executor.py` et 4 tests.
@@ -21,7 +21,17 @@ Non couvert : la mort « entre écriture et trace » est simulée par une except
 porte que sur le verrou) ; volume mesuré sur les articles seulement ; pas de mesure avec un réseau entre
 l'application et la base.
 
-**Reste (partie 3)** : écran, parcours Playwright.
+## Partie 3 : écran
+Base : `origin/main`, commit `1580887` (la partie 2 y est fusionnée). Branche : `feature/h4-ecran`.
+
+Livré : `web/src/features/imports/` (modèle, téléversement, colonnes, aperçu, confirmation, suivi, résultat, reprise,
+deux rapports CSV, annulation), français et anglais, entrée de menu selon le droit `plateforme.import`.
+Tests : `web/tests/imports.test.tsx` (13) ; `web/e2e/imports.spec.ts` (3 parcours, API, PostgreSQL et worker réels,
+échec partiel puis reprise, axe, clavier, hors ligne) ; `shell.spec.ts` adapté (14 liens). Comptes de développement
+`import-parcours` et `import-clavier` dans `scripts/dev_seed.py`.
+Mesure (50 000 lignes, une fois, machine locale) : aperçu 2,4 s, changement de page 0,1 s.
+
+Le suivi n'est pas automatique (ADR-025) : bouton « Actualiser ».
 
 ## Déploiement
 Après fusion : migrer les entreprises (`python scripts/d7_migrate_tenants.py`), puis redémarrer l'API et le worker.
