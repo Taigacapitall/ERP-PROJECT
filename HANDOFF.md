@@ -820,7 +820,6 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 
  main
  main
-HEAD
 
 <!-- J6-BEGIN -->
 ## J6 : licence et mises à jour du bureau (statut : partielle, à valider)
@@ -836,7 +835,6 @@ HEAD
 - Code : `web/packages/offline-core/src/{sync,cache,integrity}.ts`, `web/src/offline/service.ts`. ADR-058, `RAPPORT_J5.md`.
 - [ ] Stock par mouvements : attend I2. [ ] `verify_j5.sh`, PostgreSQL, Playwright, essai réel à deux postes.
 <!-- J5-END -->
-origin/main
 
 <!-- I2-BEGIN -->
 ## I2 — Stock : mouvements, inventaire, alertes (à valider par Josh)
@@ -845,3 +843,10 @@ origin/main
 - [ ] `verify_i2.sh`. [ ] CI de la branche (dont `ventes-j1`, en échec dans l'environnement de livraison).
 - Reste : stock hors ligne (J5), réceptions d'achats (I1), valorisation comptable, widget du tableau de bord.
 <!-- I2-END -->
+
+<!-- J6B-BEGIN -->
+## J6b : complément licence et mises à jour (statut : partielle)
+
+- Révocation d'un poste par l'administrateur, essai de licence contre un vrai serveur, clippy. ADR-059, `RAPPORT_J6B.md`.
+- [ ] Workflow `desktop` au vert et installeur. [ ] Mise à jour réelle 0.1.0 → 0.2.0 sous Windows. [ ] Clés.
+<!-- J6B-END -->

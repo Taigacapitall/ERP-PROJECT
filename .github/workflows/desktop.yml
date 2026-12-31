@@ -18,6 +18,8 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y libwebkit2gtk-4.1-dev libdbus-1-dev librsvg2-dev
       - run: npm ci && npm run build:desktop
         working-directory: web
+      - run: cargo clippy --all-targets --locked -- -D warnings
+        working-directory: desktop/src-tauri
       - run: cargo test --locked
         working-directory: desktop/src-tauri
   windows:

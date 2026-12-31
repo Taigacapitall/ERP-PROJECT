@@ -50,3 +50,12 @@ Sans clé publique de licence à la compilation, le poste reste **en lecture seu
 
 Deux copies hors ligne (deux supports), jamais dans le dépôt, qui est public, ni par messagerie. Clé perdue : il faut
 recompiler et réinstaller tous les postes. Clé volée : en créer une autre et recompiler.
+
+## Révoquer un poste (administrateur)
+
+`GET /api/v1/licence/appareils`, puis `POST /api/v1/licence/appareils/bureau-…/revoke` (session et en-tête CSRF).
+Il n'y a pas encore d'écran. Effet à la prochaine vérification du poste.
+
+## Essai contre un vrai serveur (base jetable)
+
+    VORPAL_CONTROL_DATABASE_URL=postgresql://…/vorpal_e2e bash scripts/j6b_essai_serveur.sh
