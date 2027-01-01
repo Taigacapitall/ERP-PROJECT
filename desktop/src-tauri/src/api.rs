@@ -6,7 +6,7 @@ use std::{sync::Mutex, time::Duration};
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::db::Db;
+use crate::{db::Db, licence};
 
 const COOKIE_DOCUMENT: &str = "cookie";
 const REQUEST_HEADERS: [&str; 7] =
@@ -39,6 +39,15 @@ pub fn read_only_response() -> Response {
         status: 403,
         headers: vec![("content-type".into(), "application/problem+json".into())],
         body: br#"{"status":403,"code":"subscription_read_only","title":"Licence","detail":"Poste en lecture seule."}"#.to_vec(),
+    }
+}
+
+/// Écriture tentée sur un poste révoqué : même refus que le serveur, la file marque « à revoir ».
+pub fn revoked_response() -> Response {
+    Response {
+        status: 403,
+        headers: vec![("content-type".into(), "application/problem+json".into())],
+        body: br#"{"status":403,"code":"device_revoked","title":"Licence","detail":"Poste revoque."}"#.to_vec(),
     }
 }
 
@@ -86,6 +95,7 @@ pub async fn forward(client: &reqwest::Client, server: &Url, db: &Mutex<Db>, req
             outgoing = outgoing.header(name, value);
         }
     }
+    outgoing = outgoing.header(licence::POSTE_HEADER, licence::device_id(db)?);
     let stored = db.lock().map_err(|_| "database")?.read(COOKIE_DOCUMENT).map_err(|_| "database")?;
     if let Some(cookie) = stored.value.and_then(|raw| serde_json::from_str::<Cookie>(&raw).ok()) {
         if cookie.server == origin {
@@ -107,6 +117,9 @@ pub async fn forward(client: &reqwest::Client, server: &Url, db: &Mutex<Db>, req
         }
     }
     let body = response.bytes().await.map_err(|_| "network")?.to_vec();
+    if status == 403 && serde_json::from_slice::<serde_json::Value>(&body).is_ok_and(|v| v["code"] == "device_revoked") {
+        licence::mark_revoked(db)?;
+    }
     Ok(Response { status, headers, body })
 }
 

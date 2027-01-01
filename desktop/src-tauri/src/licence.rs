@@ -11,6 +11,10 @@ use url::Url;
 use crate::{api, db::Db};
 
 const DOCUMENT: &str = "licence";
+/// Refus `device_revoked` reçu du serveur ; levé par un jeton accepté. La page n'y accède pas.
+const REVOKED: &str = "revocation";
+/// En-tête qui lie la session au poste, posé ici et jamais par la page.
+pub const POSTE_HEADER: &str = "x-vorpal-poste";
 /// Écart d'horloge toléré (secondes).
 const TOLERANCE: i64 = 300;
 
@@ -110,11 +114,28 @@ fn save(db: &mut Db, state: &State) -> Result<(), String> {
     Ok(())
 }
 
+/// Identifiant du poste, créé au premier appel.
+pub fn device_id(db: &Mutex<Db>) -> Result<String, String> {
+    Ok(load(&mut *db.lock().map_err(|_| "database")?)?.device)
+}
+
+fn set_revoked(db: &mut Db, revoked: bool) -> Result<(), String> {
+    db.write(REVOKED, revoked.then_some("1"), None).map_err(|_| "database")?;
+    Ok(())
+}
+
+pub fn mark_revoked(db: &Mutex<Db>) -> Result<(), String> {
+    set_revoked(&mut *db.lock().map_err(|_| "database")?, true)
+}
+
 /// Vérification au démarrage et avant chaque écriture ; retient l'heure la plus avancée.
 pub fn current(db: &Mutex<Db>, key: Option<&VerifyingKey>, now: i64) -> Result<Status, String> {
     let mut db = db.lock().map_err(|_| "database")?;
     let mut state = load(&mut db)?;
-    let status = evaluate(&state, key, now);
+    let mut status = evaluate(&state, key, now);
+    if db.read(REVOKED).map_err(|_| "database")?.value.is_some() {
+        status = Status { write: false, reason: "revoque", until: None, modules: Vec::new() };
+    }
     if now > state.last_seen {
         state.last_seen = now;
         save(&mut db, &state)?;
@@ -144,6 +165,7 @@ pub async fn sync(
         if response.status == 200 {
             if body["jeton"].as_str().is_some_and(|token| accept(&mut state, token, key)) {
                 save(&mut locked, &state)?;
+                set_revoked(&mut locked, false)?;
             }
         } else if response.status == 403 && body["code"] == "company_suspended" {
             state.suspended = true;

@@ -29,6 +29,8 @@ export const listOrders = async (api: ApiClient, cursor: string | null) =>
   required((await api.http.GET("/api/v1/purchases/orders", page(cursor))).data);
 export const listSupplierInvoices = async (api: ApiClient, cursor: string | null) =>
   required((await api.http.GET("/api/v1/purchases/invoices", page(cursor))).data);
+export const getCatalog = async (api: ApiClient) => required((await api.http.GET("/api/v1/purchases/catalog")).data);
+export type Catalog = Awaited<ReturnType<typeof getCatalog>>;
 export const listDebts = async (api: ApiClient) => required((await api.http.GET("/api/v1/purchases/debts")).data).items;
 
 export async function createSupplier(api: ApiClient, body: NewSupplier, idempotencyKey: string) {

@@ -250,6 +250,7 @@ export const fr = {
       company_not_provisioned: "L’installation de cette entreprise n’est pas terminée.",
       company_required: "Choisissez d’abord une entreprise.",
       company_suspended: "Cette entreprise est suspendue.",
+      device_revoked: "Ce poste a été révoqué par un administrateur. Les saisies non envoyées restent sur le poste, à revoir.",
       compliance_error: "L’opération ne respecte pas une règle de conformité.",
       conflict: "L’opération est en conflit avec l’état actuel.",
       cors_forbidden: "Cette origine n’est pas autorisée.",

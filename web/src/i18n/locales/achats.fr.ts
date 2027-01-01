@@ -15,6 +15,19 @@ export const frAchats = {
   invoicedQuantity: "{{item}} : quantité facturée (reçu : {{received}})",
   debtsNote: "Total des factures enregistrées et non annulées. Les paiements fournisseurs ne sont pas gérés.",
   loading: "Chargement…", empty: "Rien à afficher.", more: "Charger plus",
+  mainWarehouse: "Principal",
+  vat: "TVA", service: "Service (non stocké)", vatToValidate: "Choix de TVA à valider par un comptable.",
+  noItem: "Aucun article en {{currency}} : créez-le dans Stock, Articles.",
+  askStock: "Demandez à une personne qui gère le stock de le faire.",
+  issues: {
+    warehouseMissing: "L’entrepôt {{code}} n’existe pas.", warehouseInactive: "L’entrepôt {{code}} est désactivé.",
+    itemMissing: "L’article {{code}} n’est pas au catalogue du stock.", itemInactive: "L’article {{code}} est désactivé.",
+    currency: "L’article {{code}} n’est pas valorisé en {{currency}} : refaites la commande avec un article de cette devise.",
+  },
+  fixes: {
+    warehouseMissing: "Créer l’entrepôt {{code}}", warehouseInactive: "Réactiver l’entrepôt {{code}}",
+    itemMissing: "Créer l’article {{code}}", itemInactive: "Réactiver l’article {{code}}",
+  },
   statuses: {
     DRAFT: "Brouillon", CONFIRMED: "Confirmée", PARTIALLY_RECEIVED: "Partiellement reçue", RECEIVED: "Reçue",
     CANCELLED: "Annulée", RECORDED: "Enregistrée",
@@ -23,5 +36,10 @@ export const frAchats = {
 export const frAchatsErrors = {
   purchase_validation: "Saisie d’achat refusée : vérifiez les champs.",
   purchase_conflict: "Opération impossible : quantité, prix, référence ou statut incompatible.",
+  stock_item_missing: "Réception bloquée : article absent du catalogue du stock.",
+  stock_item_inactive: "Réception bloquée : article désactivé.",
+  stock_currency_mismatch: "Réception bloquée : l’article est valorisé dans une autre devise.",
+  stock_quantity_precision: "Réception bloquée : trop de décimales pour cet article.",
+  stock_warehouse_missing: "Réception bloquée : entrepôt MAIN absent ou désactivé.",
   purchase_not_found: "Élément d’achat introuvable.",
 };

@@ -111,6 +111,8 @@ def order_to_model(order: PurchaseOrder) -> tuple[PurchaseOrderModel, list[Purch
             vat_rate=Decimal(str(line.vat_rate)),
             discount_rate=Decimal(str(line.discount_rate)),
             quantity_received=Decimal(str(line.quantity_received)),
+            stocked=line.stocked,
+            vat_code=line.vat_code,
         )
         for line in order.lines
     ]
@@ -132,6 +134,8 @@ def order_from_model(
             vat_rate=Decimal(str(lm.vat_rate)),
             discount_rate=Decimal(str(lm.discount_rate)),
             quantity_received=Decimal(str(lm.quantity_received)),
+            stocked=lm.stocked,
+            vat_code=lm.vat_code,
         )
         for lm in line_models
     ]

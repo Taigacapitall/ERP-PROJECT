@@ -11,7 +11,11 @@ from decimal import Decimal
 from vorpal.core import AuditLog, AuthorizationService, Currency, Money, User
 from vorpal.core.contracts import InvoiceDTO
 from vorpal.modules.ventes.domain.customers import Customer
-from vorpal.modules.ventes.domain.errors import SalesComplianceError, SalesValidationError
+from vorpal.modules.ventes.domain.errors import (
+    SalesComplianceError,
+    SalesConflictError,
+    SalesValidationError,
+)
 from vorpal.modules.ventes.domain.invoices import SalesInvoice
 from vorpal.modules.ventes.domain.payments import Payment
 from vorpal.modules.ventes.domain.totals import ensure_strict_decimal
@@ -145,3 +149,12 @@ class ApplicationService:
     def _decimals(self, currency: Currency) -> int:
         """Retourne le nombre de decimales configure pour une devise."""
         return self._deps.settings.rounding.decimals_for(currency)
+
+
+def ensure_active_customer(customer: Customer) -> None:
+    """Aucun nouveau brouillon de facture pour un client désactivé (les paiements restent possibles)."""
+    if not customer.is_active:
+        raise SalesConflictError(
+            f"Le client '{customer.id}' est désactivé : facture impossible.",
+            code="customer_inactive",
+        )

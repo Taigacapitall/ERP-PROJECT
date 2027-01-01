@@ -7,6 +7,9 @@ from dataclasses import dataclass
 from vorpal.modules.stock.domain.errors import StockConflictError, StockValidationError
 from vorpal.modules.stock.domain.values import normalize_code
 
+# Entrepôt des réceptions d'achat (même code que le défaut des Achats).
+DEFAULT_WAREHOUSE = "MAIN"
+
 
 @dataclass
 class Warehouse:

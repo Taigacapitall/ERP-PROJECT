@@ -40,13 +40,17 @@ def post(api: Session, path: str, body: Any = None) -> Any:
     return api.post(P + path, body, key())
 
 
-def make_order(api: Session, quantity: str = "10", currency: str = "USD") -> dict[str, Any]:
+def make_order(
+    api: Session, quantity: str = "10", currency: str = "USD", stocked: bool = True,
+    item_code: str = "ART1",
+) -> dict[str, Any]:
     supplier = str(uuid.uuid4())
     created = post(api, "/suppliers", {"id": supplier, "name": "Fournisseur " + supplier[:6], "nif": "A123"})
     assert created.status_code == 201, created.text
     order = post(api, "/orders", {
         "id": str(uuid.uuid4()), "supplier_id": supplier, "order_date": "2026-11-29", "currency": currency,
-        "lines": [{"item_code": "ART1", "designation": "Câble", "quantity": quantity, "unit_price_ht": "5.00"}],
+        "lines": [{"item_code": item_code, "designation": "Câble", "quantity": quantity, "unit_price_ht": "5.00",
+                   "stocked": stocked}],
     })
     assert order.status_code == 201, order.text
     return order.json()
@@ -65,6 +69,9 @@ def invoice(order: dict[str, Any], quantity: str, reference: str = "F-1", **extr
 
 def test_full_flow_partial_receipt_invoice_and_debts(app: FastAPI) -> None:
     admin = Session(app, ADMIN_A)
+    for code, currency in (("ART1", "USD"), ("ART2", "CDF")):
+        item = {"code": code, "name": code, "currency": currency}
+        assert admin.post("/stock/items", item).status_code == 201
     order = make_order(admin)
     assert post(admin, f"/orders/{order['id']}/receipts", receipt(order, "1")).status_code == 409  # brouillon
     assert post(admin, f"/orders/{order['id']}/confirm").json()["status"] == "CONFIRMED"
@@ -92,7 +99,7 @@ def test_full_flow_partial_receipt_invoice_and_debts(app: FastAPI) -> None:
     assert post(admin, f"/orders/{order['id']}/receipts", receipt(order, "6")).status_code == 201
     assert post(admin, "/invoices", invoice(order, "6", "F-1")).status_code == 409  # référence déjà saisie
 
-    cdf = make_order(admin, "2", "CDF")
+    cdf = make_order(admin, "2", "CDF", item_code="ART2")
     post(admin, f"/orders/{cdf['id']}/confirm")
     post(admin, f"/orders/{cdf['id']}/receipts", receipt(cdf, "2"))
     post(admin, "/invoices", invoice(cdf, "2"))
@@ -153,9 +160,12 @@ def test_receipt_enters_stock_once(app: FastAPI) -> None:
     assert [(m["item_code"], m["quantity_delta"].split(".")[0]) for m in movements] == [("ART1", "4")], movements
 
 
-def test_unknown_article_keeps_the_receipt_and_moves_nothing(app: FastAPI) -> None:
-    """Limite (ADR-054) : Stock ne crée pas l'article ; la réception reste validée, sans mouvement."""
+def test_unknown_article_blocks_the_receipt(app: FastAPI) -> None:
+    """ADR-054 amendé : plus de réception validée sans mouvement."""
     admin = Session(app, ADMIN_A)
-    order, _, _ = received(admin, "USD")
-    assert admin.get(f"{P}/orders/{order['id']}").json()["status"] == "PARTIALLY_RECEIVED"
+    order = make_order(admin)
+    post(admin, f"/orders/{order['id']}/confirm")
+    assert post(admin, f"/orders/{order['id']}/receipts", receipt(order, "4")).status_code == 409
+    assert admin.get(f"{P}/orders/{order['id']}").json()["status"] == "CONFIRMED"
     assert admin.get("/stock/movements").json()["items"] == []
+

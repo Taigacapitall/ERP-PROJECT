@@ -15,6 +15,19 @@ export const enAchats = {
   invoicedQuantity: "{{item}}: invoiced quantity (received: {{received}})",
   debtsNote: "Total of recorded, non-cancelled invoices. Supplier payments are not managed.",
   loading: "Loading…", empty: "Nothing to show.", more: "Load more",
+  mainWarehouse: "Main",
+  vat: "VAT", service: "Service (not stocked)", vatToValidate: "VAT choices to be validated by an accountant.",
+  noItem: "No item in {{currency}}: create it under Stock, Items.",
+  askStock: "Ask someone who manages stock to do it.",
+  issues: {
+    warehouseMissing: "Warehouse {{code}} does not exist.", warehouseInactive: "Warehouse {{code}} is inactive.",
+    itemMissing: "Item {{code}} is not in the stock catalogue.", itemInactive: "Item {{code}} is inactive.",
+    currency: "Item {{code}} is not valued in {{currency}}: redo the order with an item in that currency.",
+  },
+  fixes: {
+    warehouseMissing: "Create warehouse {{code}}", warehouseInactive: "Reactivate warehouse {{code}}",
+    itemMissing: "Create item {{code}}", itemInactive: "Reactivate item {{code}}",
+  },
   statuses: {
     DRAFT: "Draft", CONFIRMED: "Confirmed", PARTIALLY_RECEIVED: "Partially received", RECEIVED: "Received",
     CANCELLED: "Cancelled", RECORDED: "Recorded",
@@ -23,5 +36,10 @@ export const enAchats = {
 export const enAchatsErrors = {
   purchase_validation: "Purchase entry refused: check the fields.",
   purchase_conflict: "Not possible: quantity, price, reference or status mismatch.",
+  stock_item_missing: "Receipt blocked: item not in the stock catalogue.",
+  stock_item_inactive: "Receipt blocked: item is inactive.",
+  stock_currency_mismatch: "Receipt blocked: item is valued in another currency.",
+  stock_quantity_precision: "Receipt blocked: too many decimals for this item.",
+  stock_warehouse_missing: "Receipt blocked: warehouse MAIN is missing or inactive.",
   purchase_not_found: "Purchase record not found.",
 };

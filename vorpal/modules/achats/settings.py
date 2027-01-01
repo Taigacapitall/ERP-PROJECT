@@ -33,6 +33,17 @@ class SequenceConfig(BaseModel):
     padding: int = Field(default=5, ge=1, le=12)
 
 
+class VatChoice(BaseModel):
+    """Choix de TVA proposé sur une ligne d'achat (A_VALIDER par un comptable)."""
+
+    model_config = ConfigDict(frozen=True)
+
+    code: str = Field(pattern=r"^[a-z0-9_]{1,32}$")
+    rate: Decimal = Field(ge=Decimal("0"), le=Decimal("1"))
+    label_fr: str = Field(min_length=1, max_length=60)
+    label_en: str = Field(min_length=1, max_length=60)
+
+
 class PurchaseSettings(BaseModel):
     """Parametres du module Achats charges depuis JSON."""
 
@@ -42,6 +53,7 @@ class PurchaseSettings(BaseModel):
     default_currency: Currency = Currency.USD
     default_payment_terms_days: int = Field(default=30, ge=0, le=365)
     default_vat_rate: Decimal = Field(default=Decimal("0.16"), ge=Decimal("0"), le=Decimal("1"))
+    vat_choices: tuple[VatChoice, ...] = ()
     landed_cost_allocation_method: LandedCostAllocationMethod = LandedCostAllocationMethod.BY_AMOUNT
     sequences: dict[str, SequenceConfig] = Field(
         default_factory=lambda: {

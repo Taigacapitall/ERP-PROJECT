@@ -484,6 +484,14 @@ class TenantRuntime:
         for module in instances.values():
             registry.register(module)
         registry.start_all(app)  # un module qui échoue passe FAILED sans bloquer les autres
+        for name, module in instances.items():
+            hook = getattr(module, "on_activation", None)  # données de départ, idempotent
+            if hook is None or registry.get_state(name).name != "RUNNING":
+                continue
+            try:
+                hook()
+            except Exception as exc:
+                self._log.warning("Module %s : données de départ non créées : %s", name, exc)
         return registry, instances, skipped
 
     # -- fermeture ------------------------------------------------------------------------------

@@ -138,7 +138,10 @@ class PurchaseIngestionService:
         receipt_id = _text(payload, "goods_receipt_id")
         receipt_date = _iso_date(payload, "receipt_date")
         currency = _currency(payload)
-        rows = _rows(payload, "lines")
+        # Les services (« non stockés ») ne créent ni mouvement ni exigence d'entrepôt.
+        rows = [row for row in _rows(payload, "lines") if row.get("stocked", True) is not False]
+        if not rows:
+            return []
         posted: list[PostedMovement] = []
         with self._uow_factory() as uow:
             warehouse = self._warehouse_for(uow, _text(payload, "warehouse_code"))

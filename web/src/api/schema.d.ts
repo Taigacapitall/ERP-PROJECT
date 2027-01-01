@@ -431,7 +431,7 @@ export interface paths {
         put?: never;
         /**
          * Connexion
-         * @description Ouvre une session (cookie HttpOnly). La réponse donne le jeton CSRF à renvoyer dans `X-CSRF-Token`. Codes : `invalid_credentials`, `totp_required`, `totp_invalid`, `too_many_attempts` (en-tête `Retry-After`), `company_forbidden`.
+         * @description Ouvre une session (cookie HttpOnly). La réponse donne le jeton CSRF à renvoyer dans `X-CSRF-Token`. Codes : `invalid_credentials`, `totp_required`, `totp_invalid`, `too_many_attempts` (en-tête `Retry-After`), `company_forbidden`, `device_revoked`.
          */
         post: operations["login_route_api_v1_auth_login_post"];
         delete?: never;
@@ -1357,6 +1357,23 @@ export interface paths {
         put?: never;
         /** Cancel Payment */
         post: operations["cancel_payment_api_v1_payments__payment_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchases/catalog": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Purchase Catalog */
+        get: operations["purchase_catalog_api_v1_purchases_catalog_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -2452,6 +2469,22 @@ export interface components {
              * @description Nombre décimal en chaîne (jamais d'exposant).
              */
             period_debit: string;
+        };
+        /** CatalogItemOut */
+        CatalogItemOut: {
+            /** Code */
+            code: string;
+            /**
+             * Currency
+             * @enum {string}
+             */
+            currency: "USD" | "CDF";
+            /** Is Active */
+            is_active: boolean;
+            /** Name */
+            name: string;
+            /** Unit */
+            unit: string;
         };
         /** ChangeEntryOut */
         ChangeEntryOut: {
@@ -4482,13 +4515,17 @@ export interface components {
             item_code: string;
             /** Quantity */
             quantity: string;
+            /**
+             * Stocked
+             * @default true
+             */
+            stocked: boolean;
             /** Unit Price Ht */
             unit_price_ht: string;
-            /**
-             * Vat Rate
-             * @default 0.16
-             */
-            vat_rate: string;
+            /** Vat Code */
+            vat_code?: string | null;
+            /** Vat Rate */
+            vat_rate?: string | null;
         };
         /** OrderLineOut */
         OrderLineOut: {
@@ -4834,6 +4871,35 @@ export interface components {
             /** Type */
             type: string;
         };
+        /** PurchaseCatalog */
+        PurchaseCatalog: {
+            /** Item Vat */
+            item_vat: {
+                [key: string]: string;
+            };
+            /** Items */
+            items: components["schemas"]["CatalogItemOut"][];
+            /** Stock Enabled */
+            stock_enabled: boolean;
+            /** Supplier Vat */
+            supplier_vat: {
+                [key: string]: string;
+            };
+            /** Vat Choices */
+            vat_choices: components["schemas"]["VatChoiceOut"][];
+            /**
+             * Vat Status
+             * @constant
+             */
+            vat_status: "A_VALIDER";
+            /**
+             * Warehouse
+             * @enum {string}
+             */
+            warehouse: "ok" | "missing" | "inactive";
+            /** Warehouse Code */
+            warehouse_code: string;
+        };
         /** PurchaseOrderItem */
         PurchaseOrderItem: {
             /**
@@ -4912,11 +4978,15 @@ export interface components {
              * @description Nombre décimal en chaîne (jamais d'exposant).
              */
             quantity_received: string;
+            /** Stocked */
+            stocked: boolean;
             /**
              * Unit Price Ht
              * @description Nombre décimal en chaîne (jamais d'exposant).
              */
             unit_price_ht: string;
+            /** Vat Code */
+            vat_code: string | null;
             /**
              * Vat Rate
              * @description Nombre décimal en chaîne (jamais d'exposant).
@@ -5814,6 +5884,20 @@ export interface components {
             id: string;
             /** Nom */
             nom: string;
+        };
+        /** VatChoiceOut */
+        VatChoiceOut: {
+            /** Code */
+            code: string;
+            /** Label En */
+            label_en: string;
+            /** Label Fr */
+            label_fr: string;
+            /**
+             * Rate
+             * @description Nombre décimal en chaîne (jamais d'exposant).
+             */
+            rate: string;
         };
         /** WarehouseIn */
         WarehouseIn: {
@@ -14441,6 +14525,89 @@ export interface operations {
             };
             /** @description En-tête If-Match obligatoire. */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Trop de requêtes ou de tentatives (voir l'en-tête Retry-After). */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Erreur interne (le détail est dans les journaux, retrouvable par request_id). */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Service temporairement indisponible. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    purchase_catalog_api_v1_purchases_catalog_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchaseCatalog"];
+                };
+            };
+            /** @description Authentification requise ou identifiants invalides. */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Accès refusé (permission manquante, entreprise suspendue...). */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Ressource introuvable. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur). */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -616,6 +616,44 @@
         "title": "BalanceRow",
         "type": "object"
       },
+      "CatalogItemOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "currency": {
+            "enum": [
+              "USD",
+              "CDF"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "is_active": {
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "unit",
+          "currency",
+          "is_active"
+        ],
+        "title": "CatalogItemOut",
+        "type": "object"
+      },
       "ChangeEntryOut": {
         "additionalProperties": false,
         "properties": {
@@ -6437,16 +6475,39 @@
             "title": "Quantity",
             "type": "string"
           },
+          "stocked": {
+            "default": true,
+            "title": "Stocked",
+            "type": "boolean"
+          },
           "unit_price_ht": {
             "pattern": "^\\d{1,12}(\\.\\d{1,4})?$",
             "title": "Unit Price Ht",
             "type": "string"
           },
+          "vat_code": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code"
+          },
           "vat_rate": {
-            "default": "0.16",
-            "pattern": "^\\d{1,12}(\\.\\d{1,4})?$",
-            "title": "Vat Rate",
-            "type": "string"
+            "anyOf": [
+              {
+                "pattern": "^\\d{1,12}(\\.\\d{1,4})?$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Rate"
           }
         },
         "required": [
@@ -7414,6 +7475,73 @@
         "title": "Problem",
         "type": "object"
       },
+      "PurchaseCatalog": {
+        "additionalProperties": false,
+        "properties": {
+          "item_vat": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Item Vat",
+            "type": "object"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CatalogItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "stock_enabled": {
+            "title": "Stock Enabled",
+            "type": "boolean"
+          },
+          "supplier_vat": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Supplier Vat",
+            "type": "object"
+          },
+          "vat_choices": {
+            "items": {
+              "$ref": "#/components/schemas/VatChoiceOut"
+            },
+            "title": "Vat Choices",
+            "type": "array"
+          },
+          "vat_status": {
+            "const": "A_VALIDER",
+            "title": "Vat Status",
+            "type": "string"
+          },
+          "warehouse": {
+            "enum": [
+              "ok",
+              "missing",
+              "inactive"
+            ],
+            "title": "Warehouse",
+            "type": "string"
+          },
+          "warehouse_code": {
+            "title": "Warehouse Code",
+            "type": "string"
+          }
+        },
+        "required": [
+          "stock_enabled",
+          "warehouse",
+          "warehouse_code",
+          "items",
+          "vat_status",
+          "vat_choices",
+          "item_vat",
+          "supplier_vat"
+        ],
+        "title": "PurchaseCatalog",
+        "type": "object"
+      },
       "PurchaseOrderItem": {
         "additionalProperties": false,
         "properties": {
@@ -7560,11 +7688,26 @@
             "title": "Quantity Received",
             "type": "string"
           },
+          "stocked": {
+            "title": "Stocked",
+            "type": "boolean"
+          },
           "unit_price_ht": {
             "description": "Nombre décimal en chaîne (jamais d'exposant).",
             "pattern": "^-?\\d+(\\.\\d+)?$",
             "title": "Unit Price Ht",
             "type": "string"
+          },
+          "vat_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vat Code"
           },
           "vat_rate": {
             "description": "Nombre décimal en chaîne (jamais d'exposant).",
@@ -7581,7 +7724,9 @@
           "quantity_received",
           "unit_price_ht",
           "vat_rate",
-          "discount_rate"
+          "discount_rate",
+          "stocked",
+          "vat_code"
         ],
         "title": "PurchaseOrderLineOut",
         "type": "object"
@@ -9856,6 +10001,37 @@
           "nom"
         ],
         "title": "UserOut",
+        "type": "object"
+      },
+      "VatChoiceOut": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label_en": {
+            "title": "Label En",
+            "type": "string"
+          },
+          "label_fr": {
+            "title": "Label Fr",
+            "type": "string"
+          },
+          "rate": {
+            "description": "Nombre décimal en chaîne (jamais d'exposant).",
+            "pattern": "^-?\\d+(\\.\\d+)?$",
+            "title": "Rate",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "rate",
+          "label_fr",
+          "label_en"
+        ],
+        "title": "VatChoiceOut",
         "type": "object"
       },
       "WarehouseIn": {
@@ -13262,7 +13438,7 @@
     },
     "/api/v1/auth/login": {
       "post": {
-        "description": "Ouvre une session (cookie HttpOnly). La réponse donne le jeton CSRF à renvoyer dans `X-CSRF-Token`. Codes : `invalid_credentials`, `totp_required`, `totp_invalid`, `too_many_attempts` (en-tête `Retry-After`), `company_forbidden`.",
+        "description": "Ouvre une session (cookie HttpOnly). La réponse donne le jeton CSRF à renvoyer dans `X-CSRF-Token`. Codes : `invalid_credentials`, `totp_required`, `totp_invalid`, `too_many_attempts` (en-tête `Retry-After`), `company_forbidden`, `device_revoked`.",
         "operationId": "login_route_api_v1_auth_login_post",
         "requestBody": {
           "content": {
@@ -20788,6 +20964,97 @@
         "summary": "Cancel Payment",
         "tags": [
           "Ventes"
+        ]
+      }
+    },
+    "/api/v1/purchases/catalog": {
+      "get": {
+        "operationId": "purchase_catalog_api_v1_purchases_catalog_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchaseCatalog"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Authentification requise ou identifiants invalides."
+          },
+          "403": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Accès refusé (permission manquante, entreprise suspendue...)."
+          },
+          "404": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Ressource introuvable."
+          },
+          "422": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Données invalides (le champ ``errors`` donne l'emplacement de chaque erreur)."
+          },
+          "429": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Trop de requêtes ou de tentatives (voir l'en-tête Retry-After)."
+          },
+          "500": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Erreur interne (le détail est dans les journaux, retrouvable par request_id)."
+          },
+          "503": {
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Service temporairement indisponible."
+          }
+        },
+        "summary": "Purchase Catalog",
+        "tags": [
+          "Achats"
         ]
       }
     },

@@ -20,6 +20,8 @@ export interface ApiClientOptions {
   readonly onSessionExpired?: (problem: ApiProblem) => void;
   /** J1 : appelé sur 403 `company_suspended`, `company_archived` ou `company_not_active`. */
   readonly onAccessRevoked?: () => void;
+  /** Appelé sur 403 `device_revoked`, AVANT la fermeture de la session (son propriétaire est encore connu). */
+  readonly onDeviceRevoked?: () => void;
   /** État de la connexion (E3) : alimenté par les réponses et les pannes réseau. Créé s'il est absent. */
   readonly connection?: ConnectionStore;
 }
@@ -71,6 +73,13 @@ export function createApiClient(options: ApiClientOptions = {}) {
       }
       if (problem.status === 403 && ACCESS_REVOKED.has(problem.code)) {
         options.onAccessRevoked?.();
+      }
+      if (problem.status === 403 && problem.code === "device_revoked") {
+        options.onDeviceRevoked?.();
+        if (csrf.get() !== null) {
+          csrf.set(null);
+          options.onSessionExpired?.(problem);
+        }
       }
       throw problem;
     },
