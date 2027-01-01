@@ -17,9 +17,11 @@ from vorpal.modules.stock.adapters.events import (
 )
 from vorpal.modules.stock.adapters.persistence.import_reader import ItemImportReader
 from vorpal.modules.stock.adapters.persistence.import_writer import ItemImportWriterFactory
+from vorpal.modules.stock.adapters.persistence.listing import DuplicateKeyError
 from vorpal.modules.stock.adapters.persistence.migrations import apply_stock_migrations
 from vorpal.modules.stock.adapters.persistence.unit_of_work import SqlStockUnitOfWork
 from vorpal.modules.stock.api_facade import StockApi
+from vorpal.modules.stock.domain.warehouses import DEFAULT_WAREHOUSE, Warehouse
 from vorpal.modules.stock.manifest import (
     EVENT_GOODS_RECEIPT_VALIDATED,
     EVENT_LANDED_COST_ALLOCATED,
@@ -125,6 +127,20 @@ class StockModule(BaseModule):
             self.inventory_service,
             self.query_service,
         )
+
+    def on_activation(self) -> None:
+        """Crée l'entrepôt ``MAIN`` s'il manque ; un entrepôt désactivé le reste.
+
+        Appelé par la couche hôte à chaque ouverture : les entreprises existantes sont couvertes.
+        """
+        assert self.uow_factory is not None
+        try:
+            with self.uow_factory() as uow:
+                if uow.warehouses.get(DEFAULT_WAREHOUSE) is not None:
+                    return
+                uow.warehouses.add(Warehouse(code=DEFAULT_WAREHOUSE, name="Principal"))
+        except DuplicateKeyError:  # créé au même instant par un autre processus
+            return
 
     def stop(self) -> None:
         for handler in self._handlers:

@@ -251,6 +251,7 @@ export const en: Translation = {
       company_not_provisioned: "Setup of this company is not complete.",
       company_required: "Choose a company first.",
       company_suspended: "This company is suspended.",
+      device_revoked: "An administrator revoked this computer. Unsent entries stay on it, marked for review.",
       compliance_error: "This operation breaks a compliance rule.",
       conflict: "This operation conflicts with the current state.",
       cors_forbidden: "This origin is not allowed.",

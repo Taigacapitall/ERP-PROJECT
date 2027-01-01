@@ -167,6 +167,12 @@ export function createQueueService(api: ApiClient, queryClient: QueryClient, sto
       return result;
     },
     flush: now,
+    /** Poste révoqué : à appeler tant que la session désigne encore l'entreprise. */
+    async revoked(): Promise<void> {
+      if (queue === null) return;
+      await queue.block(owner()?.companyId ?? null, { status: 403, code: "device_revoked" });
+      await refresh(true);
+    },
     async retry(entityId: string): Promise<ReviveResult> {
       const result = (await queue?.retry(entityId)) ?? "storage";
       await refresh(true);

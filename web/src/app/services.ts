@@ -44,12 +44,15 @@ export interface ServicesOptions {
 export function createServices(options: ServicesOptions = {}): Services {
   const csrf = createCsrfStore();
   const queryClient = createQueryClient();
-  const holder: { api: ApiClient | null; offline: OfflineService | null } = { api: null, offline: null };
+  const holder: { api: ApiClient | null; offline: OfflineService | null; queue: QueueService | null } = { api: null, offline: null, queue: null };
   const api = createApiClient({
     csrf,
     ...(options.fetch === undefined ? {} : { fetch: options.fetch }),
     onAccessRevoked: () => {
       holder.offline?.wipe();
+    },
+    onDeviceRevoked: () => {
+      void holder.queue?.revoked();
     },
     onSessionExpired: (problem) => {
       if (holder.api !== null) {
@@ -65,6 +68,7 @@ export function createServices(options: ServicesOptions = {}): Services {
   holder.offline = offline;
   const defaultQueue = typeof indexedDB === "undefined" ? null : createIdbQueueStore(indexedDB);
   const queue = createQueueService(api, queryClient, options.queueStore === undefined ? defaultQueue : options.queueStore);
+  holder.queue = queue;
   const appRoutes = options.routes ?? routes;
   return {
     api,

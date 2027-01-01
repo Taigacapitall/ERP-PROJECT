@@ -54,6 +54,7 @@ from vorpal.plateforme.control.users import (
 )
 from vorpal.plateforme.security.passwords import PasswordService
 from vorpal.plateforme.security.rbac import OWNER_CODE
+from vorpal.plateforme.security.sessions import close_poste_sessions
 
 
 # -- erreurs (codes stables ; la correspondance HTTP est dans api/errors.py ou héritée du Core) --
@@ -700,6 +701,13 @@ def revoke_device(
     active = [device for device, _user, _role in rows if device.revoque_le is None]
     for device in active:
         device.revoque_le = now
+    close_poste_sessions(
+        db,
+        device_id,
+        [user.id for _device, user, _role in rows],
+        now=now,
+        entreprise_id=entreprise_id,
+    )
     if active:
         _journal(
             db, actor.id, entreprise_id, "device.revoke", {"cible": device_id}, actor.request_id

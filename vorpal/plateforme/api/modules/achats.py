@@ -94,7 +94,9 @@ class OrderLineIn(_Body):
     designation: str = Field(min_length=1, max_length=255)
     quantity: Decimal2
     unit_price_ht: Decimal2
-    vat_rate: Decimal2 = "0.16"
+    vat_rate: Decimal2 | None = None  # absent : taux du choix, sinon taux par défaut du module
+    vat_code: str | None = Field(None, max_length=32)
+    stocked: bool = True
 
 
 class OrderIn(_Body):
@@ -127,6 +129,32 @@ class InvoiceIn(_Body):
     invoice_date: date
     due_date: date | None = None
     lines: list[InvoiceLineIn] = Field(min_length=1, max_length=200)
+
+
+def _stock(access: Access) -> Any | None:
+    """Façade du Stock, ou ``None`` si l'entreprise n'a pas activé ce module."""
+    tenant = access.tenant
+    if "stock" not in tenant.modules and "stock" not in tenant.skipped:
+        return None
+    api = getattr(tenant.module("stock"), "api", None)  # activé mais en panne : refus
+    if api is None:
+        raise ApiError(503, "module_unavailable", "Le Stock n'est pas prêt pour cette entreprise.")
+    return api
+
+
+def _receipt_guard(access: Access) -> Callable[[str, str, list[Any]], None] | None:
+    stock = _stock(access)
+    if stock is None:
+        return None
+
+    def guard(currency: str, warehouse_code: str, lines: list[Any]) -> None:
+        problem = stock.receipt_problem(
+            warehouse_code=warehouse_code, currency=currency, lines=lines
+        )
+        if problem is not None:
+            raise ApiError(409, problem[0], problem[1])
+
+    return guard
 
 
 def _data(value: Any) -> dict[str, Any]:
@@ -225,7 +253,15 @@ def receive_goods(order_id: Id, body: ReceiptIn, access: Receive, services: Serv
     ident = parse_client_uuid(body.id, field_name="id")
     return _once(access, services, idem, lambda: _api(access).receive(
         access.user, order_id, receipt_id=ident, receipt_date=body.receipt_date,
-        lines=[line.model_dump() for line in body.lines]))
+        lines=[line.model_dump() for line in body.lines], guard=_receipt_guard(access)))
+
+
+@router.get(f"{BASE}/catalog", response_model=None, responses=contract(out.PurchaseCatalog))
+def purchase_catalog(access: View) -> dict[str, Any]:
+    stock = _stock(access)
+    catalog = {"warehouse": "ok", "warehouse_code": "MAIN", "items": []} if stock is None else _data(stock.purchase_catalog())
+    vat = _data(_api(access).vat_options())
+    return {"stock_enabled": stock is not None, **catalog, **vat}
 
 
 @router.get(f"{BASE}/invoices", response_model=None, responses=contract(out.SupplierInvoicePage, errors=LISTING))

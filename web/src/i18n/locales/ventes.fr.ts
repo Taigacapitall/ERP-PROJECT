@@ -41,6 +41,7 @@ export const frVentes = {
 } as const;
 
 export const frVentesErrors = {
+  customer_inactive: "Ce client est désactivé : aucune nouvelle facture. Ses factures émises restent payables.",
   subscription_read_only: "Abonnement en lecture seule : modification impossible.",
   version_conflict: "Cet élément a été modifié entre-temps. Rechargez-le puis recommencez.",
   precondition_required: "La version de l’élément est requise. Rechargez la page.",

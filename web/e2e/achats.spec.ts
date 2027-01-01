@@ -22,10 +22,19 @@ test("parcours fournisseur, commande, réception, facture, au clavier", async ({
   await page.getByRole("button", { name: t.addSupplier }).press("Enter");
   await expect(page.getByRole("cell", { name, exact: true })).toBeVisible();
 
+  // La réception exige un article du catalogue du stock.
+  const item = `ART-${suffix}`.toUpperCase();
+  await page.goto("/stock/articles");
+  await page.getByRole("button", { name: fr.stock.items.new }).click();
+  const form = page.getByRole("dialog");
+  await form.getByLabel(fr.stock.code, { exact: true }).fill(item);
+  await form.getByLabel(fr.stock.name, { exact: true }).fill("Câble");
+  await form.getByRole("button", { name: fr.stock.save }).click();
+  await expect(form).toHaveCount(0);
+
   await page.goto("/achats/commandes");
   await page.getByLabel(t.supplier).selectOption({ label: name });
-  await page.getByLabel(t.item).fill("ART1");
-  await page.getByLabel(t.designation).fill("Câble");
+  await page.getByLabel(t.item).selectOption(item);
   await page.getByLabel(t.quantity).fill("10");
   await page.getByLabel(t.price).fill("5,00");
   await page.getByRole("button", { name: t.addOrder }).press("Enter");

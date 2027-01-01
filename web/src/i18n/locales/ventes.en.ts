@@ -44,6 +44,7 @@ export const enVentes: Widen<typeof frVentes> = {
 };
 
 export const enVentesErrors: Widen<typeof frVentesErrors> = {
+  customer_inactive: "This customer is deactivated: no new invoice. Issued invoices can still be paid.",
   subscription_read_only: "Read-only subscription: changes are not possible.",
   version_conflict: "This item was changed in the meantime. Reload it and try again.",
   precondition_required: "The item version is required. Reload the page.",

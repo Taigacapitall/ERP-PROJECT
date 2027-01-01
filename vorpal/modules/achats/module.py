@@ -121,6 +121,7 @@ class AchatsModule(BaseModule):
             self.purchase_order_service,
             self.goods_receipt_service,
             SupplierInvoiceService(uow_factory, ctx.audit, ctx.authz, ctx.clock),
+            settings,
         )
         assert self.supplier_service is not None
         self.import_writer = SupplierImportWriterFactory(self.supplier_service, self.import_reader)

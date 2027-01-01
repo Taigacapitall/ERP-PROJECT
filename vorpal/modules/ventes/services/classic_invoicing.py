@@ -22,7 +22,11 @@ from vorpal.modules.ventes.domain.invoices import InvoiceLine, InvoiceStatus, Sa
 from vorpal.modules.ventes.domain.payments import Allocation, Payment, PaymentMethod, PaymentStatus
 from vorpal.modules.ventes.ports.unit_of_work import SalesUnitOfWork
 from vorpal.modules.ventes.ports.versioning import MetaCapture, insert, persist, store_of
-from vorpal.modules.ventes.services.common import ApplicationService, PostCommitBatch
+from vorpal.modules.ventes.services.common import (
+    ApplicationService,
+    PostCommitBatch,
+    ensure_active_customer,
+)
 
 PERM_CREATE = "ventes.create"
 PERM_CONFIRM = "ventes.confirm"
@@ -75,6 +79,7 @@ class ClassicInvoicingService(ApplicationService):
             customer = uow.customers.get(order.customer_id)
             if customer is None:
                 raise SalesValidationError(f"Client '{order.customer_id}' introuvable.")
+            ensure_active_customer(customer)
             billed = (
                 {line.line_id: line.remaining_quantity for line in order.lines if line.remaining_quantity > 0}
                 if quantities is None

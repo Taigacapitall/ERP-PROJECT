@@ -18,7 +18,7 @@ from vorpal.core.money import Currency, Money
 from vorpal.core.security import User
 from vorpal.modules.achats.adapters.persistence import models as m
 from vorpal.modules.achats.adapters.persistence.unit_of_work import SqlPurchaseUnitOfWork
-from vorpal.modules.achats.domain.errors import PurchaseNotFoundError
+from vorpal.modules.achats.domain.errors import PurchaseNotFoundError, PurchaseValidationError
 from vorpal.modules.achats.domain.purchase_orders import PurchaseOrder, PurchaseOrderLine
 from vorpal.modules.achats.domain.receipts import GoodsReceipt, GoodsReceiptLine
 from vorpal.modules.achats.domain.supplier_invoices import SupplierInvoice
@@ -27,6 +27,7 @@ from vorpal.modules.achats.services.invoice_records import SupplierInvoiceServic
 from vorpal.modules.achats.services.purchase_orders import PurchaseOrderService
 from vorpal.modules.achats.services.receipts import GoodsReceiptService
 from vorpal.modules.achats.services.suppliers import SupplierService
+from vorpal.modules.achats.settings import PurchaseSettings
 
 _EPOCH = datetime(1970, 1, 1, tzinfo=UTC)  # aucun horodatage en base
 
@@ -147,7 +148,7 @@ def order_dict(o: PurchaseOrder) -> dict[str, Any]:
                 "line_id": x.line_id, "item_code": x.item_code, "designation": x.designation,
                 "quantity_ordered": x.quantity_ordered, "quantity_received": x.quantity_received,
                 "unit_price_ht": x.unit_price_ht.amount, "vat_rate": x.vat_rate,
-                "discount_rate": x.discount_rate,
+                "discount_rate": x.discount_rate, "stocked": x.stocked, "vat_code": x.vat_code,
             }
             for x in o.lines
         ],
@@ -173,6 +174,10 @@ def invoice_dict(i: SupplierInvoice) -> dict[str, Any]:
     }
 
 
+# (devise, entrepôt, [(article, quantité)]) : lève si la réception ne pourrait pas entrer en stock.
+ReceiptGuard = Callable[[str, str, list[tuple[str, Decimal]]], None]
+
+
 class AchatsApi:
     def __init__(
         self,
@@ -181,7 +186,9 @@ class AchatsApi:
         orders: PurchaseOrderService,
         receipts: GoodsReceiptService,
         invoices: SupplierInvoiceService,
+        settings: PurchaseSettings,
     ) -> None:
+        self._settings = settings
         self._sessions = sessions
         self._suppliers, self._orders, self._receipts, self._invoices = suppliers, orders, receipts, invoices
 
@@ -245,13 +252,16 @@ class AchatsApi:
 
     def create_order(
         self, actor: User, *, order_id: str, supplier_id: str, order_date: date, currency: str | None,
-        lines: list[dict[str, str]],
+        lines: list[dict[str, Any]],
     ) -> dict[str, Any]:
         chosen = Currency(currency or self.supplier(supplier_id)["preferred_currency"])
+        rates = [self._vat(line) for line in lines]
         built = [
             PurchaseOrderLine(
                 f"{order_id}-{index}", line["item_code"], line["designation"], Decimal(line["quantity"]),
-                Money(Decimal(line["unit_price_ht"]), chosen), Decimal(line["vat_rate"]),
+                Money(Decimal(line["unit_price_ht"]), chosen), rates[index - 1],
+                vat_code=line.get("vat_code"),
+                stocked=bool(line.get("stocked", True)),
             )
             for index, line in enumerate(lines, 1)
         ]
@@ -259,16 +269,59 @@ class AchatsApi:
             self._orders.create_order(actor, order_id, supplier_id, order_date, currency=chosen, lines=built)
         )
 
+    def _vat(self, line: dict[str, Any]) -> Decimal:
+        """Taux de la ligne : celui du choix configuré, sinon le taux envoyé (16 % par défaut)."""
+        code, sent = line.get("vat_code"), line.get("vat_rate")
+        if code is None:
+            return Decimal(sent) if sent is not None else self._settings.default_vat_rate
+        choice = next((c for c in self._settings.vat_choices if c.code == code), None)
+        if choice is None:
+            raise PurchaseValidationError(f"Choix de TVA inconnu : '{code}'.")
+        if sent is not None and Decimal(sent) != choice.rate:
+            raise PurchaseValidationError("Le taux envoyé contredit le choix de TVA.")
+        return choice.rate
+
+    def vat_options(self) -> dict[str, Any]:
+        """Choix configurés et préremplissage : dernière saisie par article et par fournisseur."""
+        order, line = m.PurchaseOrderModel, m.PurchaseOrderLineModel
+        stmt = (
+            select(order.supplier_id, line.item_code, line.vat_code)
+            .join(line, line.purchase_order_id == order.id)
+            .where(line.vat_code.is_not(None))
+            .order_by(order.order_date.desc(), order.number.desc(), line.line_id)
+            .limit(1000)
+        )
+        items: dict[str, str] = {}
+        suppliers: dict[str, str] = {}
+        with self._sessions() as session:
+            for supplier_id, item_code, code in session.execute(stmt):
+                if code is not None:
+                    items.setdefault(item_code.upper(), code)
+                    suppliers.setdefault(supplier_id, code)
+        return {
+            "vat_status": "A_VALIDER",
+            "vat_choices": [
+                {"code": c.code, "rate": c.rate, "label_fr": c.label_fr, "label_en": c.label_en}
+                for c in self._settings.vat_choices
+            ],
+            "item_vat": items,
+            "supplier_vat": suppliers,
+        }
+
     def order_action(self, actor: User, order_id: str, action: str) -> dict[str, Any]:
         run = self._orders.confirm_order if action == "confirm" else self._orders.cancel_order
         return order_dict(run(actor, order_id))
 
     def receive(
-        self, actor: User, order_id: str, *, receipt_id: str, receipt_date: date, lines: list[dict[str, str]]
+        self, actor: User, order_id: str, *, receipt_id: str, receipt_date: date, lines: list[dict[str, str]],
+        guard: ReceiptGuard | None = None,
     ) -> dict[str, Any]:
         """Crée puis valide la réception. Rejouable : un brouillon resté après une coupure est repris."""
         with self._uow() as uow:
             receipt = uow.goods_receipts.get(receipt_id)
+        # Contrôle avant toute écriture ; une réception déjà validée se rejoue sans contrôle.
+        if guard is not None and (receipt is None or receipt.status.value == "DRAFT"):
+            self._check(order_id, lines if receipt is None else receipt_dict(receipt)["lines"], guard)
         if receipt is None:
             order = self.order(order_id)
             known = {line["line_id"]: line for line in order["lines"]}
@@ -290,6 +343,16 @@ class AchatsApi:
         if receipt.status.value == "DRAFT":
             receipt = self._receipts.validate_receipt(actor, receipt_id)
         return receipt_dict(receipt)
+
+    def _check(self, order_id: str, lines: Sequence[dict[str, Any]], guard: ReceiptGuard) -> None:
+        order = self.order(order_id)
+        known = {line["line_id"]: line for line in order["lines"]}
+        goods = [
+            (source["item_code"], Decimal(line["quantity"]))
+            for line in lines
+            if (source := known.get(line["order_line_id"])) is not None and source["stocked"]
+        ]
+        guard(order["currency"], "MAIN", goods)
 
     def record_invoice(
         self, actor: User, *, invoice_id: str, purchase_order_id: str, reference: str, invoice_date: date,

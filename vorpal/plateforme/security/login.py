@@ -23,6 +23,8 @@ from vorpal.plateforme.security.ratelimit import BucketSpec
 from vorpal.plateforme.security.sessions import (
     IssuedSession,
     SessionService,
+    device_revoked_error,
+    poste_revoked,
     register_device,
     require_membership,
 )
@@ -67,6 +69,7 @@ def login(
     totp: TotpService | None = None,
     totp_code: str | None = None,
     policy: LoginPolicy | None = None,
+    poste_id: str | None = None,
 ) -> LoginResult:
     pol = policy or LoginPolicy()
     now = sessions.clock()
@@ -101,12 +104,23 @@ def login(
     if previous_token:  # rotation à la connexion : l'ancien identifiant ne survit jamais
         sessions.revoke(db, previous_token)
     appareil_id = None
+    # Après le mot de passe et le second facteur : l'état d'un poste n'est pas révélé avant.
+    if poste_id and entreprise_id is None and poste_revoked(
+        db, poste_id, user_id=user.id, entreprise_id=None
+    ):
+        db.commit()
+        raise device_revoked_error()
     if entreprise_id is not None:
         try:
             require_membership(db, user.id, entreprise_id)
         except ValidationError:
             db.commit()
             raise
+        if poste_id and poste_revoked(
+            db, poste_id, user_id=user.id, entreprise_id=entreprise_id
+        ):
+            db.commit()
+            raise device_revoked_error()
         company = db.get(Entreprise, entreprise_id)
         if trust_device and device_id and company is not None and company.appareils_confiance_autorises:
             appareil_id = register_device(db, user.id, device_id, now=now).id
@@ -117,6 +131,7 @@ def login(
         appareil_id=appareil_id,
         adresse=adresse,
         user_agent=user_agent,
+        poste_id=poste_id,
     )
     must_change = user.mot_de_passe_temporaire
     must_enroll = entreprise_id is not None and requires_enrollment(db, user.id, entreprise_id)

@@ -38,6 +38,7 @@ from vorpal.plateforme.api.maintenance_guard import enforce_maintenance
 from vorpal.plateforme.api.pagination import random_cursor_key
 from vorpal.plateforme.api.subscription_guard import SubscriptionGate
 from vorpal.plateforme.catalog import CatalogEntry
+from vorpal.plateforme.control.models import Session as SessionModel
 from vorpal.plateforme.control.models import Utilisateur
 from vorpal.plateforme.security import support
 from vorpal.plateforme.security.csrf import CSRF_HEADER, csrf_token_for, requires_csrf, verify_csrf
@@ -52,9 +53,14 @@ from vorpal.plateforme.security.rbac import (
 )
 from vorpal.plateforme.security.sessions import (
     COOKIE_NAME,
+    POSTE_HEADER,
     SessionInfo,
     SessionService,
     clear_cookie_header,
+    desktop_id,
+    device_revoked_error,
+    hash_token,
+    poste_revoked,
 )
 from vorpal.plateforme.security.totp import TotpService
 from vorpal.plateforme.tenancy.runtime import TenantContext, TenantRuntime
@@ -186,6 +192,7 @@ def authenticate_request(
         raise ApiError(401, "session_required", "Connexion requise.")
     info = services.sessions.validate(db, token)
     db.commit()  # la validation peut avoir mis à jour l'activité ou révoqué la session
+    _refuse_revoked_poste(request, db, services, token, info)
     if info is None:
         raise ApiError(
             401,
@@ -216,6 +223,33 @@ def authenticate_request(
         must_change_password=user.mot_de_passe_temporaire,
         operateur_vorpal=user.operateur_vorpal,
     )
+
+
+def _refuse_revoked_poste(
+    request: Request,
+    db: Session,
+    services: ApiServices,
+    token: str,
+    info: SessionInfo | None,
+) -> None:
+    """403 ``device_revoked`` : poste de la session ou de la requête révoqué (session fermée comprise).
+
+    Le cookie n'est pas effacé : chaque rejeu depuis ce poste reçoit ainsi le même refus.
+    """
+    row = db.get(SessionModel, hash_token(token))
+    if row is None:
+        return
+    header = desktop_id(request.headers.get(POSTE_HEADER))
+    for poste in {header, row.poste_id} - {None}:
+        if poste is not None and poste_revoked(
+            db, poste, user_id=row.utilisateur_id, entreprise_id=row.entreprise_id
+        ):
+            services.sessions.revoke(db, token)
+            db.commit()
+            raise ApiError(403, "device_revoked", device_revoked_error().message)
+    if info is not None and header is not None and row.poste_id is None:
+        row.poste_id = header  # session ouverte avant la correction
+        db.commit()
 
 
 def _principal(

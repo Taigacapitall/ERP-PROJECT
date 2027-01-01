@@ -12,7 +12,11 @@ from vorpal.modules.ventes.domain.errors import (
 )
 from vorpal.modules.ventes.domain.invoices import InvoiceLine, InvoiceStatus, SalesInvoice
 from vorpal.modules.ventes.ports.versioning import MetaCapture, insert, persist, store_of
-from vorpal.modules.ventes.services.common import ApplicationService, PostCommitBatch
+from vorpal.modules.ventes.services.common import (
+    ApplicationService,
+    PostCommitBatch,
+    ensure_active_customer,
+)
 
 PERM_INVOICE_CREATE = "ventes.create"
 PERM_INVOICE_VALIDATE = "ventes.confirm"
@@ -37,8 +41,10 @@ class InvoiceService(ApplicationService):
         self._require(actor, PERM_INVOICE_CREATE)
         batch = PostCommitBatch()
         with self._deps.uow_factory() as uow:
-            if uow.customers.get(customer_id) is None:
+            customer = uow.customers.get(customer_id)
+            if customer is None:
                 raise SalesValidationError(f"Client '{customer_id}' introuvable.")
+            ensure_active_customer(customer)
             invoice = SalesInvoice(
                 id=invoice_id or self._deps.id_factory(),
                 customer_id=customer_id,

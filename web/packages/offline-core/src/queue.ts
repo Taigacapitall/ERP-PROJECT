@@ -309,6 +309,15 @@ export function createWriteQueue(store: QueueStore, options: QueueOptions = {}) 
         flushing = false;
       }
     },
+    /** Poste révoqué : tout ce qui attend passe « à revoir », rien n'est effacé. `null` : entreprise inconnue. */
+    block: (companyId: string | null, problem: OperationProblem) =>
+      mutate((state) => {
+        const hit = (item: Operation) => item.status === "pending" && (companyId === null || item.owner.companyId === companyId);
+        return state.operations.filter(hit).reduce<QueueState>((next, item) => log(next, item, now(), "refused", problem.code), {
+          ...state,
+          operations: state.operations.map((item) => (hit(item) ? { ...item, status: "review" as const, problem } : item)),
+        });
+      }),
     /** Retour du réseau ou demande explicite : les attentes tombent, sauf un délai imposé par 429. */
     hurry: () =>
       mutate((state) => ({

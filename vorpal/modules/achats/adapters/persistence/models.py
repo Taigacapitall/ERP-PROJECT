@@ -16,6 +16,7 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    true,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -93,6 +94,10 @@ class PurchaseOrderLineModel(Base):
     vat_rate: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
     discount_rate: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
     quantity_received: Mapped[Decimal] = mapped_column(DecimalText(), nullable=False)
+    vat_code: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    stocked: Mapped[bool] = mapped_column(
+        Boolean, nullable=False, default=True, server_default=true()
+    )
 
 
 class GoodsReceiptModel(Base):

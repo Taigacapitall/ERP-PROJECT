@@ -92,8 +92,9 @@ fn store_write(desktop: State<'_, Desktop>, name: &str, value: Option<String>, r
 #[tauri::command]
 async fn api_request(desktop: State<'_, Desktop>, request: api::Request) -> Result<api::Response, String> {
     let ready = desktop.ready()?;
-    if !licence::request_allowed(&request.method, &request.path, &ready.licence()?) {
-        return Ok(api::read_only_response());
+    let status = ready.licence()?;
+    if !licence::request_allowed(&request.method, &request.path, &status) {
+        return Ok(if status.reason == "revoque" { api::revoked_response() } else { api::read_only_response() });
     }
     // Après une connexion ou un changement d'entreprise, le jeton suit la session.
     let refresh = request.method == "POST" && licence::is_auth(&request.path);

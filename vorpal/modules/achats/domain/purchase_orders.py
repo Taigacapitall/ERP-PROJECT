@@ -39,6 +39,8 @@ class PurchaseOrderLine:
     vat_rate: Decimal = Decimal("0.16")
     discount_rate: Decimal = Decimal("0")
     quantity_received: Decimal = Decimal("0")
+    vat_code: str | None = None  # choix de TVA retenu (exonéré et hors champ ont le même taux)
+    stocked: bool = True  # faux : service, sans mouvement de stock
 
     def __post_init__(self) -> None:
         if not self.line_id.strip():

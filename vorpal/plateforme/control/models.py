@@ -233,6 +233,8 @@ class Session(ControlBase):
         DateTime(timezone=True), server_default=func.now(), nullable=False
     )
     expire_le: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    # J6 : poste de bureau d'où la session a été ouverte (``bureau-…``), sinon NULL.
+    poste_id: Mapped[str | None] = mapped_column(String(64), nullable=True)
     revoque_le: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     adresse_ip: Mapped[str | None] = mapped_column(String(45), nullable=True)
     user_agent: Mapped[str | None] = mapped_column(String(255), nullable=True)

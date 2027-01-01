@@ -23,6 +23,7 @@ from sqlalchemy.orm import Session
 
 from vorpal.plateforme.control.models import Appareil
 from vorpal.plateforme.security.clock import utc_now
+from vorpal.plateforme.security.sessions import close_poste_sessions
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 
@@ -79,6 +80,9 @@ def main(argv: list[str] | None = None) -> int:
                 return 1
             for row in rows:
                 row.revoque_le = row.revoque_le or utc_now()
+            close_poste_sessions(
+                db, args.appareil, [row.utilisateur_id for row in rows], now=utc_now()
+            )
             db.commit()
             print(f"Révoqué : {args.appareil} (effet à la prochaine synchronisation ou à l'expiration).")
             return 0

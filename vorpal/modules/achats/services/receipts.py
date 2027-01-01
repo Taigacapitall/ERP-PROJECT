@@ -162,6 +162,7 @@ class GoodsReceiptService:
             uow.purchase_orders.add(order)
             uow.goods_receipts.add(receipt)
 
+            stocked = {line.line_id: line.stocked for line in order.lines}
             event_payload = {
                 "goods_receipt_id": receipt.id,
                 "number": receipt.number,
@@ -177,6 +178,7 @@ class GoodsReceiptService:
                         "line_id": ln.line_id,
                         "order_line_id": ln.order_line_id,
                         "item_code": ln.item_code,
+                        "stocked": stocked.get(ln.order_line_id, True),
                         "quantity_received": str(ln.quantity_received),
                         "unit_cost_ht": str(ln.unit_cost_ht.amount),
                         "base_line_ht": str(ln.base_line_ht.amount),

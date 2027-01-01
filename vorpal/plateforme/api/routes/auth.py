@@ -39,8 +39,10 @@ from vorpal.plateforme.security.login import login
 from vorpal.plateforme.security.rbac import core_user
 from vorpal.plateforme.security.sessions import (
     COOKIE_NAME,
+    POSTE_HEADER,
     IssuedSession,
     clear_cookie_header,
+    desktop_id,
     set_cookie_header,
 )
 from vorpal.plateforme.security.totp import requires_enrollment
@@ -175,7 +177,7 @@ def _session_out(db: Session, issued: IssuedSession, *, must_change: bool, must_
     description=(
         "Ouvre une session (cookie HttpOnly). La réponse donne le jeton CSRF à renvoyer dans "
         "`X-CSRF-Token`. Codes : `invalid_credentials`, `totp_required`, `totp_invalid`, "
-        "`too_many_attempts` (en-tête `Retry-After`), `company_forbidden`."
+        "`too_many_attempts` (en-tête `Retry-After`), `company_forbidden`, `device_revoked`."
     ),
 )
 def login_route(
@@ -202,10 +204,11 @@ def login_route(
             totp=services.totp,
             totp_code=body.totp_code,
             policy=services.login_policy,
+            poste_id=desktop_id(request.headers.get(POSTE_HEADER)),
         )
     except ValidationError as exc:
-        if exc.code == "company_forbidden":
-            raise ApiError(403, "company_forbidden", exc.message) from exc
+        if exc.code in ("company_forbidden", "device_revoked"):
+            raise ApiError(403, exc.code, exc.message) from exc
         raise
     out = _session_out(
         db,
@@ -311,7 +314,8 @@ def company_route(
         )
     except ValidationError as exc:
         db.rollback()
-        raise ApiError(403, "company_forbidden", exc.message) from exc
+        code = "device_revoked" if exc.code == "device_revoked" else "company_forbidden"
+        raise ApiError(403, code, exc.message) from exc
     except support.SupportDeniedError as exc:
         db.rollback()
         raise ApiError(403, exc.code, exc.message) from exc

@@ -42,6 +42,8 @@ class PurchaseOrderLineOut(ResponseModel):
     unit_price_ht: DecimalStr
     vat_rate: DecimalStr
     discount_rate: DecimalStr
+    stocked: bool
+    vat_code: str | None
 
 
 class PurchaseOrderOut(ResponseModel):
@@ -114,3 +116,29 @@ class DebtOut(ResponseModel):
 
 class DebtList(ResponseModel):
     items: list[DebtOut]
+
+
+class CatalogItemOut(ResponseModel):
+    code: str
+    name: str
+    unit: str
+    currency: CurrencyCode
+    is_active: bool
+
+
+class VatChoiceOut(ResponseModel):
+    code: str
+    rate: DecimalStr
+    label_fr: str
+    label_en: str
+
+
+class PurchaseCatalog(ResponseModel):
+    stock_enabled: bool
+    warehouse: Literal["ok", "missing", "inactive"]
+    warehouse_code: str
+    items: list[CatalogItemOut]
+    vat_status: Literal["A_VALIDER"]
+    vat_choices: list[VatChoiceOut]
+    item_vat: dict[str, str]
+    supplier_vat: dict[str, str]

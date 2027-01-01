@@ -858,3 +858,11 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - Révocation d'un poste par l'administrateur, essai de licence contre un vrai serveur, clippy. ADR-059, `RAPPORT_J6B.md`.
 - [ ] Workflow `desktop` au vert et installeur. [ ] Mise à jour réelle 0.1.0 → 0.2.0 sous Windows. [ ] Clés.
 <!-- J6B-END -->
+
+<!-- S1-BEGIN -->
+## Corrections, session 1 sur 3 (statut : à valider)
+
+- Poste révoqué refusé par le serveur (ADR-059 amendé) ; réception d'achat bloquée sans article, devise ou entrepôt, services non stockés, TVA au choix (ADR-054 amendé) ; client désactivé refusé dès le brouillon.
+- Migrations : contrôle `0012` (`python scripts/g6_migrer.py`) ; Achats schéma 3 (à l'ouverture de l'entreprise). Bureau à reconstruire.
+- [ ] `verify_session1.sh`. [ ] CI et workflow `desktop`. [ ] Playwright. [ ] Essai réel d'un poste révoqué. [ ] Comptable : choix de TVA.
+<!-- S1-END -->

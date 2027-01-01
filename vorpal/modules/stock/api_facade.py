@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 from datetime import date
+from decimal import Decimal
 from typing import Any
 
 from vorpal.core.money import Currency, Money
@@ -34,8 +35,8 @@ from vorpal.modules.stock.domain.inventory import InventoryCount
 from vorpal.modules.stock.domain.items import StockItem
 from vorpal.modules.stock.domain.levels import StockLevel
 from vorpal.modules.stock.domain.movements import StockMovement
-from vorpal.modules.stock.domain.values import ZERO
-from vorpal.modules.stock.domain.warehouses import Warehouse
+from vorpal.modules.stock.domain.values import ZERO, normalize_code
+from vorpal.modules.stock.domain.warehouses import DEFAULT_WAREHOUSE, Warehouse
 from vorpal.modules.stock.ports.unit_of_work import StockUnitOfWork
 from vorpal.modules.stock.services.inventory import InventoryService
 from vorpal.modules.stock.services.items import ItemService
@@ -128,6 +129,59 @@ class StockApi:
         if resource not in converters:
             raise StockNotFoundError(f"Liste inconnue : {resource}.")
         return sql_list(self._sessions, resource, converters[resource])
+
+    # -- réceptions d'achat -----------------------------------------------------------------------
+    def receipt_problem(
+        self, *, warehouse_code: str, currency: str, lines: Sequence[tuple[str, Decimal]]
+    ) -> tuple[str, str] | None:
+        """(code, message) si la réception ne pourrait pas entrer en stock ; sinon ``None``."""
+        if not lines:
+            return None
+        with self._uow() as uow:
+            warehouse = uow.warehouses.get(normalize_code(warehouse_code, "Le code entrepot"))
+            if warehouse is None or not warehouse.is_active:
+                return (
+                    "stock_warehouse_missing",
+                    f"Entrepot '{warehouse_code}' absent ou desactive dans le Stock.",
+                )
+            for code, quantity in lines:
+                item = uow.items.get(normalize_code(code, "Le code article"))
+                if item is None:
+                    return ("stock_item_missing", f"Article '{code}' absent du catalogue Stock.")
+                if not item.is_active:
+                    return ("stock_item_inactive", f"Article '{item.code}' desactive dans le Stock.")
+                if item.currency.value != currency:
+                    detail = f"Article '{item.code}' valorise en {item.currency.value}"
+                    return ("stock_currency_mismatch", f"{detail}, reception en {currency}.")
+                try:
+                    item.quantity(quantity, "La quantite recue")
+                except StockValidationError:
+                    return (
+                        "stock_quantity_precision",
+                        f"Article '{item.code}' : {item.quantity_decimals} decimale(s) au plus.",
+                    )
+        return None
+
+    def purchase_catalog(self) -> dict[str, Any]:
+        """Articles et état de l'entrepôt de réception, pour les formulaires d'achat."""
+        with self._uow() as uow:
+            main = uow.warehouses.get(DEFAULT_WAREHOUSE)
+            items = sorted(uow.items.list_all(), key=lambda item: item.code)
+        state = "missing" if main is None else "ok" if main.is_active else "inactive"
+        return {
+            "warehouse": state,
+            "warehouse_code": DEFAULT_WAREHOUSE,
+            "items": [
+                {
+                    "code": item.code,
+                    "name": item.name,
+                    "unit": item.unit,
+                    "currency": item.currency,
+                    "is_active": item.is_active,
+                }
+                for item in items
+            ],
+        }
 
     # -- articles et entrepôts ------------------------------------------------------------------
     def _item(self, code: str) -> dict[str, Any]:

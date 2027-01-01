@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any, cast
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.engine import CursorResult
 from sqlalchemy.orm import Session
 
@@ -30,6 +30,35 @@ from vorpal.plateforme.security.csrf import csrf_token_for
 
 COOKIE_NAME = "__Host-vorpal_session"
 _DEVICE_ID = re.compile(r"[A-Za-z0-9_-]{8,64}")
+# Poste de bureau (J6) : en-tête posé par la coque, hors de portée de la page.
+POSTE_HEADER = "X-Vorpal-Poste"
+DESKTOP_PREFIX = "bureau-"
+_POSTE = re.compile(r"bureau-[0-9a-f]{32}")
+
+
+def desktop_id(raw: str | None) -> str | None:
+    """Identifiant de poste bien formé, sinon ``None``."""
+    return raw if raw is not None and _POSTE.fullmatch(raw) else None
+
+
+def poste_revoked(db: Session, poste_id: str, *, user_id: str, entreprise_id: str | None) -> bool:
+    """Poste révoqué pour l'entreprise (ADR-059, règle 12) ; sans entreprise : pour ce compte."""
+    query = select(Appareil.id).where(
+        Appareil.device_id == poste_id, Appareil.revoque_le.is_not(None)
+    )
+    if entreprise_id is None:
+        query = query.where(Appareil.utilisateur_id == user_id)
+    else:
+        query = query.join(
+            Appartenance, Appartenance.utilisateur_id == Appareil.utilisateur_id
+        ).where(Appartenance.entreprise_id == entreprise_id)
+    return db.scalar(query.limit(1)) is not None
+
+
+def device_revoked_error() -> ValidationError:
+    return ValidationError(
+        "Ce poste a été révoqué par un administrateur.", code="device_revoked"
+    )
 
 
 @dataclass(frozen=True)
@@ -46,6 +75,7 @@ class SessionInfo:
     utilisateur_id: str
     entreprise_id: str | None
     appareil_id: str | None
+    poste_id: str | None = None
 
 
 @dataclass(frozen=True)
@@ -119,6 +149,7 @@ class SessionService:
         appareil_id: str | None = None,
         adresse: str | None = None,
         user_agent: str | None = None,
+        poste_id: str | None = None,
     ) -> IssuedSession:
         """Crée toujours une session neuve (jamais d'identifiant fourni par le client)."""
         now = self.clock()
@@ -130,6 +161,7 @@ class SessionService:
             utilisateur_id=user_id,
             entreprise_id=entreprise_id,
             appareil_id=appareil_id,
+            poste_id=poste_id,
             cree_le=now,
             derniere_activite_le=now,
             expire_le=now + lifetime,
@@ -141,7 +173,7 @@ class SessionService:
         return IssuedSession(
             token=token,
             csrf_token=csrf_token_for(token),
-            info=SessionInfo(row.id, user_id, entreprise_id, appareil_id),
+            info=SessionInfo(row.id, user_id, entreprise_id, appareil_id, poste_id),
             expires_at=now + lifetime,
             max_age_seconds=int(lifetime.total_seconds()),
             trusted=trusted,
@@ -170,7 +202,9 @@ class SessionService:
         if now - last >= self.policy.touch_interval:
             row.derniere_activite_le = now
             db.flush()
-        return SessionInfo(row.id, row.utilisateur_id, row.entreprise_id, row.appareil_id)
+        return SessionInfo(
+            row.id, row.utilisateur_id, row.entreprise_id, row.appareil_id, row.poste_id
+        )
 
     @staticmethod
     def _trust_still_valid(db: Session, row: SessionModel) -> bool:
@@ -218,12 +252,17 @@ class SessionService:
                 else:
                     require_membership(db, info.utilisateur_id, company)
             device = None
+            if info.poste_id and company is not None and poste_revoked(
+                db, info.poste_id, user_id=info.utilisateur_id, entreprise_id=company
+            ):
+                raise device_revoked_error()
         self.revoke(db, token)
         return self.issue(
             db,
             user_id=info.utilisateur_id,
             entreprise_id=company,
             appareil_id=device,
+            poste_id=info.poste_id,
             adresse=adresse,
             user_agent=user_agent,
         )
@@ -234,7 +273,8 @@ def register_device(
     db: Session, user_id: str, device_id: str, *, now: datetime, libelle: str | None = None
 ) -> Appareil:
     """Enregistre (ou ré-active, après une nouvelle saisie du mot de passe) un appareil de confiance."""
-    if not _DEVICE_ID.fullmatch(device_id):
+    # Un identifiant de poste de bureau ne passe jamais par ce chemin : il lèverait sa révocation.
+    if not _DEVICE_ID.fullmatch(device_id) or device_id.startswith(DESKTOP_PREFIX):
         raise ValidationError("Identifiant d'appareil invalide.", code="invalid_device_id")
     device = db.scalar(
         select(Appareil).where(Appareil.utilisateur_id == user_id, Appareil.device_id == device_id)
@@ -263,6 +303,7 @@ def revoke_device(db: Session, user_id: str, device_id: str, *, now: datetime) -
         .where(SessionModel.appareil_id == device.id, SessionModel.revoque_le.is_(None))
         .values(revoque_le=now)
     )
+    close_poste_sessions(db, device_id, [user_id], now=now)
     db.flush()
     return True
 
@@ -299,5 +340,28 @@ def revoke_company_sessions(db: Session, entreprise_id: str, *, now: datetime) -
         .where(SessionModel.entreprise_id == entreprise_id, SessionModel.revoque_le.is_(None))
         .values(revoque_le=now)
     )
+    db.flush()
+    return _rowcount(result)
+
+
+def close_poste_sessions(
+    db: Session,
+    poste_id: str,
+    user_ids: list[str],
+    *,
+    now: datetime,
+    entreprise_id: str | None = None,
+) -> int:
+    """Ferme les sessions vivantes d'un poste ; avec une entreprise, celles des autres restent."""
+    query = update(SessionModel).where(
+        SessionModel.poste_id == poste_id,
+        SessionModel.utilisateur_id.in_(user_ids),
+        SessionModel.revoque_le.is_(None),
+    )
+    if entreprise_id is not None:
+        query = query.where(
+            or_(SessionModel.entreprise_id == entreprise_id, SessionModel.entreprise_id.is_(None))
+        )
+    result = db.execute(query.values(revoque_le=now))
     db.flush()
     return _rowcount(result)
