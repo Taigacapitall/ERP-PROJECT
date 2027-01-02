@@ -12,7 +12,8 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 from uuid import NAMESPACE_URL, uuid5
 
-from fastapi import APIRouter, Depends, Path, Query, Response
+import anyio
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from vorpal.plateforme.api.deps import Access, ApiServices, get_services, require_permission
@@ -33,6 +34,11 @@ from vorpal.plateforme.exports.xlsx import (
     XlsxError,
     build_workbook,
 )
+from vorpal.plateforme.imports.errors import ImportRefused
+from vorpal.plateforme.imports.limits import DEFAULT_LIMITS
+from vorpal.plateforme.imports.mapping import normalize
+from vorpal.plateforme.imports.readers import Sheet, read_file
+from vorpal.plateforme.imports.upload import boundary_of, single_file
 
 BASE = "/treasury"
 
@@ -402,3 +408,126 @@ def explain_closing(closing_id: Id, body: TreasuryExplainIn, access: Count, serv
                  lambda: _api(access).explain(access.user, closing_id, body.explanation))
 
 
+# ---------------------------------------------------------------- relevés (banque, mobile money)
+_FIELDS: dict[str, tuple[str, ...]] = {
+    "date": ("date", "dateoperation", "datedoperation", "datevaleur", "transactiondate", "completiontime"),
+    "amount": ("montant", "amount"),
+    "debit": ("debit", "retrait", "sortie", "withdrawn", "withdrawal", "moneyout", "paidout"),
+    "credit": ("credit", "depot", "entree", "paidin", "deposit", "moneyin"),
+    "reference": ("reference", "ref", "transactionid", "idtransaction", "receiptno", "numerotransaction"),
+    "description": ("libelle", "description", "details", "motif", "narration"),
+    "currency": ("devise", "currency", "monnaie"),
+}
+_ENVELOPE = 16 * 1024
+
+
+def _refused(problem: ImportRefused) -> ApiError:
+    return ApiError(problem.status, problem.code, problem.detail)
+
+
+async def _receive(request: Request) -> tuple[bytes, bytes]:
+    """Corps borné, lu seulement après les gardes (même règle que ``/imports/inspect``)."""
+    try:
+        boundary = boundary_of(request.headers.get("content-type", ""))
+    except ImportRefused as problem:
+        raise _refused(problem) from problem
+    body = bytearray()
+    try:
+        with anyio.fail_after(60):
+            async for chunk in request.stream():
+                body.extend(chunk)
+                if len(body) > DEFAULT_LIMITS.max_file_bytes + _ENVELOPE:
+                    raise ApiError(413, "file_too_large", "Le fichier dépasse 10 Mo.")
+    except TimeoutError as exc:
+        raise ApiError(408, "upload_timeout", "L'envoi du fichier est trop lent.") from exc
+    return bytes(body), boundary
+
+
+async def _upload(request: Request, access: Record) -> tuple[bytes, bytes]:
+    return await _receive(request)
+
+
+Upload = Annotated[tuple[bytes, bytes], Depends(_upload)]
+HeaderRow = Annotated[int, Query(ge=1, le=50)]
+Column_ = Annotated[int | None, Query(ge=0, le=200)]
+_FILE_BODY: dict[str, Any] = {"requestBody": {"required": True, "content": {"multipart/form-data": {"schema": {
+    "type": "object", "required": ["file"], "properties": {"file": {"type": "string", "format": "binary"}}}}}}}
+
+
+def _table(upload: tuple[bytes, bytes], header_row: int) -> tuple[str, Sheet, list[str], list[list[str]]]:
+    """Première feuille. ``header_row`` : les banques mettent souvent un titre au-dessus des colonnes."""
+    try:
+        filename, data = single_file(*upload)
+        sheet = read_file(data, filename).sheets[0]
+    except ImportRefused as problem:
+        raise _refused(problem) from problem
+    everything = [list(sheet.headers), *(list(row) for row in sheet.rows)]
+    if header_row > len(everything):
+        raise ApiError(422, "statement_mapping", "La ligne des titres est absente du fichier.")
+    return filename, sheet, everything[header_row - 1], everything[header_row:]
+
+
+@router.post(f"{BASE}/statements/preview", response_model=None, openapi_extra=_FILE_BODY,
+             responses=contract(out.StatementPreview, errors=(408, 413, 415)))
+def preview_statement(upload: Upload, header_row: HeaderRow = 1) -> Any:
+    _, _, headers, rows = _table(upload, header_row)
+    names = [normalize(h) for h in headers]
+    mapping = {
+        field: next((i for i, n in enumerate(names) if n in aliases), None)
+        for field, aliases in _FIELDS.items()
+    }
+    return {"headers": headers, "rows": rows[:5], "row_count": len(rows), "mapping": mapping}
+
+
+@router.post(f"{BASE}/statements", status_code=201, response_model=None, openapi_extra=_FILE_BODY,
+             responses=contract(out.StatementImportOut, status=201, errors=(408, 413, 415)))
+def import_statement(
+    access: Record,
+    upload: Upload,
+    account_id: Annotated[str, Query(max_length=64)],
+    date: Annotated[int, Query(ge=0, le=200)],
+    amount: Column_ = None,
+    debit: Column_ = None,
+    credit: Column_ = None,
+    reference: Column_ = None,
+    description: Column_ = None,
+    currency: Column_ = None,
+    header_row: HeaderRow = 1,
+    month_first: bool = False,
+) -> Any:
+    filename, _, headers, rows = _table(upload, header_row)
+    chosen = {
+        field: column
+        for field, column in (("date", date), ("amount", amount), ("debit", debit), ("credit", credit),
+                              ("reference", reference), ("description", description), ("currency", currency))
+        if column is not None
+    }
+    two_columns = "debit" in chosen or "credit" in chosen
+    if (
+        ("amount" in chosen) == two_columns
+        or any(column >= len(headers) for column in chosen.values())
+        or len(set(chosen.values())) != len(chosen)
+    ):
+        raise ApiError(
+            422, "statement_mapping",
+            "Choisissez la date, puis soit le montant, soit débit et crédit, sur des colonnes différentes.",
+        )
+    cells = [
+        (header_row + 1 + index, {f: (row[c] if c < len(row) else "") for f, c in chosen.items()})
+        for index, row in enumerate(rows)
+    ]
+    return _api(access).statements.add(access.user, account_id, filename, cells, month_first)
+
+
+@router.get(f"{BASE}/statements/reconciliation", response_model=None,
+            responses=contract(out.StatementReconciliation))
+def reconciliation(access: Report, account_id: Annotated[str, Query(max_length=64)]) -> Any:
+    _synced(access)
+    return _api(access).statements.reconcile(account_id)
+
+
+@router.delete(f"{BASE}/statements/{{batch_id}}", status_code=204, response_model=None,
+               responses=contract(None, status=204))
+def remove_statement(batch_id: Id, access: Admin) -> Response:
+    _api(access).statements.remove(access.user, batch_id)
+    return Response(status_code=204)

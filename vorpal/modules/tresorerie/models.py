@@ -116,6 +116,27 @@ class ClosingModel(Base):
     explained_by: Mapped[str | None] = mapped_column(String(255))
 
 
+class StatementLineModel(Base):
+    """Ligne d'un relevé importé. Donnée externe : elle ne change aucun solde."""
+
+    __tablename__ = "treasury_statement_lines"
+    __table_args__ = (UniqueConstraint("account_id", "fingerprint", name="uq_treasury_statement_line"),)
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True)
+    batch_id: Mapped[str] = mapped_column(String(36), nullable=False, index=True)
+    account_id: Mapped[str] = mapped_column(ForeignKey("treasury_accounts.id"), nullable=False)
+    fingerprint: Mapped[str] = mapped_column(String(64), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    line_date: Mapped[date] = mapped_column(Date, nullable=False)
+    direction: Mapped[str] = mapped_column(String(3), nullable=False)
+    amount_minor: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    reference: Mapped[str] = mapped_column(String(96), nullable=False)
+    description: Mapped[str] = mapped_column(String(500), nullable=False)
+    filename: Mapped[str] = mapped_column(String(160), nullable=False)
+    imported_by: Mapped[str] = mapped_column(String(255), nullable=False)
+    imported_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
 _TABLE = "treasury_movements"
 _SQLITE_GUARDS = (
     f"""CREATE TRIGGER IF NOT EXISTS treasury_no_delete BEFORE DELETE ON {_TABLE}
@@ -153,5 +174,9 @@ def _migrate_v1(engine: Engine) -> None:
             connection.execute(text("INSERT INTO treasury_settings (id, version) VALUES (1, 0)"))
 
 
+def _migrate_v2(engine: Engine) -> None:
+    Base.metadata.create_all(engine, tables=[Base.metadata.tables[StatementLineModel.__tablename__]])
+
+
 def apply_treasury_migrations(engine: Engine) -> int:
-    return SchemaMigrationManager(engine).apply("tresorerie", {1: _migrate_v1})
+    return SchemaMigrationManager(engine).apply("tresorerie", {1: _migrate_v1, 2: _migrate_v2})

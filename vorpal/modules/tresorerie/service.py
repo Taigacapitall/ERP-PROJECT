@@ -34,6 +34,7 @@ from vorpal.modules.tresorerie.models import (
     MovementModel,
     SettingsModel,
 )
+from vorpal.modules.tresorerie.statements import StatementBook
 
 _log = logging.getLogger("vorpal.tresorerie")
 
@@ -110,6 +111,7 @@ class TreasuryService:
         self._sessions, self._authz, self._audit, self._bus, self._clock = (
             sessions, authz, audit, bus, clock,
         )
+        self.statements = StatementBook(self)
 
     # ------------------------------------------------------------------ outils
     def can(self, actor: User, permission: str) -> bool:

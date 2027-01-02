@@ -123,3 +123,64 @@ class TreasuryClosingOut(ResponseModel):
 
 class TreasuryClosingList(ResponseModel):
     items: list[TreasuryClosingOut]
+
+
+class StatementMapping(ResponseModel):
+    date: int | None
+    amount: int | None
+    debit: int | None
+    credit: int | None
+    reference: int | None
+    description: int | None
+    currency: int | None
+
+
+class StatementPreview(ResponseModel):
+    headers: list[str]
+    rows: list[list[str]]
+    row_count: int
+    mapping: StatementMapping
+
+
+class StatementRejected(ResponseModel):
+    line: int
+    reason: Literal["date", "amount", "currency"]
+
+
+class StatementImportOut(ResponseModel):
+    batch_id: str | None
+    added: int
+    already_known: int
+    rejected: list[StatementRejected]
+
+
+class BankLineOut(ResponseModel):
+    id: str
+    date: IsoDate
+    direction: Literal["IN", "OUT"]
+    amount: DecimalStr
+    reference: str
+    description: str
+
+
+class StatementMatchOut(ResponseModel):
+    line: BankLineOut
+    movement: TreasuryMovementOut
+    by: Literal["reference", "date_amount"]
+
+
+class StatementBatchOut(ResponseModel):
+    id: str
+    filename: str
+    imported_by: str
+    imported_at: str
+    lines: int
+    period_start: IsoDate
+    period_end: IsoDate
+
+
+class StatementReconciliation(ResponseModel):
+    batches: list[StatementBatchOut]
+    matched: list[StatementMatchOut]
+    missing_in_vorpal: list[BankLineOut]
+    missing_in_statement: list[TreasuryMovementOut]

@@ -1,4 +1,40 @@
 export const frTresorerie = {
+  "statements": {
+    "open": "Rapprocher un relevé",
+    "back": "Revenir aux mouvements",
+    "file": "Fichier du relevé (CSV ou Excel)",
+    "headerRow": "Ligne des titres",
+    "read": "Lire le fichier",
+    "columns": "Colonnes du relevé ({{count}} lignes)",
+    "none": "Aucune",
+    "monthFirst": "Dates au format mois/jour",
+    "sample": "Premières lignes",
+    "import": "Importer",
+    "done": "Ajoutées : {{added}} · déjà connues : {{known}} · refusées : {{rejected}}",
+    "matched": "Rapprochés ({{count}})",
+    "missingInVorpal": "Absents de Vorpal ({{count}})",
+    "missingInStatement": "Absents du relevé ({{count}})",
+    "batch": "{{file}} : du {{start}} au {{end}}, lignes : {{count}}",
+    "remove": "Retirer cet import",
+    "fields": {
+      "date": "Date",
+      "amount": "Montant (signé)",
+      "debit": "Débit (sortie)",
+      "credit": "Crédit (entrée)",
+      "reference": "Référence",
+      "description": "Libellé",
+      "currency": "Devise"
+    },
+    "rejected": {
+      "date": "Ligne {{line}} : date illisible",
+      "amount": "Ligne {{line}} : montant illisible ou nul",
+      "currency": "Ligne {{line}} : devise différente de celle du compte"
+    },
+    "by": {
+      "reference": "par référence",
+      "date_amount": "par montant et date"
+    }
+  },
   "accounts": {
     "title": "Comptes d’argent"
   },
@@ -113,6 +149,7 @@ export const frTresorerie = {
   }
 };
 export const frTresorerieErrors = {
+  "statement_mapping": "Choisissez la date, puis le montant ou les colonnes débit et crédit.",
   "treasury_amount": "Montant invalide : positif, deux décimales au plus.",
   "treasury_both_amounts": "Devises différentes : saisissez les deux montants.",
   "treasury_overpayment": "Le paiement dépasse le reste à payer.",

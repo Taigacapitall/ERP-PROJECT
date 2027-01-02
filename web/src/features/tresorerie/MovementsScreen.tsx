@@ -13,6 +13,7 @@ import { useIntent } from "@/features/ventes/hooks/useIntent";
 import { approve, exportReport, getAttachment, getReport, listAccounts, reject, reverse, type Filters, type Movement } from "./api";
 import { ALL_CATEGORIES, type Category } from "./categories";
 import { useTreasury, useTreasuryQuery, useTreasuryWrite } from "./hooks";
+import { StatementsPanel } from "./StatementsPanel";
 
 const STATUSES = Object.keys(frTresorerie.statuses) as (keyof typeof frTresorerie.statuses)[];
 const GROUPS = ["by_category", "by_person"] as const;
@@ -26,6 +27,7 @@ export function MovementsScreen() {
   const intent = useIntent();
   const [filters, setFilters] = useState<Filters>({});
   const [note, setNote] = useState("");
+  const [statements, setStatements] = useState(false);
   const accounts = useTreasuryQuery(["accounts"], listAccounts);
   const report = useTreasuryQuery(["movements", filters], (client) => getReport(client, filters), access.canReport);
   const act = useTreasuryWrite(
@@ -49,8 +51,22 @@ export function MovementsScreen() {
   const label = (code: string) => t(`tresorerie.categories.${code as Category}`);
 
   if (!access.canReport) return <p>{t("tresorerie.noRight")}</p>;
+  const toggle = (
+    <Button variant="contour" onClick={() => { setStatements(!statements); }}>
+      {t(statements ? "tresorerie.statements.back" : "tresorerie.statements.open")}
+    </Button>
+  );
+  if (statements) {
+    return (
+      <div className="flex min-w-0 flex-col gap-4">
+        <div className="self-start">{toggle}</div>
+        <StatementsPanel />
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-4">
+      <div className="self-start">{toggle}</div>
       <div className="flex flex-wrap items-end gap-4">
         <TextField label={t("tresorerie.from")} type="date" value={filters.date_from ?? ""} onChange={(e) => { set("date_from", e.target.value); }} />
         <TextField label={t("tresorerie.to")} type="date" value={filters.date_to ?? ""} onChange={(e) => { set("date_to", e.target.value); }} />
