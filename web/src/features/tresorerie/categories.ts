@@ -7,3 +7,4 @@ export const ALL_CATEGORIES = [...OUT_CATEGORIES, ...IN_CATEGORIES, "encaissemen
 export type Category = (typeof ALL_CATEGORIES)[number];
 /** Types de justificatif acceptés (le serveur revérifie le contenu). */
 export const ACCEPT = "application/pdf,image/png,image/jpeg";
+export const ACCEPT_STATEMENT = ".csv,.xlsx,.xlsm";

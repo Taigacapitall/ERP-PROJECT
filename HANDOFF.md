@@ -873,3 +873,7 @@ Module `vorpal/modules/tresorerie`, routes `/api/v1/treasury`, écrans `web/src/
 `RAPPORT_SESSION2.md`. Entreprise existante : `python scripts/t1_activer_tresorerie.py <slug>` puis redémarrer.
 Tests : `tests/plateforme/test_t1_tresorerie.py`, `web/tests/tresorerie.test.tsx`. `VORPAL_TEST_DATABASE_URL`
 s'écrit `postgresql://…` (sans `+psycopg`).
+
+## Session 3 : relevés, Linux, téléphone
+Voir `RAPPORT_SESSION3.md` et ADR-061. À prouver : paquets Linux par la CI `desktop`, essai avec de vrais relevés,
+installation sur un téléphone réel.

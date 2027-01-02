@@ -1,4 +1,40 @@
 export const enTresorerie = {
+  "statements": {
+    "open": "Reconcile a statement",
+    "back": "Back to movements",
+    "file": "Statement file (CSV or Excel)",
+    "headerRow": "Header row",
+    "read": "Read the file",
+    "columns": "Statement columns ({{count}} rows)",
+    "none": "None",
+    "monthFirst": "Month/day date format",
+    "sample": "First rows",
+    "import": "Import",
+    "done": "Added: {{added}} · already known: {{known}} · rejected: {{rejected}}",
+    "matched": "Matched ({{count}})",
+    "missingInVorpal": "Missing in Vorpal ({{count}})",
+    "missingInStatement": "Missing in statement ({{count}})",
+    "batch": "{{file}}: {{start}} to {{end}}, rows: {{count}}",
+    "remove": "Remove this import",
+    "fields": {
+      "date": "Date",
+      "amount": "Amount (signed)",
+      "debit": "Debit (out)",
+      "credit": "Credit (in)",
+      "reference": "Reference",
+      "description": "Description",
+      "currency": "Currency"
+    },
+    "rejected": {
+      "date": "Row {{line}}: unreadable date",
+      "amount": "Row {{line}}: unreadable or zero amount",
+      "currency": "Row {{line}}: currency differs from the account"
+    },
+    "by": {
+      "reference": "by reference",
+      "date_amount": "by amount and date"
+    }
+  },
   "accounts": {
     "title": "Money accounts"
   },
@@ -113,6 +149,7 @@ export const enTresorerie = {
   }
 };
 export const enTresorerieErrors = {
+  "statement_mapping": "Choose the date, then the amount or the debit and credit columns.",
   "treasury_amount": "Invalid amount: positive, at most two decimals.",
   "treasury_both_amounts": "Different currencies: enter both amounts.",
   "treasury_overpayment": "The payment exceeds what is still due.",

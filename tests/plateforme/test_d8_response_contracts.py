@@ -87,6 +87,7 @@ Operation = tuple[str, str]  # (méthode, chemin OpenAPI)
 #: Opérations sans corps JSON à typer : exceptions EXPLICITES de la garde.
 NO_CONTENT: frozenset[Operation] = frozenset(
     {
+    ("DELETE", "/api/v1/treasury/statements/{batch_id}"),
         ("POST", "/api/v1/auth/logout"),
         ("POST", "/api/v1/auth/password"),
         ("DELETE", "/api/v1/invoices/{invoice_id}"),

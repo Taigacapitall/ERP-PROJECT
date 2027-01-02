@@ -3,6 +3,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { StatementsPanel } from "@/features/tresorerie/StatementsPanel";
 import { AccountsScreen } from "@/features/tresorerie/AccountsScreen";
 import { ALL_CATEGORIES } from "@/features/tresorerie/categories";
 import { enTresorerie } from "@/i18n/locales/tresorerie.en";
@@ -45,6 +46,22 @@ describe("Trésorerie", () => {
     fireEvent.change(screen.getByLabelText(fr.tresorerie.account), { target: { value: "a1" } });
     fireEvent.change(screen.getByLabelText(fr.tresorerie.toAccount), { target: { value: "a2" } });
     expect(screen.getByLabelText(fr.tresorerie.receivedAmount)).toBeTruthy();
+  });
+
+  it("propose les colonnes du relevé puis les envoie à l'import", async () => {
+    const kit = harness({ permissions: ["tresorerie.view", "tresorerie.record", "tresorerie.report"] });
+    const mapping = { date: 0, amount: 1, debit: null, credit: null, reference: null, description: null, currency: null };
+    kit.api.on("GET", `${BASE}/accounts`, ACCOUNTS);
+    kit.api.on("GET", `${BASE}/statements/reconciliation`, json({ batches: [], matched: [], missing_in_vorpal: [], missing_in_statement: [] }));
+    kit.api.on("POST", `${BASE}/statements/preview`, json({ headers: ["Date", "Montant"], rows: [["29/11/2026", "-5"]], row_count: 1, mapping }));
+    kit.api.on("POST", `${BASE}/statements`, json({ batch_id: "b", added: 1, already_known: 0, rejected: [] }, 201));
+    render(<StatementsPanel />, { wrapper: kit.wrapper });
+    await screen.findByRole("option", { name: "Caisse USD (USD)" });
+    fireEvent.change(screen.getByLabelText(fr.tresorerie.account), { target: { value: "a1" } });
+    fireEvent.change(screen.getByLabelText(fr.tresorerie.statements.file), { target: { files: [new File(["x"], "r.csv")] } });
+    fireEvent.submit(screen.getByRole("button", { name: fr.tresorerie.statements.read }).closest("form") as HTMLFormElement);
+    fireEvent.click(await screen.findByRole("button", { name: fr.tresorerie.statements.import }));
+    await waitFor(() => { expect(kit.api.callsTo("POST", `${BASE}/statements`)).toHaveLength(1); });
   });
 
   it("chaque catégorie est traduite dans les deux langues", () => {
