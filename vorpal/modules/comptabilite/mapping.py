@@ -27,18 +27,36 @@ class PaymentMapping:
 
 
 @dataclass(frozen=True)
+class TreasuryMapping:
+    """Contreparties des mouvements de Trésorerie ; ``unknown`` = compte d'attente."""
+
+    unknown: str
+    transfer: str
+    gap_loss: str
+    gap_gain: str
+    categories: dict[str, str]
+    journals: dict[str, str]  # type de compte -> méthode de ``payments.routes``
+
+
+@dataclass(frozen=True)
 class AccountMapping:
     """TODO(A_VALIDER) : à confirmer par un expert-comptable OHADA RDC."""
 
     sales: SalesMapping
     payments: PaymentMapping
+    treasury: TreasuryMapping | None = None
 
     @classmethod
     def load(cls, path: Path | None = None) -> AccountMapping:
         try:
             data: dict[str, Any] = json.loads((path or DEFAULT_MAPPING_PATH).read_text(encoding="utf-8"))
             s, p = data["sales"], data["payments"]
+            t = data.get("treasury")
             return cls(
+                treasury=None if t is None else TreasuryMapping(
+                    t["unknown"], t["transfer"], t["gap_loss"], t["gap_gain"],
+                    dict(t["categories"]), dict(t["journals"]),
+                ),
                 sales=SalesMapping(s["journal"], s["receivable"], s["revenue"], s["vat_collected"]),
                 payments=PaymentMapping(p["receivable"], {str(k): str(v) for k, v in p["routes"].items()}),
             )

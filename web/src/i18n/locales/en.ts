@@ -3,6 +3,7 @@ import { enAchats, enAchatsErrors } from "./achats.en";
 import { enDgi, enDgiErrors } from "./dgi.en";
 import { enImports, enImportsErrors } from "./imports.en";
 import { enStock, enStockErrors } from "./stock.en";
+import { enTresorerie, enTresorerieErrors } from "./tresorerie.en";
 import { enVentes, enVentesErrors } from "./ventes.en";
 import { enOffline } from "./ventes.offline.en";
 import { enQueue } from "./ventes.queue.en";
@@ -231,6 +232,7 @@ export const en: Translation = {
       ...enVentesErrors,
       ...enAccountingErrors,
       ...enAchatsErrors,
+      ...enTresorerieErrors,
       ...enDgiErrors,
       ...enStockErrors,
       ...enImportsErrors,
@@ -325,6 +327,7 @@ export const en: Translation = {
   ventes: enVentes,
   accounting: enAccounting,
   achats: enAchats,
+  tresorerie: enTresorerie,
   dgi: enDgi,
   stock: enStock,
   imports: enImports,

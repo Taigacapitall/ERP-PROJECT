@@ -48,6 +48,22 @@
       ]
     },
     {
+      "id": "tresorerie",
+      "label": {"fr": "Trésorerie", "en": "Treasury"},
+      "class": "vorpal.modules.tresorerie.module:TresorerieModule",
+      "maturity": "beta",
+      "depends": [],
+      "permissions": [
+        "tresorerie.view", "tresorerie.report", "tresorerie.record", "tresorerie.count",
+        "tresorerie.approve", "tresorerie.admin"
+      ],
+      "navigation": [
+        {"route": "/tresorerie/comptes", "label": {"fr": "Comptes et clôture", "en": "Accounts and closing"}},
+        {"route": "/tresorerie/mouvements", "label": {"fr": "Où part l’argent", "en": "Where the money goes"}},
+        {"route": "/tresorerie/fournisseurs", "label": {"fr": "Payer les fournisseurs", "en": "Pay suppliers"}}
+      ]
+    },
+    {
       "id": "comptabilite",
       "label": {"fr": "Comptabilité", "en": "Accounting"},
       "class": "vorpal.modules.comptabilite.module:ComptabiliteModule",

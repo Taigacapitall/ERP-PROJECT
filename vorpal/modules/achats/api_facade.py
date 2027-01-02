@@ -369,6 +369,22 @@ class AchatsApi:
     def cancel_invoice(self, actor: User, invoice_id: str) -> dict[str, Any]:
         return invoice_dict(self._invoices.cancel(actor, invoice_id))
 
+    def recorded_invoices(self) -> list[dict[str, Any]]:
+        """Factures fournisseurs non annulées, avec le nom du fournisseur (pour la Trésorerie)."""
+        i, s = m.SupplierInvoiceModel, m.SupplierModel
+        stmt = (
+            select(i.id, i.reference, i.supplier_id, s.name, i.currency, i.total_ttc, i.due_date)
+            .join(s, i.supplier_id == s.id).where(i.status == "RECORDED").order_by(i.due_date, i.id)
+        )
+        with self._sessions() as session:
+            return [
+                {
+                    "id": row[0], "reference": row[1], "supplier_id": row[2], "supplier_name": row[3],
+                    "currency": row[4], "total_ttc": row[5], "due_date": row[6],
+                }
+                for row in session.execute(stmt)
+            ]
+
     def debts(self) -> dict[str, Any]:
         """Dettes par fournisseur et par devise : jamais d'addition entre devises."""
         i, s = m.SupplierInvoiceModel, m.SupplierModel

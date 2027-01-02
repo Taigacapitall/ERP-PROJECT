@@ -8,6 +8,28 @@
     "revenue": "7011",
     "vat_collected": "4431"
   },
+  "treasury": {
+    "unknown": "471",
+    "transfer": "585",
+    "gap_loss": "65",
+    "gap_gain": "75",
+    "categories": {
+      "fournisseur": "401",
+      "salaire": "422",
+      "loyer": "622",
+      "transport": "61",
+      "communication": "628",
+      "frais_bancaires": "627",
+      "impots_taxes": "63"
+    },
+    "journals": {
+      "cash": "CASH",
+      "bank": "BANK_TRANSFER",
+      "mpesa": "MOBILE_MONEY",
+      "airtel": "MOBILE_MONEY",
+      "orange": "MOBILE_MONEY"
+    }
+  },
   "payments": {
     "receivable": "4111",
     "routes": {

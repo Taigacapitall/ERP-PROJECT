@@ -28,6 +28,7 @@ from vorpal.modules.comptabilite.events import (
     CLASSIC_CREDIT_NOTE_ISSUED,
     CLASSIC_INVOICE_ISSUED,
     PAYMENT_CANCELLED,
+    TREASURY_MOVEMENT,
     AccountingEventHandlers,
 )
 from vorpal.modules.comptabilite.manifest import COMPTA_MANIFEST
@@ -124,6 +125,7 @@ class ComptabiliteModule(BaseModule):
             ctx.event_bus.subscribe(event_type, handlers.on_classic_document)
         ctx.event_bus.subscribe(PAYMENT_RECEIVED, handlers.on_payment_received)
         ctx.event_bus.subscribe(PAYMENT_CANCELLED, handlers.on_payment_cancelled)
+        ctx.event_bus.subscribe(TREASURY_MOVEMENT, handlers.on_treasury_movement)
         self.handlers = handlers
         assert self._session_factory is not None
         self.api = AccountingApi(

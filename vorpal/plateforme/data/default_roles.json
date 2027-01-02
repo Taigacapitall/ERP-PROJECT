@@ -17,6 +17,8 @@
         "stock.view", "stock.create", "stock.inventory", "stock.admin",
         "dgi.view", "dgi.certify", "dgi.credit_note", "dgi.admin",
         "compta.view", "compta.post", "compta.admin",
+        "tresorerie.view", "tresorerie.report", "tresorerie.record", "tresorerie.count",
+        "tresorerie.approve", "tresorerie.admin",
         "plateforme.users", "plateforme.company", "plateforme.backup", "plateforme.audit",
         "plateforme.import"
       ]
@@ -28,6 +30,8 @@
         "ventes.view", "achats.view", "stock.view",
         "dgi.view", "dgi.certify", "dgi.credit_note",
         "compta.view", "compta.post",
+        "tresorerie.view", "tresorerie.report", "tresorerie.record", "tresorerie.count",
+        "tresorerie.approve",
         "plateforme.import"
       ]
     },
@@ -37,6 +41,7 @@
       "permissions": [
         "ventes.view", "ventes.create", "ventes.confirm",
         "dgi.view",
+        "tresorerie.view", "tresorerie.count",
         "plateforme.import"
       ]
     },
@@ -59,7 +64,7 @@
     {
       "code": "lecteur",
       "labels": {"fr": "Lecteur", "en": "Reader"},
-      "permissions": ["ventes.view", "achats.view", "stock.view", "compta.view"]
+      "permissions": ["ventes.view", "achats.view", "stock.view", "compta.view", "tresorerie.view", "tresorerie.report"]
     }
   ]
 }

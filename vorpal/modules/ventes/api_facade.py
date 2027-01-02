@@ -591,6 +591,20 @@ class SalesApi:
         )
         return cancelled, _meta(capture)
 
+    def cash_receipts(self) -> list[dict[str, Any]]:
+        """Tous les encaissements, pour que la Plateforme les reporte en Trésorerie."""
+        with self._uow_factory() as uow:
+            names = {c.id: c.name for c in uow.customers.list_all()}
+            return [
+                {
+                    "payment_id": p.id, "customer_id": p.customer_id,
+                    "customer_name": names.get(p.customer_id, p.customer_id), "amount": p.amount.amount,
+                    "currency": p.currency.value, "method": p.method.value, "payment_date": p.payment_date,
+                    "reference": p.reference, "cancelled": p.status.value == "CANCELLED",
+                }
+                for p in uow.payments.list_all()
+            ]
+
     # ------------------------------------------------------------------ exports
     def invoice_pdf(self, actor: User, invoice_id: str, *, as_of: date | None) -> PdfDocument:
         """PDF d'une facture ou d'un avoir EMIS (numerote) ; un brouillon est refuse (409)."""

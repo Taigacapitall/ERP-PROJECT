@@ -76,7 +76,7 @@ def make_entries() -> list[CatalogEntry]:
 def test_default_catalog_is_valid_and_complete() -> None:
     entries = load_catalog()
     names = [e.name for e in entries]
-    assert names == ["ventes", "achats", "stock", "comptabilite", "dgi", "comptabilite_odoo"]
+    assert names == ["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi", "comptabilite_odoo"]
     for e in entries:
         assert set(e.labels) == {"fr", "en"}
 
@@ -111,14 +111,14 @@ def test_default_catalog_only_exposes_implemented_modules_navigation() -> None:
     entries = load_catalog()
     everything = LoadResult(loaded=dict.fromkeys((e.name for e in entries), DummyModule))
     links = navigation(entries, everything, min_maturity="experimental")
-    assert {link.module for link in links} == {"ventes", "achats", "stock", "comptabilite", "dgi"}
+    assert {link.module for link in links} == {"ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"}
     assert [link.route for link in links][:2] == ["/ventes/clients", "/ventes/devis"]
 
 
 def test_real_modules_match_their_catalog_entries() -> None:
     entries = load_catalog()
     result = load_modules(entries)
-    assert sorted(result.loaded) == ["achats", "comptabilite", "dgi", "stock", "ventes"]
+    assert sorted(result.loaded) == ["achats", "comptabilite", "dgi", "stock", "tresorerie", "ventes"]
     assert result.skipped == {"comptabilite_odoo": "archivé"}
     assert manifest_mismatches(entries, result) == []
 

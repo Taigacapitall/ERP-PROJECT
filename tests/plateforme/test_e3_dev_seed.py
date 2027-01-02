@@ -112,7 +112,7 @@ def test_the_real_navigation_differs_by_company_and_by_role(
     _control, _app, credentials = seeded
     with_ventes = navigation_of(nav_app, credentials, "coq-api-ventes")
     # I2, I3, I4 : Stock, Comptabilité et DGI, actifs pour acme, ont des écrans.
-    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "achats", "stock", "comptabilite", "dgi"]
+    assert [m["id"] for m in with_ventes["modules"]] == ["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"]
     assert len(with_ventes["modules"][0]["items"]) == 6
     for key, company, expected in (
         ("coq-api-sans-ventes", "gamma", ["stock"]),
@@ -132,7 +132,7 @@ def test_the_switch_account_sees_ventes_in_acme_and_only_stock_in_gamma(
     assert [
         m["id"]
         for m in navigation_of(nav_app, credentials, "coq-bascule", entreprise="acme")["modules"]
-    ] == ["ventes", "achats", "stock", "comptabilite", "dgi"]
+    ] == ["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"]
     gamma = navigation_of(nav_app, credentials, "coq-bascule", entreprise="gamma")
     assert [m["id"] for m in gamma["modules"]] == ["stock"]
 

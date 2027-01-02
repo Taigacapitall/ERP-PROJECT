@@ -355,6 +355,10 @@ class SqlPaymentRepository(PaymentRepository):
         if existed:
             bump_version(self._session, PaymentModel, payment.id)
 
+    def list_all(self) -> list[Payment]:
+        stmt = select(PaymentModel).where(PaymentModel.deleted_at.is_(None)).order_by(PaymentModel.id.asc())
+        return [self._hydrate(hdr) for hdr in self._session.scalars(stmt).all()]
+
     def list_by_customer(self, customer_id: str) -> list[Payment]:
         stmt = (
             select(PaymentModel)

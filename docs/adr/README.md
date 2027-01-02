@@ -64,3 +64,4 @@ Source : cahier de conception Plateforme v1.1. Le cahier ne détaille que les AD
 | [054](ADR-054.md) | Achats : API, facture fournisseur, écrans, dettes | brique I1 | proposé |
 | [059](ADR-059.md) | Licence du bureau et mises à jour signées | brique J6 | proposé |
 | [055](ADR-055.md) | Stock exposé en API et en écrans | brique I2 | proposé |
+| [060](ADR-060.md) | Trésorerie | session 2 | proposé |

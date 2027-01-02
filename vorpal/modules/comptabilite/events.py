@@ -29,6 +29,7 @@ from vorpal.modules.comptabilite.services.posting import PostingService
 CLASSIC_INVOICE_ISSUED = "ventes.invoice.issued"
 CLASSIC_CREDIT_NOTE_ISSUED = "ventes.credit_note.issued"
 PAYMENT_CANCELLED = "ventes.payment.cancelled"
+TREASURY_MOVEMENT = "tresorerie.movement.validated"
 
 LISTENED_EVENTS: tuple[str, ...] = (
     INVOICE_CERTIFIED,
@@ -37,6 +38,7 @@ LISTENED_EVENTS: tuple[str, ...] = (
     CLASSIC_CREDIT_NOTE_ISSUED,
     PAYMENT_RECEIVED,
     PAYMENT_CANCELLED,
+    TREASURY_MOVEMENT,
 )
 ZERO = Decimal("0")
 
@@ -244,4 +246,57 @@ class AccountingEventHandlers:
             raise AccountingNotFoundError(f"Aucune écriture pour l'encaissement {payment_id} : rien à extourner.")
         self._posting.reverse(
             original.id, on_date=event.occurred_at.date(), reason=f"Annulation de l'encaissement {payment_id}"
+        )
+
+    # ------------------------------------------------------------- trésorerie
+    def on_treasury_movement(self, event: Event) -> None:
+        """Mouvement validé : contrepartie contre la caisse ou la banque. Une correction extourne."""
+        cfg = self._mapping.treasury
+        if cfg is None:
+            return
+        p = event.payload
+        reversed_id = _opt_text(p, "reverses_id")
+        if reversed_id is not None:
+            with self._deps.uow_factory() as uow:
+                original = uow.ledger.get_entry_by_source_ref(f"{TREASURY_MOVEMENT}:{reversed_id}")
+            if original is None:
+                raise AccountingNotFoundError(f"Aucune écriture pour le mouvement {reversed_id}.")
+            self._posting.reverse(original.id, on_date=_date(p, "movement_date"), reason="Correction de trésorerie")
+            return
+        amount, currency = _amount(p, "amount"), _text(p, "currency")
+        method = cfg.journals.get(_text(p, "account_kind"), "")
+        journal_code = self._mapping.payments.routes.get(f"{method}:{currency}")
+        if journal_code is None:
+            raise AccountingValidationError(f"Aucun journal de trésorerie pour {method}/{currency}.")
+        with self._deps.uow_factory() as uow:
+            journal = uow.ledger.get_journal(journal_code)
+        if journal is None or journal.default_account is None:
+            raise AccountingValidationError(f"Le journal {journal_code} n'a pas de compte de trésorerie par défaut.")
+        incoming, category = _text(p, "direction") == "IN", _text(p, "category")
+        if category == "transfert":
+            other = cfg.transfer
+        elif category == "ecart_caisse":
+            other = cfg.gap_gain if incoming else cfg.gap_loss
+        else:
+            other = cfg.categories.get(category, cfg.unknown)
+        partner = _opt_text(p, "counterparty_id")
+        settled = _opt_text(p, "settled_currency")
+        if settled is not None and settled != currency:  # facture réglée dans l'autre devise
+            other, partner = cfg.unknown, None
+        movement_id = _text(p, "movement_id")
+        label = f"Trésorerie {category}"
+        cash = DraftLine(
+            journal.default_account, debit=amount if incoming else ZERO, credit=ZERO if incoming else amount,
+            label=label,
+        )
+        counter = DraftLine(
+            other, debit=ZERO if incoming else amount, credit=amount if incoming else ZERO, label=label,
+            partner_ref=partner if other == cfg.categories.get("fournisseur") else None,
+        )
+        self._posting.post(
+            DraftEntry(
+                source_ref=f"{TREASURY_MOVEMENT}:{movement_id}", journal_code=journal_code,
+                entry_date=_date(p, "movement_date"), currency=currency, lines=(cash, counter),
+                reference=movement_id, label=label,
+            )
         )

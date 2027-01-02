@@ -221,6 +221,9 @@ class InMemoryPaymentRepository(PaymentRepository):
         self._store.payments[payment.id] = payment
         self._store.touch("payment", payment.id, existed)
 
+    def list_all(self) -> list[Payment]:
+        return sorted(self._store.payments.values(), key=lambda p: p.id)
+
     def list_by_customer(self, customer_id: str) -> list[Payment]:
         pays = [p for p in self._store.payments.values() if p.customer_id == customer_id]
         return sorted(pays, key=lambda p: p.id)
