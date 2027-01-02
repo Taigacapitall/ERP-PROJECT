@@ -866,3 +866,10 @@ Branche `feature/f1-cadre-projection`. `docs/adr/ADR-044.md`, `RAPPORT_F1.md`. S
 - Migrations : contrôle `0012` (`python scripts/g6_migrer.py`) ; Achats schéma 3 (à l'ouverture de l'entreprise). Bureau à reconstruire.
 - [ ] `verify_session1.sh`. [ ] CI et workflow `desktop`. [ ] Playwright. [ ] Essai réel d'un poste révoqué. [ ] Comptable : choix de TVA.
 <!-- S1-END -->
+
+## Session 2 — Trésorerie (02/01/2027, à valider par Josh)
+
+Module `vorpal/modules/tresorerie`, routes `/api/v1/treasury`, écrans `web/src/features/tresorerie`, ADR-060,
+`RAPPORT_SESSION2.md`. Entreprise existante : `python scripts/t1_activer_tresorerie.py <slug>` puis redémarrer.
+Tests : `tests/plateforme/test_t1_tresorerie.py`, `web/tests/tresorerie.test.tsx`. `VORPAL_TEST_DATABASE_URL`
+s'écrit `postgresql://…` (sans `+psycopg`).

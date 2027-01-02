@@ -112,6 +112,8 @@ class DebtOut(ResponseModel):
     supplier_name: str
     currency: CurrencyCode
     total_ttc: DecimalStr
+    paid: DecimalStr | None = None  # présents si la Trésorerie est active
+    remaining: DecimalStr | None = None
 
 
 class DebtList(ResponseModel):

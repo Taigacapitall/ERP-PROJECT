@@ -112,6 +112,9 @@ class PaymentRepository(ABC):
     @abstractmethod
     def list_by_invoice(self, invoice_id: str) -> list[Payment]: ...
 
+    @abstractmethod
+    def list_all(self) -> list[Payment]: ...
+
 
 class ReminderRepository(ABC):
     """Port de persistance des relances d'impayes."""

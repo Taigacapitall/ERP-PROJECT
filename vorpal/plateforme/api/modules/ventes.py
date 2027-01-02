@@ -69,6 +69,7 @@ from vorpal.plateforme.api.schemas.invoices import (
 from vorpal.plateforme.api.schemas.orders import OrderOut, OrderPage
 from vorpal.plateforme.api.schemas.payments import PaymentOut, PaymentPage
 from vorpal.plateforme.api.schemas.quotes import QuoteOut, QuotePage
+from vorpal.plateforme.api.treasury_bridge import mirror_sales_payment
 from vorpal.plateforme.exports import xlsx as xlsx_export
 from vorpal.plateforme.exports.invoices import invoices_workbook
 
@@ -1063,6 +1064,7 @@ def create_payment(
             reference=body.reference,
             allocations=[(a.invoice_id, a.amount) for a in body.allocations],
         )
+        mirror_sales_payment(access, str(payment.id))
         return StoredResponse(
             201, jsonable(payment), _headers(meta.version, f"{API_BASE}/payments/{payment.id}")
         )
@@ -1117,6 +1119,7 @@ def cancel_payment(
             payment, meta = sales.cancel_payment(
                 access.user, payment_id, expected_version=expected
             )
+        mirror_sales_payment(access, payment_id)
         return StoredResponse(200, jsonable(payment), _headers(meta.version))
 
     return _run(access, services, idem, operation)

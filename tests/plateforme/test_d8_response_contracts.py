@@ -106,6 +106,8 @@ TYPED_BEFORE_D8: frozenset[Operation] = frozenset(
 )
 #: Fichiers téléchargeables : type de contenu déclaré, pas de schéma JSON.
 FILES: dict[Operation, str] = {
+    ("GET", "/api/v1/treasury/movements.xlsx"): "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    ("GET", "/api/v1/treasury/movements/{movement_id}/attachment"): "application/octet-stream",
     ("GET", "/api/v1/imports/batches/{batch_id}/report.csv"): "text/csv",
     ("GET", "/api/v1/accounting/exports/trial-balance.xlsx"): "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     ("GET", "/api/v1/accounting/exports/general-ledger.xlsx"): "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from datetime import date
+from decimal import Decimal
 from typing import Annotated, Any, cast
 
 from fastapi import APIRouter, Depends, Path, Request, Response
@@ -22,6 +23,7 @@ from vorpal.plateforme.api.idempotency import (
 from vorpal.plateforme.api.pagination import CursorCodec, paginate
 from vorpal.plateforme.api.schemas import purchases as out
 from vorpal.plateforme.api.schemas.declare import CONFLICT, LISTING, contract
+from vorpal.plateforme.api.treasury_bridge import module_api
 
 BASE = "/purchases"
 
@@ -287,9 +289,25 @@ def record_supplier_invoice(body: InvoiceIn, access: Create, services: Services,
 @router.post(f"{BASE}/invoices/{{invoice_id}}/cancel", response_model=None,
              responses=contract(out.SupplierInvoiceOut, errors=CONFLICT))
 def cancel_supplier_invoice(invoice_id: Id, access: Approve) -> dict[str, Any]:
+    treasury = module_api(access, "tresorerie")
+    if treasury is not None and any(treasury.invoices_paid([invoice_id])[invoice_id]):
+        raise ApiError(409, "treasury_invoice_paid", "Facture déjà payée (ou paiement en attente) : corrigez d'abord le paiement en Trésorerie.")
     return _data(_api(access).cancel_invoice(access.user, invoice_id))
 
 
 @router.get(f"{BASE}/debts", response_model=None, responses=contract(out.DebtList))
 def supplier_debts(access: View) -> dict[str, Any]:
-    return _data(_api(access).debts())
+    debts = _api(access).debts()
+    treasury = module_api(access, "tresorerie")
+    if treasury is None:
+        return _data(debts)
+    invoices = _api(access).recorded_invoices()
+    settled = treasury.invoices_paid([row["id"] for row in invoices])
+    paid: dict[tuple[str, str], Decimal] = {}
+    for row in invoices:
+        key = (row["supplier_id"], row["currency"])
+        paid[key] = paid.get(key, Decimal("0")) + settled[row["id"]][0]
+    for item in debts["items"]:
+        item["paid"] = paid.get((item["supplier_id"], item["currency"]), Decimal("0"))
+        item["remaining"] = item["total_ttc"] - item["paid"]
+    return _data(debts)
