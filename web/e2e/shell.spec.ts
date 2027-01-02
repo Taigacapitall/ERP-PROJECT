@@ -37,7 +37,7 @@ test.describe("route de navigation (API réelle)", () => {
       modules: { label: { fr: string; en: string } }[];
     };
     expect(body.entreprise).toBe("acme");
-    expect(body.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "comptabilite", "dgi"]);
+    expect(body.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"]);
     expect(body.modules[0]?.items.map((i) => i.route)).toEqual([
       "/ventes/clients",
       "/ventes/devis",
@@ -59,6 +59,11 @@ test.describe("route de navigation (API réelle)", () => {
       "/stock/alertes",
     ]);
     expect(body.modules[3]?.items.map((i) => i.route)).toEqual([
+      "/tresorerie/comptes",
+      "/tresorerie/mouvements",
+      "/tresorerie/fournisseurs",
+    ]);
+    expect(body.modules[4]?.items.map((i) => i.route)).toEqual([
       "/comptabilite/ecritures",
       "/comptabilite/etats",
       "/comptabilite/parametrage",
@@ -95,15 +100,18 @@ test.describe("coquille", () => {
     await signIn(page, "coq-accueil");
     await expectHome(page);
     const body = (await (await served).json()) as Navigation;
-    expect(body.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "comptabilite", "dgi"]); // le serveur l'offre...
+    expect(body.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"]); // le serveur l'offre...
     const navigation = page.getByRole("navigation", { name: fr.shell.nav.label });
     await expect(navigation.getByRole("link", { name: fr.shell.nav.home })).toHaveAttribute("aria-current", "page");
-    await expect(navigation.getByRole("link")).toHaveCount(18); // ...la coquille ne montre rien qui mène nulle part
+    await expect(navigation.getByRole("link")).toHaveCount(21); // ...la coquille ne montre rien qui mène nulle part
     await expect(navigation.locator('a[href="/ventes/clients"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/factures"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/paiements"]')).toBeVisible();
     await expect(navigation.locator('a[href="/ventes/impayes"]')).toBeVisible();
     for (const route of ["/stock/articles", "/stock/mouvements", "/stock/inventaires", "/stock/alertes"]) {
+      await expect(navigation.locator(`a[href="${route}"]`)).toBeVisible();
+    }
+    for (const route of ["/tresorerie/comptes", "/tresorerie/mouvements", "/tresorerie/fournisseurs"]) {
       await expect(navigation.locator(`a[href="${route}"]`)).toBeVisible();
     }
     await expect(navigation.locator('a[href="/comptabilite/ecritures"]')).toBeVisible();
@@ -140,7 +148,7 @@ test.describe("coquille", () => {
     await expectHome(page);
     await expectCompany(page, "Acme Logistique");
     const acme = (await (await page.request.get("/api/v1/navigation")).json()) as Navigation;
-    expect(acme.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "comptabilite", "dgi"]);
+    expect(acme.modules.map((m) => m.id)).toEqual(["ventes", "achats", "stock", "tresorerie", "comptabilite", "dgi"]);
 
     const served = page.waitForResponse((response) => response.url().endsWith("/api/v1/navigation"));
     await switchCompany(page, "Gamma Négoce");
